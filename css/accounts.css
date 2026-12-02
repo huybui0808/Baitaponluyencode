@@ -89,6 +89,9 @@ body.no-scroll {
   gap: 6px;
   margin-bottom: 14px;
 }
+.auth-tabs[hidden] {
+  display: none;
+}
 .auth-tabs button {
   padding: 8px;
   border: 1px solid var(--line);
@@ -134,6 +137,22 @@ body.no-scroll {
   margin-top: 16px;
   padding: 11px;
   font-size: 13px;
+}
+.auth-forgot-link {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.auth-forgot-link:hover {
+  text-decoration: underline;
+}
+.auth-forgot-link[hidden] {
+  display: none;
 }
 .resend-confirmation {
   width: 100%;

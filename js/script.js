@@ -401,7 +401,15 @@ async function initializeSupabase() {
       const sdk = await Promise.race([import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm"), new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase SDK load timeout")), 3500))]);
       if (supabase) return supabase;
       supabase = sdk.createClient(SUPABASE_URL, SUPABASE_KEY);
-      supabase.auth.onAuthStateChange((_event, session) => setTimeout(() => handleSession(session), 0));
+      supabase.auth.onAuthStateChange((event, session) => setTimeout(() => {
+        if (event === "PASSWORD_RECOVERY") {
+          setAuthMode("recovery");
+          openOverlay("authOverlay");
+          setAuthMsg("Liên kết khôi phục hợp lệ. Hãy chọn mật khẩu mới.", "ok");
+          $("authPassword").focus();
+        }
+        void handleSession(session);
+      }, 0));
       renderAuthBox();
       return supabase;
     } catch (error) {
@@ -512,17 +520,39 @@ function clearPendingSignup(email = "") {
 }
 function setAuthMode(mode) {
   authMode = mode;
-  $("tabLogin").classList.toggle("active", mode === "login");
-  $("tabRegister").classList.toggle("active", mode === "register");
-  $("nameRow").hidden = mode !== "register";
-  $("authSubmit").textContent =
-    mode === "login" ? "Đăng nhập" : "Tạo tài khoản";
+  const isLogin = mode === "login";
+  const isRegister = mode === "register";
+  $("authTabs").hidden = !isLogin && !isRegister;
+  $("tabLogin").classList.toggle("active", isLogin);
+  $("tabRegister").classList.toggle("active", isRegister);
+  $("nameRow").hidden = !isRegister;
+  $("authEmailRow").hidden = mode === "recovery";
+  $("authPasswordConfirmRow").hidden = mode !== "recovery";
+  $("authPasswordLabel").hidden = mode === "forgot";
+  $("authPassword").hidden = mode === "forgot";
+  $("forgotPasswordLink").hidden = !isLogin;
+  $("authBackToLogin").hidden = mode !== "forgot";
+  $("authTitle").textContent = mode === "forgot"
+    ? "Khôi phục mật khẩu"
+    : mode === "recovery"
+      ? "Đặt mật khẩu mới"
+      : "Tài khoản";
+  $("authSubtitle").textContent = mode === "forgot"
+    ? "Nhập email đã đăng ký. Nếu tài khoản tồn tại, chúng tôi sẽ gửi liên kết khôi phục."
+    : mode === "recovery"
+      ? "Tạo mật khẩu mới để tiếp tục sử dụng tài khoản của bạn."
+      : "Đăng nhập để lưu điểm lên tài khoản và vào bảng xếp hạng.";
+  $("authSubmit").textContent = {
+    login: "Đăng nhập",
+    register: "Tạo tài khoản",
+    forgot: "Gửi liên kết khôi phục",
+    recovery: "Cập nhật mật khẩu",
+  }[mode];
   $("authPassword").autocomplete =
-    mode === "login" ? "current-password" : "new-password";
-  $("authPasswordLabel").textContent =
-    mode === "login"
-      ? "Mật khẩu"
-      : "Mật khẩu mới (12–64 ký tự, hoa/thường, số và ký tự đặc biệt)";
+    isLogin ? "current-password" : "new-password";
+  $("authPasswordLabel").textContent = isLogin
+    ? "Mật khẩu"
+    : "Mật khẩu mới (12–64 ký tự, hoa/thường, số và ký tự đặc biệt)";
   setAuthMsg("");
   updateResendConfirmationVisibility();
   updateConfirmSignupVisibility();
@@ -914,7 +944,7 @@ async function handleSession(session) {
   if (loadedForUser !== user.id) setStreakSession(user);
   await refreshSuspensionStatus();
   clearPendingSignup(user.email || "");
-  closeOverlay("authOverlay");
+  if (authMode !== "recovery") closeOverlay("authOverlay");
   if (loadedForUser === user.id) {
     renderAuthBox();
     void checkSiteAnnouncements();
@@ -1596,12 +1626,66 @@ document.addEventListener("click", (e) => {
 });
 $("tabLogin").addEventListener("click", () => setAuthMode("login"));
 $("tabRegister").addEventListener("click", () => setAuthMode("register"));
+$("forgotPasswordLink").addEventListener("click", () => setAuthMode("forgot"));
+$("authBackToLogin").addEventListener("click", () => setAuthMode("login"));
 $("lbRefresh").addEventListener("click", loadLeaderboard);
 $("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!supabase) return;
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
+  if (authMode === "forgot") {
+    if (!email || $("authEmail").validity.typeMismatch) {
+      setAuthMsg(email ? "Nhập địa chỉ email hợp lệ." : "Nhập email đã đăng ký trước.", "err");
+      return;
+    }
+    const button = $("authSubmit");
+    button.disabled = true;
+    setAuthMsg("Đang gửi liên kết khôi phục…");
+    try {
+      const redirect = new URL(window.location.href);
+      redirect.search = "";
+      redirect.hash = "";
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: redirect.toString(),
+      });
+      if (error) throw error;
+      setAuthMsg("Nếu email này có tài khoản, liên kết khôi phục đã được gửi. Hãy kiểm tra hộp thư đến và thư rác.", "ok");
+    } catch (error) {
+      setAuthMsg(translateAuthError(error), "err");
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
+  if (authMode === "recovery") {
+    const confirmPassword = $("authPasswordConfirm").value;
+    if (!isStrongPassword(password)) {
+      setAuthMsg("Mật khẩu cần 12–64 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt; không có khoảng trắng.", "err");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAuthMsg("Hai mật khẩu mới không trùng nhau.", "err");
+      return;
+    }
+    const button = $("authSubmit");
+    button.disabled = true;
+    setAuthMsg("Đang cập nhật mật khẩu…");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      $("authPassword").value = "";
+      $("authPasswordConfirm").value = "";
+      setAuthMode("login");
+      closeOverlay("authOverlay");
+      showAppToast("Mật khẩu đã được cập nhật thành công.");
+    } catch (error) {
+      setAuthMsg(translateAuthError(error), "err");
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   if (!email || !password) {
     setAuthMsg("Nhập email và mật khẩu.", "err");
     return;

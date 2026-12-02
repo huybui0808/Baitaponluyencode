@@ -420,10 +420,10 @@
           &times;
         </button>
         <h2 id="authTitle">Tài khoản</h2>
-        <p class="auth-sub">
+        <p class="auth-sub" id="authSubtitle">
           Đăng nhập để lưu điểm lên tài khoản và vào bảng xếp hạng.
         </p>
-        <div class="auth-tabs">
+        <div class="auth-tabs" id="authTabs">
           <button type="button" id="tabLogin" class="active">Đăng nhập</button
           ><button type="button" id="tabRegister">Đăng ký</button>
         </div>
@@ -437,18 +437,34 @@
               placeholder="Tên hiện trên bảng xếp hạng"
             />
           </div>
-          <label for="authEmail">Email</label>
-          <input id="authEmail" type="email" autocomplete="email" />
+          <div id="authEmailRow">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" type="email" autocomplete="email" />
+          </div>
           <label for="authPassword" id="authPasswordLabel">Mật khẩu</label>
           <input
             id="authPassword"
             type="password"
             autocomplete="current-password"
           />
+          <div id="authPasswordConfirmRow" hidden>
+            <label for="authPasswordConfirm">Nhập lại mật khẩu mới</label>
+            <input
+              id="authPasswordConfirm"
+              type="password"
+              autocomplete="new-password"
+            />
+          </div>
           <button class="btn primary auth-submit" id="authSubmit" type="submit">
             Đăng nhập
           </button>
         </form>
+        <button class="auth-forgot-link" id="forgotPasswordLink" type="button" hidden>
+          Quên mật khẩu?
+        </button>
+        <button class="auth-forgot-link" id="authBackToLogin" type="button" hidden>
+          Quay lại đăng nhập
+        </button>
         <button
           class="btn resend-confirmation"
           id="resendConfirmation"
