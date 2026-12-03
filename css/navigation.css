@@ -177,7 +177,8 @@ header .top {
   from { opacity: 0; transform: translateY(-7px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.user-dropdown button {
+.user-dropdown button,
+.user-dropdown a {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -188,16 +189,20 @@ header .top {
   font: inherit;
   font-size: 13.5px;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
-.user-dropdown button:hover {
+.user-dropdown button:hover,
+.user-dropdown a:hover {
   background: var(--hover-bg);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .user-dropdown button {
+  .user-dropdown button,
+  .user-dropdown a {
     transition: background-color 150ms ease, color 150ms ease, padding-left 150ms ease;
   }
-  .user-dropdown button:hover {
+  .user-dropdown button:hover,
+  .user-dropdown a:hover {
     padding-left: 16px;
   }
 }
