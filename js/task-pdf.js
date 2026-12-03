@@ -1,5 +1,12 @@
 // Self-contained printable task sheet builder; data is supplied by the app.
+import { taskDescriptionItems } from "./problem-presentation.js";
 export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
+  const renderDescription = (value) => {
+    const lines = taskDescriptionItems(value);
+    return lines.length
+      ? `<ul>${lines.map((line) => `<li>${escapeHTML(line)}</li>`).join("")}</ul>`
+      : "";
+  };
   const testsHtml = practiceTests
     .map(
       (test) => `
@@ -30,6 +37,8 @@ export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
   h3 { margin: 0 0 7px; font-size: 10.5pt; color: #334a7d; }
   h4 { margin: 0 0 4px; color: #53627a; font-size: 8.5pt; text-transform: uppercase; }
   p { margin: 5px 0 9px; }
+  .info ul { margin: 0; padding-left: 18px; }
+  .info li + li { margin-top: 3px; }
   .info-grid, .io-grid, .sample-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .info, .sample, .test-case { border: 1px solid #d6dce7; border-radius: 6px; padding: 9px; }
   .constraints { border-left: 3px solid #b28b36; padding: 7px 10px; margin: 10px 0; background: #faf7ef; }
@@ -47,8 +56,8 @@ export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
   <div class="meta">${escapeHTML(task.section)} · Mức độ: ${escapeHTML(task.level)} · C++20</div>
   <h2>Đề bài</h2><p>${escapeHTML(task.statement)}</p>
   <div class="info-grid">
-    <section class="info"><h3>INPUT</h3><p>${escapeHTML(task.input)}</p></section>
-    <section class="info"><h3>OUTPUT</h3><p>${escapeHTML(task.output)}</p></section>
+    <section class="info"><h3>INPUT</h3>${renderDescription(task.input)}</section>
+    <section class="info"><h3>OUTPUT</h3>${renderDescription(task.output)}</section>
   </div>
   <div class="constraints"><strong>Ràng buộc:</strong> ${escapeHTML(task.constraints)}</div>
   <h2>Ví dụ</h2>

@@ -1,5 +1,5 @@
 import { classifyTestResult } from './checker.js';
-import { CONCEPT_NOTES, OUTPUT_RULES, taskPresentation, taskSample } from './problem-presentation.js';
+import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
 import { initStreak, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
 import { shiftStudyDate, streakFlameSvg, streakTier, summarizeStreak } from './streak-core.js';
 import { bundledPartUrls } from './task-parts.js';
@@ -2005,6 +2005,20 @@ function renderFormatGuide(task) {
   guide.append(title, details);
 }
 
+function renderTaskDescription(target, value) {
+  const lines = taskDescriptionItems(value);
+  target.replaceChildren();
+  if (lines.length) {
+    const list = document.createElement("ul");
+    for (const line of lines) {
+      const item = document.createElement("li");
+      item.textContent = line;
+      list.append(item);
+    }
+    target.append(list);
+  }
+}
+
 function sampleTranscript(task) {
   const sample = taskSample(task);
   // VI: Bài mới đã lưu toàn bộ màn hình mẫu, kể cả input được echo.
@@ -2043,8 +2057,8 @@ function selectTask(id) {
     $("conceptNote").append(noteTitle, noteBody);
   }
   renderFormatGuide(current);
-  $("inputdesc").textContent = current.input;
-  $("outputdesc").textContent = current.output;
+  renderTaskDescription($("inputdesc"), current.input);
+  renderTaskDescription($("outputdesc"), current.output);
   $("constraints").textContent = "Ràng buộc: " + current.constraints;
   $("sampleRun").textContent = sampleTranscript(current);
   const practiceTests = visibleTests(current);

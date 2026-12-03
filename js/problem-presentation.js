@@ -227,6 +227,33 @@ const OUTPUT_RULES = new Map([
   [149, "In tiêu đề 'Tam giac Pascal:' trên một dòng, rồi in N hàng đầu căn trái; số cùng hàng cách nhau một dấu cách."],
 ]);
 
+function taskDescriptionItems(value) {
+  const text = String(value ?? "").replace(/\r/g, "").trim();
+  if (!text) return [];
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (lines.length && lines.every((line) => line.startsWith("- ")))
+    return lines.map((line) => line.slice(2));
+
+  const items = [];
+  const boundary = /([.!?;][)"'’”]*?)\s+/gu;
+  const capitalize = (line) => line.replace(/^([^\p{L}]*)(\p{L})/u,
+    (_, prefix, letter) => prefix + letter.toLocaleUpperCase("vi"));
+  for (const line of lines) {
+    let start = 0;
+    let previousDelimiter = "";
+    for (const match of line.matchAll(boundary)) {
+      const itemEnd = match.index + match[0].trimEnd().length;
+      const item = line.slice(start, itemEnd).trim();
+      if (item) items.push(previousDelimiter === ";" ? capitalize(item) : item);
+      previousDelimiter = match[1][0];
+      start = match.index + match[0].length;
+    }
+    const tail = line.slice(start).trim();
+    if (tail) items.push(previousDelimiter === ";" ? capitalize(tail) : tail);
+  }
+  return items;
+}
+
 function taskSample(task) {
   const firstTest = task.tests?.[0] || {};
   return {
@@ -454,4 +481,4 @@ function taskPresentation(task, input = taskSample(task).input) {
   };
 }
 
-export { CONCEPT_NOTES, OUTPUT_RULES, parsePresentationRules, sampleFormat, taskPresentation, taskSample };
+export { CONCEPT_NOTES, OUTPUT_RULES, parsePresentationRules, sampleFormat, taskDescriptionItems, taskPresentation, taskSample };

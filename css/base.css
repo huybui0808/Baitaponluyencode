@@ -391,11 +391,21 @@ main {
   color: var(--accent2);
   margin: 0 0 6px;
 }
-.info p {
+.info-copy {
   margin: 0;
   color: var(--text);
   font-size: 15px;
   line-height: 1.6;
+}
+.info-copy ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.info-copy li {
+  padding-left: 0.15em;
+}
+.info-copy li + li {
+  margin-top: 5px;
 }
 .constraints {
   margin: 12px 0 16px;
