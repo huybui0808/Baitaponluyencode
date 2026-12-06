@@ -1,0 +1,3026 @@
+[
+  {
+    "id": 251,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Thống kê dãy số nguyên",
+    "level": "Cơ bản",
+    "statement": "Cho dãy A gồm n số nguyên. In số phần tử và toàn bộ dãy trên một hàng, sau đó tính tổng, trung bình cộng, số lượng số chính phương và số lượng số nguyên tố trong dãy. Số chính phương là bình phương của một số nguyên không âm; số nguyên tố là số nguyên lớn hơn 1 chỉ có hai ước dương.",
+    "input": "- Dòng 1: chứa số nguyên n.\n- Dòng 2: chứa n số nguyên của dãy A.\n- Trước khi nhập n, in lời nhắc `Nhap n = `.\n- Trước khi nhập dãy A, in lời nhắc `Nhap day A = `.",
+    "output": "- Dòng 1: số phần tử của dãy, nhãn `So phan tu cua day la:`.\n- Dòng 2: các phần tử của dãy A, nhãn `Day A la:`.\n- Dòng 3: tổng các phần tử, nhãn `Tong day la:`.\n- Dòng 4: trung bình cộng, nhãn `Trung binh cong cua day la:`, làm tròn đến 2 chữ số.\n- Dòng 5: số lượng số chính phương, nhãn `So luong so chinh phuong la:`.\n- Dòng 6: số lượng số nguyên tố, nhãn `So luong so nguyen to la:`.\n- Các phần tử trùng nhau được tính riêng.",
+    "constraints": "3 <= n <= 19; -10⁶ <= A[i] <= 10⁶.",
+    "sample_input": "3\n1 4 9",
+    "sample_output": "Nhap n = 3\nNhap day A = 1 4 9\nSo phan tu cua day la: 3\nDay A la: 1 4 9\nTong day la: 14\nTrung binh cong cua day la: 4.67\nSo luong so chinh phuong la: 3\nSo luong so nguyen to la: 0",
+    "tests": [
+      {
+        "no": 1,
+        "input": "3\n1 4 9",
+        "output": "3\n1 4 9\n14\n4.67\n3\n0"
+      },
+      {
+        "no": 2,
+        "input": "4\n-4 0 2 3",
+        "output": "4\n-4 0 2 3\n1\n0.25\n1\n2"
+      },
+      {
+        "no": 3,
+        "input": "5\n2 3 5 7 11",
+        "output": "5\n2 3 5 7 11\n28\n5.60\n0\n5"
+      },
+      {
+        "no": 4,
+        "input": "6\n-9 -4 0 4 16 17",
+        "output": "6\n-9 -4 0 4 16 17\n24\n4.00\n3\n1"
+      },
+      {
+        "no": 5,
+        "input": "7\n1 1 1 1 1 1 1",
+        "output": "7\n1 1 1 1 1 1 1\n7\n1.00\n7\n0"
+      },
+      {
+        "no": 6,
+        "input": "8\n6 8 10 12 14 16 18 20",
+        "output": "8\n6 8 10 12 14 16 18 20\n104\n13.00\n1\n0"
+      },
+      {
+        "no": 7,
+        "input": "9\n-1 2 4 8 9 25 26 49 50",
+        "output": "9\n-1 2 4 8 9 25 26 49 50\n172\n19.11\n4\n1"
+      },
+      {
+        "no": 8,
+        "input": "10\n0 1 2 3 4 5 16 17 23 36",
+        "output": "10\n0 1 2 3 4 5 16 17 23 36\n107\n10.70\n5\n5"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 252,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm kiếm và xóa phần tử",
+    "level": "Cơ bản",
+    "statement": "Cho dãy B gồm n số thực. Tìm giá trị lớn nhất; đếm số phần tử lớn hơn hoặc bằng x; in giá trị ở vị trí k rồi xóa phần tử đó khỏi dãy và in dãy sau khi xóa. Các thao tác đếm và xóa dùng dãy ban đầu.",
+    "input": "- Dòng 1: chứa n. In lời nhắc `Nhap n = ` trước khi nhập.\n- Dòng 2: chứa n số thực của dãy B. In lời nhắc `Nhap day B = ` trước khi nhập.\n- Dòng 3: chứa số thực x. In lời nhắc `Nhap x = ` trước khi nhập.\n- Dòng 4: chứa vị trí k, đánh số từ 1. In lời nhắc `Nhap k = ` trước khi nhập.",
+    "output": "- Dòng 1: giá trị lớn nhất, nhãn `Gia tri lon nhat la:`.\n- Dòng 2: số phần tử lớn hơn hoặc bằng x, nhãn `So phan tu lon hon hoac bang x la:`.\n- Dòng 3: phần tử ở vị trí k, nhãn `Phan tu tai vi tri k la:`.\n- Dòng 4: dãy sau khi xóa phần tử ở vị trí k, nhãn `Day sau khi xoa la:`; nếu dãy rỗng, ghi `RONG`.\n- In số thực với 2 chữ số thập phân.",
+    "constraints": "1 <= n <= 10; 1 <= k <= n; -10⁴ <= B[i], x <= 10⁴.",
+    "sample_input": "1\n3.5\n2\n1",
+    "sample_output": "Nhap n = 1\nNhap day B = 3.5\nNhap x = 2\nNhap k = 1\nGia tri lon nhat la: 3.50\nSo phan tu lon hon hoac bang x la: 1\nPhan tu tai vi tri k la: 3.50\nDay sau khi xoa la: RONG",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n3.5\n2\n1",
+        "output": "3.50\n1\n3.50\nRONG"
+      },
+      {
+        "no": 2,
+        "input": "4\n-2 7.25 7.25 1\n7.25\n2",
+        "output": "7.25\n2\n7.25\n-2.00 7.25 1.00"
+      },
+      {
+        "no": 3,
+        "input": "5\n0 1.5 -3.25 8 4\n2\n5",
+        "output": "8.00\n2\n4.00\n0.00 1.50 -3.25 8.00"
+      },
+      {
+        "no": 4,
+        "input": "3\n-8 -4 -2\n-9\n1",
+        "output": "-2.00\n3\n-8.00\n-4.00 -2.00"
+      },
+      {
+        "no": 5,
+        "input": "6\n1.25 2.5 3.75 5 0 -1\n3.75\n3",
+        "output": "5.00\n2\n3.75\n1.25 2.50 5.00 0.00 -1.00"
+      },
+      {
+        "no": 6,
+        "input": "7\n10 10 10 10 10 10 10\n10\n7",
+        "output": "10.00\n7\n10.00\n10.00 10.00 10.00 10.00 10.00 10.00"
+      },
+      {
+        "no": 7,
+        "input": "8\n-1.2 0 4.4 2.2 -5 8.8 3.3 1.1\n2.2\n4",
+        "output": "8.80\n4\n2.20\n-1.20 0.00 4.40 -5.00 8.80 3.30 1.10"
+      },
+      {
+        "no": 8,
+        "input": "10\n9 8 7 6 5 4 3 2 1 0\n5\n10",
+        "output": "9.00\n5\n0.00\n9.00 8.00 7.00 6.00 5.00 4.00 3.00 2.00 1.00"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 253,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Kiểm tra thứ tự tăng dần và lọc dãy",
+    "level": "Cơ bản",
+    "statement": "Cho dãy B gồm n số thực. Kiểm tra dãy có theo thứ tự tăng dần không (quy ước: phần tử sau lớn hơn hoặc bằng phần tử trước). Sau đó xóa mọi phần tử nhỏ hơn x, giữ nguyên thứ tự các phần tử còn lại.",
+    "input": "- Dòng 1: chứa n. In lời nhắc `Nhap n = ` trước khi nhập.\n- Dòng 2: chứa n số thực của dãy B. In lời nhắc `Nhap day B = ` trước khi nhập.\n- Dòng 3: chứa số thực x. In lời nhắc `Nhap x = ` trước khi nhập.",
+    "output": "- Dòng 1: in nhãn `Day B co theo thu tu tang dan khong:` rồi ghi `CO` hoặc `KHONG`.\n- Dòng 2: in nhãn `Day sau khi loc la:` rồi ghi dãy sau khi xóa các phần tử nhỏ hơn x.\n- Nếu dãy sau khi lọc rỗng, ghi `RONG`.\n- In số thực với 2 chữ số thập phân.",
+    "constraints": "1 <= n <= 30; -10⁴ <= B[i], x <= 10⁴.",
+    "sample_input": "3\n1 2 3\n2",
+    "sample_output": "Nhap n = 3\nNhap day B = 1 2 3\nNhap x = 2\nDay B co theo thu tu tang dan khong: CO\nDay sau khi loc la: 2.00 3.00",
+    "tests": [
+      {
+        "no": 1,
+        "input": "3\n1 2 3\n2",
+        "output": "CO\n2.00 3.00"
+      },
+      {
+        "no": 2,
+        "input": "5\n1 2 2 4 8\n0",
+        "output": "CO\n1.00 2.00 2.00 4.00 8.00"
+      },
+      {
+        "no": 3,
+        "input": "4\n9 7 5 3\n6",
+        "output": "KHONG\n9.00 7.00"
+      },
+      {
+        "no": 4,
+        "input": "6\n-5 -2 0 1 4 8\n1",
+        "output": "CO\n1.00 4.00 8.00"
+      },
+      {
+        "no": 5,
+        "input": "5\n1 3 2 4 5\n3",
+        "output": "KHONG\n3.00 4.00 5.00"
+      },
+      {
+        "no": 6,
+        "input": "7\n-4 -3 -2 -1 0 1 2\n-2",
+        "output": "CO\n-2.00 -1.00 0.00 1.00 2.00"
+      },
+      {
+        "no": 7,
+        "input": "8\n5 5 5 5 5 5 5 5\n6",
+        "output": "CO\nRONG"
+      },
+      {
+        "no": 8,
+        "input": "9\n-9 -7 -5 -3 -1 1 3 5 7\n8",
+        "output": "CO\nRONG"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 254,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tách dãy theo ngưỡng x",
+    "level": "Cơ bản",
+    "statement": "Nhập dãy A gồm n số thực và một số thực x. Tách dãy thành hai dãy con, giữ nguyên thứ tự ban đầu: dãy thứ nhất gồm các phần tử nhỏ hơn x; dãy thứ hai gồm các phần tử lớn hơn hoặc bằng x.",
+    "input": "- Dòng 1: chứa n. In lời nhắc `Nhap n = ` trước khi nhập.\n- Dòng 2: chứa n số thực của dãy A. In lời nhắc `Nhap day A = ` trước khi nhập.\n- Dòng 3: chứa số thực x. In lời nhắc `Nhap x = ` trước khi nhập.",
+    "output": "- Dòng 1: in nhãn `Day cac phan tu nho hon x la:` rồi ghi các phần tử nhỏ hơn x.\n- Dòng 2: in nhãn `Day cac phan tu lon hon hoac bang x la:` rồi ghi các phần tử lớn hơn hoặc bằng x.\n- Nếu một dãy rỗng, ghi `RONG`.\n- In số thực với 2 chữ số thập phân.",
+    "constraints": "Đề gốc không nêu giới hạn cụ thể cho n, A[i] hoặc x.",
+    "sample_input": "3\n1 2 3\n2",
+    "sample_output": "Nhap n = 3\nNhap day A = 1 2 3\nNhap x = 2\nDay cac phan tu nho hon x la: 1.00\nDay cac phan tu lon hon hoac bang x la: 2.00 3.00",
+    "tests": [
+      {
+        "no": 1,
+        "input": "3\n1 2 3\n2",
+        "output": "1.00\n2.00 3.00"
+      },
+      {
+        "no": 2,
+        "input": "4\n-4 -2 0 5\n-3",
+        "output": "-4.00\n-2.00 0.00 5.00"
+      },
+      {
+        "no": 3,
+        "input": "5\n1.5 2.5 3.5 4.5 5.5\n3.5",
+        "output": "1.50 2.50\n3.50 4.50 5.50"
+      },
+      {
+        "no": 4,
+        "input": "6\n-6 -4 -2 0 2 4\n-10",
+        "output": "RONG\n-6.00 -4.00 -2.00 0.00 2.00 4.00"
+      },
+      {
+        "no": 5,
+        "input": "7\n9 8 7 6 5 4 3\n6",
+        "output": "5.00 4.00 3.00\n9.00 8.00 7.00 6.00"
+      },
+      {
+        "no": 6,
+        "input": "5\n1 1 1 1 1\n1",
+        "output": "RONG\n1.00 1.00 1.00 1.00 1.00"
+      },
+      {
+        "no": 7,
+        "input": "8\n-3 0 3 6 9 12 15 18\n0",
+        "output": "-3.00\n0.00 3.00 6.00 9.00 12.00 15.00 18.00"
+      },
+      {
+        "no": 8,
+        "input": "9\n10 1 9 2 8 3 7 4 6\n5",
+        "output": "1.00 2.00 3.00 4.00\n10.00 9.00 8.00 7.00 6.00"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 255,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tính giá trị đa thức",
+    "level": "Trung bình",
+    "statement": "Đa thức bậc n Pₙ(x) = a₀ + a₁x + a₂x² + ... + aₙxⁿ được lưu bằng n+1 hệ số theo thứ tự a₀, a₁, ..., aₙ. Tính giá trị của đa thức tại x.",
+    "input": "- Dòng 1: chứa bậc n của đa thức. In lời nhắc `Nhap bac n = ` trước khi nhập.\n- Dòng 2: chứa n+1 hệ số a₀ đến aₙ. In lời nhắc `Nhap cac he so a0 den an = ` trước khi nhập.\n- Dòng 3: chứa giá trị x cần tính. In lời nhắc `Nhap x = ` trước khi nhập.",
+    "output": "- In giá trị Pₙ(x) trên một dòng sau nhãn `Gia tri da thuc P_n(x) la:`.\n- Làm tròn kết quả đến 2 chữ số thập phân.",
+    "constraints": "Đề gốc không nêu giới hạn cụ thể cho n, các hệ số aᵢ hoặc x.",
+    "sample_input": "0\n5\n2",
+    "sample_output": "Nhap bac n = 0\nNhap cac he so a0 den an = 5\nNhap x = 2\nGia tri da thuc P_n(x) la: 5.00",
+    "tests": [
+      {
+        "no": 1,
+        "input": "0\n5\n2",
+        "output": "5.00"
+      },
+      {
+        "no": 2,
+        "input": "1\n1 3\n-2",
+        "output": "-5.00"
+      },
+      {
+        "no": 3,
+        "input": "2\n1 2 1\n3",
+        "output": "16.00"
+      },
+      {
+        "no": 4,
+        "input": "3\n0 -1 0 1\n2",
+        "output": "6.00"
+      },
+      {
+        "no": 5,
+        "input": "4\n1 0 -2 0 1\n-2",
+        "output": "9.00"
+      },
+      {
+        "no": 6,
+        "input": "5\n2 -3 0 1 0 -1\n1.5",
+        "output": "-6.72"
+      },
+      {
+        "no": 7,
+        "input": "6\n-1 1 -1 1 -1 1 -1\n0.5",
+        "output": "-0.67"
+      },
+      {
+        "no": 8,
+        "input": "3\n4 0.5 -2 0.25\n-1.2",
+        "output": "0.09"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 256,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Thống kê và đổi hàng ma trận",
+    "level": "Trung bình",
+    "statement": "Cho ma trận A gồm n hàng và m cột chứa số thực. In ma trận dưới dạng bảng; tính số phần tử dương và âm, tổng và trung bình cộng hàng đầu tiên, số phần tử chẵn ở cột cuối; sau đó đổi hàng đầu với hàng cuối và in ma trận sau khi đổi. Phần tử chẵn là số nguyên chia hết cho 2; số 0 được tính là chẵn.",
+    "input": "- Dòng 1: chứa số hàng n và số cột m. In `Nhap n, m = ` trước khi nhập.\n- n dòng tiếp theo: mỗi dòng chứa m số thực của ma trận A.\n- Trước khi nhập hàng i, in `Nhap hang i cua A = `.",
+    "output": "- In ma trận A ban đầu dưới tiêu đề `Ma tran A ban dau:`; mỗi hàng dùng nhãn `Hang i:`.\n- In số phần tử dương, nhãn `So phan tu duong la:`.\n- In số phần tử âm, nhãn `So phan tu am la:`.\n- In tổng hàng đầu tiên, nhãn `Tong hang dau tien la:`.\n- In trung bình cộng hàng đầu tiên, nhãn `Trung binh hang dau tien la:`.\n- In số phần tử chẵn ở cột cuối, nhãn `So phan tu chan o cot cuoi la:`.\n- Đổi hàng đầu với hàng cuối, rồi in ma trận dưới tiêu đề `Ma tran A sau khi doi hang dau va hang cuoi:`; mỗi hàng dùng nhãn `Hang i:`.\n- Tính các thống kê trên ma trận ban đầu. Ở ma trận sau khi đổi hàng, in số thực với 2 chữ số sau dấu chấm.",
+    "constraints": "2 <= n, m <= 10; -10⁴ <= A[i][j] <= 10⁴.",
+    "sample_input": "2 4\n1.5 -2 0 4\n-3 2 -1 0",
+    "sample_output": "Ma tran A ban dau:\nHang 1: 1.5 -2 0 4\nHang 2: -3 2 -1 0\nSo phan tu duong la: 3\nSo phan tu am la: 3\nTong hang dau tien la: 3.50\nTrung binh hang dau tien la: 0.88\nSo phan tu chan o cot cuoi la: 2\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: -3.00 2.00 -1.00 0.00\nHang 2: 1.50 -2.00 0.00 4.00",
+    "tests": [
+      {
+        "no": 1,
+        "input": "2 4\n1.5 -2 0 4\n-3 2 -1 0",
+        "output": "Ma tran A ban dau:\nHang 1: 1.5 -2 0 4\nHang 2: -3 2 -1 0\nSo phan tu duong la: 3\nSo phan tu am la: 3\nTong hang dau tien la: 3.50\nTrung binh hang dau tien la: 0.88\nSo phan tu chan o cot cuoi la: 2\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: -3.00 2.00 -1.00 0.00\nHang 2: 1.50 -2.00 0.00 4.00"
+      },
+      {
+        "no": 2,
+        "input": "2 3\n1 2 3\n4 5 6",
+        "output": "Ma tran A ban dau:\nHang 1: 1 2 3\nHang 2: 4 5 6\nSo phan tu duong la: 6\nSo phan tu am la: 0\nTong hang dau tien la: 6.00\nTrung binh hang dau tien la: 2.00\nSo phan tu chan o cot cuoi la: 1\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 4.00 5.00 6.00\nHang 2: 1.00 2.00 3.00"
+      },
+      {
+        "no": 3,
+        "input": "3 4\n-1 -2 -3 -4\n0 0 0 0\n2 4 6 8",
+        "output": "Ma tran A ban dau:\nHang 1: -1 -2 -3 -4\nHang 2: 0 0 0 0\nHang 3: 2 4 6 8\nSo phan tu duong la: 4\nSo phan tu am la: 4\nTong hang dau tien la: -10.00\nTrung binh hang dau tien la: -2.50\nSo phan tu chan o cot cuoi la: 3\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 2.00 4.00 6.00 8.00\nHang 2: 0.00 0.00 0.00 0.00\nHang 3: -1.00 -2.00 -3.00 -4.00"
+      },
+      {
+        "no": 4,
+        "input": "3 2\n2.5 3.5\n-2.5 -3.5\n4 6",
+        "output": "Ma tran A ban dau:\nHang 1: 2.5 3.5\nHang 2: -2.5 -3.5\nHang 3: 4 6\nSo phan tu duong la: 4\nSo phan tu am la: 2\nTong hang dau tien la: 6.00\nTrung binh hang dau tien la: 3.00\nSo phan tu chan o cot cuoi la: 1\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 4.00 6.00\nHang 2: -2.50 -3.50\nHang 3: 2.50 3.50"
+      },
+      {
+        "no": 5,
+        "input": "2 4\n0.25 1.75 2.25 3.75\n8 -8 10 -10",
+        "output": "Ma tran A ban dau:\nHang 1: 0.25 1.75 2.25 3.75\nHang 2: 8 -8 10 -10\nSo phan tu duong la: 6\nSo phan tu am la: 2\nTong hang dau tien la: 8.00\nTrung binh hang dau tien la: 2.00\nSo phan tu chan o cot cuoi la: 1\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 8.00 -8.00 10.00 -10.00\nHang 2: 0.25 1.75 2.25 3.75"
+      },
+      {
+        "no": 6,
+        "input": "4 2\n1 -1\n2 -2\n3 -3\n4 -4",
+        "output": "Ma tran A ban dau:\nHang 1: 1 -1\nHang 2: 2 -2\nHang 3: 3 -3\nHang 4: 4 -4\nSo phan tu duong la: 4\nSo phan tu am la: 4\nTong hang dau tien la: 0.00\nTrung binh hang dau tien la: 0.00\nSo phan tu chan o cot cuoi la: 2\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 4.00 -4.00\nHang 2: 2.00 -2.00\nHang 3: 3.00 -3.00\nHang 4: 1.00 -1.00"
+      },
+      {
+        "no": 7,
+        "input": "3 3\n6 0 -6\n-5 5 10\n1.2 -1.2 0",
+        "output": "Ma tran A ban dau:\nHang 1: 6 0 -6\nHang 2: -5 5 10\nHang 3: 1.2 -1.2 0\nSo phan tu duong la: 4\nSo phan tu am la: 3\nTong hang dau tien la: 0.00\nTrung binh hang dau tien la: 0.00\nSo phan tu chan o cot cuoi la: 3\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: 1.20 -1.20 0.00\nHang 2: -5.00 5.00 10.00\nHang 3: 6.00 0.00 -6.00"
+      },
+      {
+        "no": 8,
+        "input": "4 5\n10 -10 20 -20 30\n-1 1 -2 2 -3\n0 2 4 6 8\n-8 -6 -4 -2 0",
+        "output": "Ma tran A ban dau:\nHang 1: 10 -10 20 -20 30\nHang 2: -1 1 -2 2 -3\nHang 3: 0 2 4 6 8\nHang 4: -8 -6 -4 -2 0\nSo phan tu duong la: 9\nSo phan tu am la: 9\nTong hang dau tien la: 30.00\nTrung binh hang dau tien la: 6.00\nSo phan tu chan o cot cuoi la: 3\nMa tran A sau khi doi hang dau va hang cuoi:\nHang 1: -8.00 -6.00 -4.00 -2.00 0.00\nHang 2: -1.00 1.00 -2.00 2.00 -3.00\nHang 3: 0.00 2.00 4.00 6.00 8.00\nHang 4: 10.00 -10.00 20.00 -20.00 30.00"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": "[INPUT]\nNhap n, m = \nNhap hang {row} cua A = "
+  },
+  {
+    "id": 257,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Thống kê ma trận số nguyên",
+    "level": "Trung bình",
+    "statement": "Cho ma trận B gồm n hàng và m cột chứa số nguyên. Với mỗi cột, liệt kê các phần tử dương chẵn theo thứ tự từ trên xuống. Với mỗi hàng, đếm phần tử chia hết cho 3. Tìm giá trị lớn nhất, nhỏ nhất ở cột cuối và tính tổng các số lẻ ở hàng đầu tiên.",
+    "input": "- Dòng 1: chứa số hàng n và số cột m. In `Nhap n, m = ` trước khi nhập.\n- n dòng tiếp theo: mỗi dòng chứa m số nguyên của ma trận B.\n- Trước khi nhập hàng i, in `Nhap hang i cua B = `.",
+    "output": "- Với mỗi cột j, in một dòng bắt đầu bằng `Cot j:`, tiếp theo là các phần tử dương chẵn từ trên xuống; nếu không có, ghi `RONG`.\n- In số phần tử chia hết cho 3 của từng hàng, nhãn `So phan tu chia het cho 3 theo tung hang:`.\n- In giá trị lớn nhất ở cột cuối, nhãn `Gia tri lon nhat cot cuoi la:`.\n- In giá trị nhỏ nhất ở cột cuối, nhãn `Gia tri nho nhat cot cuoi la:`.\n- In tổng các số lẻ ở hàng đầu tiên, nhãn `Tong so le hang dau tien la:`.",
+    "constraints": "2 <= n, m <= 10; -10⁶ <= B[i][j] <= 10⁶.",
+    "sample_input": "2 3\n2 3 6\n-4 0 9",
+    "sample_output": "Cot 1: 2\nCot 2: RONG\nCot 3: 6\nSo phan tu chia het cho 3 theo tung hang: 2 2\nGia tri lon nhat cot cuoi la: 9\nGia tri nho nhat cot cuoi la: 6\nTong so le hang dau tien la: 3",
+    "tests": [
+      {
+        "no": 1,
+        "input": "2 3\n2 3 6\n-4 0 9",
+        "output": "Cot 1: 2\nCot 2: RONG\nCot 3: 6\nSo phan tu chia het cho 3 theo tung hang: 2 2\nGia tri lon nhat cot cuoi la: 9\nGia tri nho nhat cot cuoi la: 6\nTong so le hang dau tien la: 3"
+      },
+      {
+        "no": 2,
+        "input": "3 2\n1 2\n3 4\n5 6",
+        "output": "Cot 1: RONG\nCot 2: 2 4 6\nSo phan tu chia het cho 3 theo tung hang: 0 1 1\nGia tri lon nhat cot cuoi la: 6\nGia tri nho nhat cot cuoi la: 2\nTong so le hang dau tien la: 1"
+      },
+      {
+        "no": 3,
+        "input": "3 4\n-2 -4 -6 -8\n3 6 9 12\n0 1 2 3",
+        "output": "Cot 1: RONG\nCot 2: 6\nCot 3: 2\nCot 4: 12\nSo phan tu chia het cho 3 theo tung hang: 1 4 2\nGia tri lon nhat cot cuoi la: 12\nGia tri nho nhat cot cuoi la: -8\nTong so le hang dau tien la: 0"
+      },
+      {
+        "no": 4,
+        "input": "2 3\n10 12 14\n15 18 21",
+        "output": "Cot 1: 10\nCot 2: 12 18\nCot 3: 14\nSo phan tu chia het cho 3 theo tung hang: 1 3\nGia tri lon nhat cot cuoi la: 21\nGia tri nho nhat cot cuoi la: 14\nTong so le hang dau tien la: 0"
+      },
+      {
+        "no": 5,
+        "input": "4 2\n7 8\n9 10\n11 12\n13 14",
+        "output": "Cot 1: RONG\nCot 2: 8 10 12 14\nSo phan tu chia het cho 3 theo tung hang: 0 1 1 0\nGia tri lon nhat cot cuoi la: 14\nGia tri nho nhat cot cuoi la: 8\nTong so le hang dau tien la: 7"
+      },
+      {
+        "no": 6,
+        "input": "3 3\n0 -2 4\n-3 -6 -9\n5 7 11",
+        "output": "Cot 1: RONG\nCot 2: RONG\nCot 3: 4\nSo phan tu chia het cho 3 theo tung hang: 1 3 0\nGia tri lon nhat cot cuoi la: 11\nGia tri nho nhat cot cuoi la: -9\nTong so le hang dau tien la: 0"
+      },
+      {
+        "no": 7,
+        "input": "3 5\n2 4 6 8 10\n12 14 16 18 20\n22 24 26 28 30",
+        "output": "Cot 1: 2 12 22\nCot 2: 4 14 24\nCot 3: 6 16 26\nCot 4: 8 18 28\nCot 5: 10 20 30\nSo phan tu chia het cho 3 theo tung hang: 1 2 2\nGia tri lon nhat cot cuoi la: 30\nGia tri nho nhat cot cuoi la: 10\nTong so le hang dau tien la: 0"
+      },
+      {
+        "no": 8,
+        "input": "5 3\n-5 -3 -1\n1 3 5\n7 9 11\n13 15 17\n19 21 23",
+        "output": "Cot 1: RONG\nCot 2: RONG\nCot 3: RONG\nSo phan tu chia het cho 3 theo tung hang: 1 1 1 1 1\nGia tri lon nhat cot cuoi la: 23\nGia tri nho nhat cot cuoi la: -1\nTong so le hang dau tien la: -9"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": "[INPUT]\nNhap n, m = \nNhap hang {row} cua B = "
+  },
+  {
+    "id": 258,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Cộng hai ma trận",
+    "level": "Cơ bản",
+    "statement": "Cho hai ma trận số nguyên A và B cùng kích thước n × m. Tính ma trận C = A + B bằng cách cộng các phần tử ở cùng vị trí, rồi in C.",
+    "input": "- Dòng 1: chứa số hàng n và số cột m. In `Nhap n, m = ` trước khi nhập.\n- n dòng tiếp theo: mỗi dòng chứa m số nguyên của ma trận A. Trước khi nhập hàng i, in `Nhap hang i cua A = `.\n- n dòng sau đó: mỗi dòng chứa m số nguyên của ma trận B. Trước khi nhập hàng i, in `Nhap hang i cua B = `.",
+    "output": "- In ma trận tổng C = A + B.\n- Mỗi hàng i bắt đầu bằng nhãn `Hang i cua ma tran C:`.\n- Các phần tử trên cùng một hàng cách nhau bởi một dấu cách.",
+    "constraints": "1 <= n, m <= 5; -10⁶ <= A[i][j], B[i][j] <= 10⁶.",
+    "sample_input": "2 2\n1 2\n3 4\n5 6\n7 8",
+    "sample_output": "Hang 1 cua ma tran C: 6 8\nHang 2 cua ma tran C: 10 12",
+    "tests": [
+      {
+        "no": 1,
+        "input": "2 2\n1 2\n3 4\n5 6\n7 8",
+        "output": "Hang 1 cua ma tran C: 6 8\nHang 2 cua ma tran C: 10 12"
+      },
+      {
+        "no": 2,
+        "input": "1 1\n0\n-1",
+        "output": "Hang 1 cua ma tran C: -1"
+      },
+      {
+        "no": 3,
+        "input": "3 3\n1 2 3\n4 5 6\n7 8 9\n9 8 7\n6 5 4\n3 2 1",
+        "output": "Hang 1 cua ma tran C: 10 10 10\nHang 2 cua ma tran C: 10 10 10\nHang 3 cua ma tran C: 10 10 10"
+      },
+      {
+        "no": 4,
+        "input": "2 2\n-2 -4\n-6 -8\n1 3\n5 7",
+        "output": "Hang 1 cua ma tran C: -1 -1\nHang 2 cua ma tran C: -1 -1"
+      },
+      {
+        "no": 5,
+        "input": "2 3\n10 0 -10\n2 4 6\n-10 5 10\n8 -4 2",
+        "output": "Hang 1 cua ma tran C: 0 5 0\nHang 2 cua ma tran C: 10 0 8"
+      },
+      {
+        "no": 6,
+        "input": "2 4\n1 1 1 1\n1 1 1 1\n2 2 2 2\n2 2 2 2",
+        "output": "Hang 1 cua ma tran C: 3 3 3 3\nHang 2 cua ma tran C: 3 3 3 3"
+      },
+      {
+        "no": 7,
+        "input": "4 2\n5 -5\n-5 5\n0 0\n9 1\n-5 5\n5 -5\n0 0\n1 9",
+        "output": "Hang 1 cua ma tran C: 0 0\nHang 2 cua ma tran C: 0 0\nHang 3 cua ma tran C: 0 0\nHang 4 cua ma tran C: 10 10"
+      },
+      {
+        "no": 8,
+        "input": "5 4\n100 -100 50 -50\n-999 999 -1 1\n0 0 0 0\n7 8 9 10\n-7 -8 -9 -10\n-100 100 -50 50\n999 -999 1 -1\n1 2 3 4\n-7 -8 -9 -10\n7 8 9 10",
+        "output": "Hang 1 cua ma tran C: 0 0 0 0\nHang 2 cua ma tran C: 0 0 0 0\nHang 3 cua ma tran C: 1 2 3 4\nHang 4 cua ma tran C: 0 0 0 0\nHang 5 cua ma tran C: 0 0 0 0"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": "[INPUT]\nNhap n, m = \nNhap hang {row:A} cua A = \nNhap hang {row:B} cua B = "
+  },
+  {
+    "id": 259,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm giá trị lớn nhất trong mảng",
+    "level": "Cơ bản",
+    "statement": "Cho mảng A gồm n số nguyên. Hãy tìm và in giá trị lớn nhất của mảng.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên A[1], A[2], ..., A[n].",
+    "output": "- In một số nguyên là giá trị lớn nhất trong A.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
+    "sample_input": "1\n5",
+    "sample_output": "5",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n5",
+        "output": "5"
+      },
+      {
+        "no": 2,
+        "input": "3\n-9 -1 -4",
+        "output": "-1"
+      },
+      {
+        "no": 3,
+        "input": "5\n-2 10 10 3 0",
+        "output": "10"
+      },
+      {
+        "no": 4,
+        "input": "4\n8 -8 0 -1",
+        "output": "8"
+      },
+      {
+        "no": 5,
+        "input": "4\n-10 -3 -2 -3",
+        "output": "-2"
+      },
+      {
+        "no": 6,
+        "input": "6\n-1000000000 -1 0 1 1000000000 5",
+        "output": "1000000000"
+      },
+      {
+        "no": 7,
+        "input": "1\n-7",
+        "output": "-7"
+      },
+      {
+        "no": 8,
+        "input": "4\n-3 12 12 -5",
+        "output": "12"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 260,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tính tổng bình phương các số âm",
+    "level": "Cơ bản",
+    "statement": "Cho mảng A gồm n số nguyên. Tính tổng bình phương của những phần tử âm; phần tử bằng 0 hoặc dương không được cộng.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên A[1], A[2], ..., A[n].",
+    "output": "- In tổng bình phương các phần tử âm. Nếu không có phần tử âm, in 0.",
+    "constraints": "1 ≤ n ≤ 100000; |A[i]| ≤ 10⁶; kết quả nằm trong kiểu số nguyên 64 bit.",
+    "sample_input": "1\n-5",
+    "sample_output": "25",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n-5",
+        "output": "25"
+      },
+      {
+        "no": 2,
+        "input": "4\n1 2 0 9",
+        "output": "0"
+      },
+      {
+        "no": 3,
+        "input": "5\n-1 -2 -3 4 5",
+        "output": "14"
+      },
+      {
+        "no": 4,
+        "input": "6\n-1000000 0 1000000 -2 0 -3",
+        "output": "1000000000013"
+      },
+      {
+        "no": 5,
+        "input": "3\n-7 -7 -7",
+        "output": "147"
+      },
+      {
+        "no": 6,
+        "input": "7\n0 -4 8 -1 2 -5 0",
+        "output": "42"
+      },
+      {
+        "no": 7,
+        "input": "1\n0",
+        "output": "0"
+      },
+      {
+        "no": 8,
+        "input": "8\n-10 10 -20 20 -30 30 -40 40",
+        "output": "3000"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 261,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Sắp xếp mảng tăng dần",
+    "level": "Cơ bản",
+    "statement": "Cho mảng A gồm n số nguyên. Sắp xếp các phần tử theo thứ tự không giảm và in mảng sau khi sắp xếp.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của mảng A.",
+    "output": "- In n phần tử sau khi sắp xếp tăng dần trên một dòng, cách nhau bởi một dấu cách.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
+    "sample_input": "1\n7",
+    "sample_output": "7",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n7",
+        "output": "7"
+      },
+      {
+        "no": 2,
+        "input": "5\n5 4 3 2 1",
+        "output": "1 2 3 4 5"
+      },
+      {
+        "no": 3,
+        "input": "6\n3 -1 3 0 -1 2",
+        "output": "-1 -1 0 2 3 3"
+      },
+      {
+        "no": 4,
+        "input": "4\n9 9 9 9",
+        "output": "9 9 9 9"
+      },
+      {
+        "no": 5,
+        "input": "5\n-8 0 7 -3 2",
+        "output": "-8 -3 0 2 7"
+      },
+      {
+        "no": 6,
+        "input": "7\n1000000000 -1000000000 5 5 0 -1 1",
+        "output": "-1000000000 -1 0 1 5 5 1000000000"
+      },
+      {
+        "no": 7,
+        "input": "3\n2 1 2",
+        "output": "1 2 2"
+      },
+      {
+        "no": 8,
+        "input": "8\n8 1 7 2 6 3 5 4",
+        "output": "1 2 3 4 5 6 7 8"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 262,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm vị trí xuất hiện đầu tiên",
+    "level": "Cơ bản",
+    "statement": "Cho mảng A và số nguyên x. Tìm vị trí xuất hiện đầu tiên của x trong A. Vị trí được đánh số từ 1.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x.",
+    "output": "- In vị trí đầu tiên của x; nếu x không có trong A, in 0.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
+    "sample_input": "1\n4\n4",
+    "sample_output": "1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n4\n4",
+        "output": "1"
+      },
+      {
+        "no": 2,
+        "input": "5\n2 5 1 5 8\n5",
+        "output": "2"
+      },
+      {
+        "no": 3,
+        "input": "4\n-3 -2 -1 0\n-1",
+        "output": "3"
+      },
+      {
+        "no": 4,
+        "input": "6\n9 8 7 6 5 4\n4",
+        "output": "6"
+      },
+      {
+        "no": 5,
+        "input": "5\n1 2 3 4 5\n7",
+        "output": "0"
+      },
+      {
+        "no": 6,
+        "input": "4\n0 0 0 0\n0",
+        "output": "1"
+      },
+      {
+        "no": 7,
+        "input": "7\n-5 3 -5 3 -5 3 -5\n-5",
+        "output": "1"
+      },
+      {
+        "no": 8,
+        "input": "3\n10 20 30\n10",
+        "output": "1"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 263,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Liệt kê mọi vị trí của x",
+    "level": "Cơ bản",
+    "statement": "Cho mảng A và số nguyên x. Tìm tất cả vị trí của x theo thứ tự từ trái sang phải. Vị trí được đánh số từ 1.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x.",
+    "output": "- In trên một dòng: số lần xuất hiện k, sau đó là k vị trí. Nếu không có x, chỉ in 0.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
+    "sample_input": "1\n5\n5",
+    "sample_output": "1 1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n5\n5",
+        "output": "1 1"
+      },
+      {
+        "no": 2,
+        "input": "5\n2 5 1 5 8\n5",
+        "output": "2 2 4"
+      },
+      {
+        "no": 3,
+        "input": "4\n-3 -2 -1 0\n7",
+        "output": "0"
+      },
+      {
+        "no": 4,
+        "input": "6\n4 4 4 4 4 4\n4",
+        "output": "6 1 2 3 4 5 6"
+      },
+      {
+        "no": 5,
+        "input": "7\n1 2 1 3 1 4 1\n1",
+        "output": "4 1 3 5 7"
+      },
+      {
+        "no": 6,
+        "input": "5\n0 -1 0 -1 0\n0",
+        "output": "3 1 3 5"
+      },
+      {
+        "no": 7,
+        "input": "4\n9 8 7 6\n6",
+        "output": "1 4"
+      },
+      {
+        "no": 8,
+        "input": "8\n2 3 2 3 2 3 2 3\n3",
+        "output": "4 2 4 6 8"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 264,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm ma trận chuyển vị",
+    "level": "Cơ bản",
+    "statement": "Cho ma trận A kích thước r × c. In ma trận chuyển vị Aᵀ, trong đó hàng i của A trở thành cột i của Aᵀ.",
+    "input": "- Dòng 1: hai số nguyên r và c.\n- r dòng tiếp theo: mỗi dòng gồm c số nguyên của ma trận A.",
+    "output": "- In c dòng, mỗi dòng gồm r số nguyên của ma trận chuyển vị.",
+    "constraints": "1 ≤ r, c ≤ 100; |A[i][j]| ≤ 10⁶.",
+    "sample_input": "1 1\n7",
+    "sample_output": "7",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n7",
+        "output": "7"
+      },
+      {
+        "no": 2,
+        "input": "1 4\n1 2 3 4",
+        "output": "1\n2\n3\n4"
+      },
+      {
+        "no": 3,
+        "input": "3 1\n-2\n0\n9",
+        "output": "-2 0 9"
+      },
+      {
+        "no": 4,
+        "input": "2 3\n1 2 3\n4 5 6",
+        "output": "1 4\n2 5\n3 6"
+      },
+      {
+        "no": 5,
+        "input": "3 2\n-1 8\n0 7\n5 -3",
+        "output": "-1 0 5\n8 7 -3"
+      },
+      {
+        "no": 6,
+        "input": "2 2\n4 0\n-6 9",
+        "output": "4 -6\n0 9"
+      },
+      {
+        "no": 7,
+        "input": "3 4\n1 0 -1 2\n3 4 5 6\n-7 8 9 10",
+        "output": "1 3 -7\n0 4 8\n-1 5 9\n2 6 10"
+      },
+      {
+        "no": 8,
+        "input": "4 3\n9 8 7\n6 5 4\n3 2 1\n0 -1 -2",
+        "output": "9 6 3 0\n8 5 2 -1\n7 4 1 -2"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 265,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm x và tính tổng cực đại theo hàng",
+    "level": "Cơ bản",
+    "statement": "Cho ma trận A kích thước r × c và số nguyên x. Đếm các phần tử bằng x, in vị trí từng phần tử theo thứ tự hàng rồi cột, sau đó tính tổng các giá trị lớn nhất của từng hàng.",
+    "input": "- Dòng 1: r và c.\n- r dòng tiếp theo: c số nguyên mỗi dòng của A.\n- Dòng cuối: số nguyên x.",
+    "output": "- Dòng 1: số lần xuất hiện k của x.\n- k dòng tiếp theo: mỗi dòng là vị trí hàng và cột (đánh số từ 1) của một x.\n- Dòng cuối: tổng các giá trị lớn nhất của r hàng.",
+    "constraints": "1 ≤ r, c ≤ 100; |A[i][j]|, |x| ≤ 10⁶.",
+    "sample_input": "1 1\n2\n2",
+    "sample_output": "1\n1 1\n2",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n2\n2",
+        "output": "1\n1 1\n2"
+      },
+      {
+        "no": 2,
+        "input": "2 2\n1 2\n3 2\n2",
+        "output": "2\n1 2\n2 2\n5"
+      },
+      {
+        "no": 3,
+        "input": "2 3\n-1 -2 -3\n-4 -5 -6\n9",
+        "output": "0\n-5"
+      },
+      {
+        "no": 4,
+        "input": "3 2\n5 5\n1 5\n5 0\n5",
+        "output": "4\n1 1\n1 2\n2 2\n3 1\n15"
+      },
+      {
+        "no": 5,
+        "input": "2 4\n0 1 0 2\n3 0 4 0\n0",
+        "output": "4\n1 1\n1 3\n2 2\n2 4\n6"
+      },
+      {
+        "no": 6,
+        "input": "3 3\n-9 -8 -7\n-6 -5 -4\n-3 -2 -1\n-10",
+        "output": "0\n-12"
+      },
+      {
+        "no": 7,
+        "input": "2 2\n8 7\n6 5\n8",
+        "output": "1\n1 1\n14"
+      },
+      {
+        "no": 8,
+        "input": "3 4\n1 2 3 4\n4 3 2 1\n0 4 0 4\n4",
+        "output": "4\n1 4\n2 1\n3 2\n3 4\n12"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 266,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm nghiệm đa thức bằng chia đôi",
+    "level": "Trung bình",
+    "statement": "Cho đa thức f(x) = a₀ + a₁x + ... + aₙxⁿ và đoạn [a, b]. Dùng phương pháp chia đôi để tìm nghiệm trong đoạn. Chỉ xét nghiệm được kẹp bởi hai đầu mút: f(a) = 0, f(b) = 0 hoặc f(a), f(b) trái dấu.",
+    "input": "- Dòng 1: bậc n của đa thức.\n- Dòng 2: n + 1 hệ số a₀, a₁, ..., aₙ.\n- Dòng 3: hai số thực a và b, với a < b.",
+    "output": "- Nếu một đầu mút là nghiệm, in đầu mút đó.\n- Nếu f(a) và f(b) trái dấu, in nghiệm gần đúng với 6 chữ số sau dấu thập phân.\n- Nếu không có nghiệm được kẹp theo quy tắc trên, in NO_ROOT.",
+    "constraints": "1 ≤ n ≤ 10; |aᵢ| ≤ 10³; -10³ ≤ a < b ≤ 10³; dữ liệu có nhiều nhất một nghiệm đơn được kẹp trong [a, b].",
+    "sample_input": "2\n3 -4 1\n0.5 1.7",
+    "sample_output": "1.000000",
+    "tests": [
+      {
+        "no": 1,
+        "input": "2\n3 -4 1\n0.5 1.7",
+        "output": "1.000000"
+      },
+      {
+        "no": 2,
+        "input": "1\n-5 1\n0 10",
+        "output": "5.000000"
+      },
+      {
+        "no": 3,
+        "input": "2\n-4 0 1\n0 3",
+        "output": "2.000000"
+      },
+      {
+        "no": 4,
+        "input": "1\n2 1\n-3 -1",
+        "output": "-2.000000"
+      },
+      {
+        "no": 5,
+        "input": "2\n1 0 1\n-1 1",
+        "output": "NO_ROOT"
+      },
+      {
+        "no": 6,
+        "input": "2\n0 -2 1\n1 3",
+        "output": "2.000000"
+      },
+      {
+        "no": 7,
+        "input": "1\n-2 1\n2 5",
+        "output": "2.000000"
+      },
+      {
+        "no": 8,
+        "input": "3\n-5 -2 0 1\n2 3",
+        "output": "2.094551"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 267,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm giao của hai tập hợp",
+    "level": "Cơ bản",
+    "statement": "Cho hai mảng biểu diễn hai tập hợp số nguyên. Phần tử lặp trong cùng một mảng chỉ giữ lần xuất hiện đầu tiên. Hãy in giao của hai tập hợp theo thứ tự xuất hiện trong A.",
+    "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.",
+    "output": "- In một dòng gồm số phần tử giao, sau đó là các phần tử giao theo thứ tự của A. Nếu giao rỗng, chỉ in 0.",
+    "constraints": "0 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
+    "sample_input": "1 1\n7\n7",
+    "sample_output": "1 7",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n7\n7",
+        "output": "1 7"
+      },
+      {
+        "no": 2,
+        "input": "4 3\n1 2 3 4\n3 5 1",
+        "output": "2 1 3"
+      },
+      {
+        "no": 3,
+        "input": "3 2\n8 9 10\n1 2",
+        "output": "0"
+      },
+      {
+        "no": 4,
+        "input": "5 5\n1 2 2 3 4\n4 3 2 1 4",
+        "output": "4 1 2 3 4"
+      },
+      {
+        "no": 5,
+        "input": "4 4\n-1 0 5 9\n9 -1 2 5",
+        "output": "3 -1 5 9"
+      },
+      {
+        "no": 6,
+        "input": "0 3\n\n1 2 3",
+        "output": "0"
+      },
+      {
+        "no": 7,
+        "input": "3 0\n1 2 3\n",
+        "output": "0"
+      },
+      {
+        "no": 8,
+        "input": "6 4\n7 7 8 9 10 8\n10 7 7 11",
+        "output": "2 7 10"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 268,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Dãy con liên tiếp độ dài m có tổng lớn nhất",
+    "level": "Trung bình",
+    "statement": "Cho mảng A gồm n số nguyên và số m. Xét mọi dãy con gồm đúng m phần tử liên tiếp; tìm dãy có tổng lớn nhất. Nếu nhiều dãy cùng tổng, chọn dãy bắt đầu sớm nhất.",
+    "input": "- Dòng 1: hai số nguyên n và m.\n- Dòng 2: n số nguyên của A.",
+    "output": "- Dòng 1: tổng lớn nhất.\n- Dòng 2: vị trí bắt đầu (đánh số từ 1).\n- Dòng 3: m phần tử của dãy được chọn.",
+    "constraints": "1 ≤ m ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
+    "sample_input": "1 1\n-5",
+    "sample_output": "-5\n1\n-5",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n-5",
+        "output": "-5\n1\n-5"
+      },
+      {
+        "no": 2,
+        "input": "5 3\n1 2 3 4 5",
+        "output": "12\n3\n3 4 5"
+      },
+      {
+        "no": 3,
+        "input": "6 2\n-10 -1 -2 -3 -4 -5",
+        "output": "-3\n2\n-1 -2"
+      },
+      {
+        "no": 4,
+        "input": "5 2\n4 -4 4 -4 4",
+        "output": "0\n1\n4 -4"
+      },
+      {
+        "no": 5,
+        "input": "7 4\n-1 -2 10 -2 3 -1 2",
+        "output": "10\n3\n10 -2 3 -1"
+      },
+      {
+        "no": 6,
+        "input": "4 4\n1 2 3 4",
+        "output": "10\n1\n1 2 3 4"
+      },
+      {
+        "no": 7,
+        "input": "6 3\n0 0 0 0 0 0",
+        "output": "0\n1\n0 0 0"
+      },
+      {
+        "no": 8,
+        "input": "8 2\n-5 6 1 2 -1 8 -3 4",
+        "output": "7\n2\n6 1"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 269,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "In tam giác Pascal",
+    "level": "Cơ bản",
+    "statement": "Cho số nguyên n. In các hàng của tam giác Pascal từ hàng 0 đến hàng n. Hai đầu mỗi hàng bằng 1; mỗi phần tử ở giữa bằng tổng hai phần tử ngay phía trên.",
+    "input": "- Dòng 1: số nguyên n, là chỉ số hàng cuối cùng.",
+    "output": "- In n + 1 dòng. Dòng i chứa các hệ số của hàng i, bắt đầu từ hàng 0.",
+    "constraints": "0 ≤ n ≤ 20.",
+    "sample_input": "0",
+    "sample_output": "1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "0",
+        "output": "1"
+      },
+      {
+        "no": 2,
+        "input": "1",
+        "output": "1\n1 1"
+      },
+      {
+        "no": 3,
+        "input": "4",
+        "output": "1\n1 1\n1 2 1\n1 3 3 1\n1 4 6 4 1"
+      },
+      {
+        "no": 4,
+        "input": "2",
+        "output": "1\n1 1\n1 2 1"
+      },
+      {
+        "no": 5,
+        "input": "5",
+        "output": "1\n1 1\n1 2 1\n1 3 3 1\n1 4 6 4 1\n1 5 10 10 5 1"
+      },
+      {
+        "no": 6,
+        "input": "10",
+        "output": "1\n1 1\n1 2 1\n1 3 3 1\n1 4 6 4 1\n1 5 10 10 5 1\n1 6 15 20 15 6 1\n1 7 21 35 35 21 7 1\n1 8 28 56 70 56 28 8 1\n1 9 36 84 126 126 84 36 9 1\n1 10 45 120 210 252 210 120 45 10 1"
+      },
+      {
+        "no": 7,
+        "input": "20",
+        "output": "1\n1 1\n1 2 1\n1 3 3 1\n1 4 6 4 1\n1 5 10 10 5 1\n1 6 15 20 15 6 1\n1 7 21 35 35 21 7 1\n1 8 28 56 70 56 28 8 1\n1 9 36 84 126 126 84 36 9 1\n1 10 45 120 210 252 210 120 45 10 1\n1 11 55 165 330 462 462 330 165 55 11 1\n1 12 66 220 495 792 924 792 495 220 66 12 1\n1 13 78 286 715 1287 1716 1716 1287 715 286 78 13 1\n1 14 91 364 1001 2002 3003 3432 3003 2002 1001 364 91 14 1\n1 15 105 455 1365 3003 5005 6435 6435 5005 3003 1365 455 105 15 1\n1 16 120 560 1820 4368 8008 11440 12870 11440 8008 4368 1820 560 120 16 1\n1 17 136 680 2380 6188 12376 19448 24310 24310 19448 12376 6188 2380 680 136 17 1\n1 18 153 816 3060 8568 18564 31824 43758 48620 43758 31824 18564 8568 3060 816 153 18 1\n1 19 171 969 3876 11628 27132 50388 75582 92378 92378 75582 50388 27132 11628 3876 969 171 19 1\n1 20 190 1140 4845 15504 38760 77520 125970 167960 184756 167960 125970 77520 38760 15504 4845 1140 190 20 1"
+      },
+      {
+        "no": 8,
+        "input": "3",
+        "output": "1\n1 1\n1 2 1\n1 3 3 1"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 270,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Liệt kê số nguyên tố và tính trung bình",
+    "level": "Cơ bản",
+    "statement": "Cho mảng số nguyên A. In vị trí của các số nguyên tố và tính trung bình cộng các giá trị nguyên tố. Số nguyên tố là số nguyên lớn hơn 1 chỉ có hai ước dương.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.",
+    "output": "- Dòng 1: số lượng số nguyên tố k.\n- Dòng 2: k vị trí theo thứ tự tăng dần; nếu k = 0, in dấu gạch ngang -.\n- Dòng 3: trung bình cộng của các số nguyên tố, làm tròn đến 2 chữ số; nếu k = 0, in 0.00.",
+    "constraints": "1 ≤ n ≤ 200000; -10⁹ ≤ A[i] ≤ 10⁹.",
+    "sample_input": "1\n2",
+    "sample_output": "1\n1\n2.00",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n2",
+        "output": "1\n1\n2.00"
+      },
+      {
+        "no": 2,
+        "input": "5\n2 3 4 5 6",
+        "output": "3\n1 2 4\n3.33"
+      },
+      {
+        "no": 3,
+        "input": "4\n-2 0 1 9",
+        "output": "0\n-\n0.00"
+      },
+      {
+        "no": 4,
+        "input": "6\n2 2 3 3 5 5",
+        "output": "6\n1 2 3 4 5 6\n3.33"
+      },
+      {
+        "no": 5,
+        "input": "5\n-7 11 -13 1 17",
+        "output": "2\n2 5\n14.00"
+      },
+      {
+        "no": 6,
+        "input": "7\n10 12 14 16 18 20 22",
+        "output": "0\n-\n0.00"
+      },
+      {
+        "no": 7,
+        "input": "8\n1 2 4 7 9 11 15 17",
+        "output": "4\n2 4 6 8\n9.25"
+      },
+      {
+        "no": 8,
+        "input": "3\n0 -1 2",
+        "output": "1\n3\n2.00"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 271,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Lọc số đối xứng và chèn giữ thứ tự giảm dần",
+    "level": "Trung bình",
+    "statement": "Từ mảng A, lấy các số nguyên không âm có biểu diễn thập phân đối xứng (đọc xuôi và ngược giống nhau), giữ cả phần tử lặp và sắp xếp giảm dần. Sau đó chèn x vào mảng mới để mảng vẫn giảm dần; nếu bằng nhau, đặt x sau các giá trị bằng nó.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x cần chèn.",
+    "output": "- Dòng 1: số lượng và các số đối xứng sau khi sắp xếp giảm dần.\n- Dòng 2: số lượng và các phần tử sau khi chèn x.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
+    "sample_input": "1\n121\n11",
+    "sample_output": "1 121\n2 121 11",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n121\n11",
+        "output": "1 121\n2 121 11"
+      },
+      {
+        "no": 2,
+        "input": "5\n12 33 121 45 5\n44",
+        "output": "3 121 33 5\n4 121 44 33 5"
+      },
+      {
+        "no": 3,
+        "input": "4\n10 20 -11 123\n7",
+        "output": "0\n1 7"
+      },
+      {
+        "no": 4,
+        "input": "6\n0 101 22 22 100 9\n99",
+        "output": "5 101 22 22 9 0\n6 101 99 22 22 9 0"
+      },
+      {
+        "no": 5,
+        "input": "4\n7 77 707 8\n707",
+        "output": "4 707 77 8 7\n5 707 707 77 8 7"
+      },
+      {
+        "no": 6,
+        "input": "3\n-1 -22 -303\n-5",
+        "output": "0\n1 -5"
+      },
+      {
+        "no": 7,
+        "input": "7\n1 10 2 20 3 30 4\n1001",
+        "output": "4 4 3 2 1\n5 1001 4 3 2 1"
+      },
+      {
+        "no": 8,
+        "input": "5\n12321 123 321 11 99\n8",
+        "output": "3 12321 99 11\n4 12321 99 11 8"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 272,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Sắp xếp và trộn hai mảng giảm dần",
+    "level": "Cơ bản",
+    "statement": "Cho hai mảng A và B. Sắp xếp từng mảng giảm dần rồi trộn thành mảng C giảm dần, không sắp xếp lại C sau khi trộn. Các giá trị trùng nhau được giữ đủ số lần xuất hiện.",
+    "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.",
+    "output": "- Dòng 1: A đã sắp xếp giảm dần.\n- Dòng 2: B đã sắp xếp giảm dần.\n- Dòng 3: mảng C sau khi trộn giảm dần.",
+    "constraints": "1 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
+    "sample_input": "1 1\n2\n1",
+    "sample_output": "2\n1\n2 1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n2\n1",
+        "output": "2\n1\n2 1"
+      },
+      {
+        "no": 2,
+        "input": "3 4\n1 7 3\n6 2 9 2",
+        "output": "7 3 1\n9 6 2 2\n9 7 6 3 2 2 1"
+      },
+      {
+        "no": 3,
+        "input": "4 2\n-1 -5 0 -2\n-3 -4",
+        "output": "0 -1 -2 -5\n-3 -4\n0 -1 -2 -3 -4 -5"
+      },
+      {
+        "no": 4,
+        "input": "5 5\n8 8 1 1 5\n8 7 5 2 0",
+        "output": "8 8 5 1 1\n8 7 5 2 0\n8 8 8 7 5 5 2 1 1 0"
+      },
+      {
+        "no": 5,
+        "input": "2 6\n100 -100\n5 4 3 2 1 0",
+        "output": "100 -100\n5 4 3 2 1 0\n100 5 4 3 2 1 0 -100"
+      },
+      {
+        "no": 6,
+        "input": "6 3\n9 7 5 3 1 -1\n8 6 4",
+        "output": "9 7 5 3 1 -1\n8 6 4\n9 8 7 6 5 4 3 1 -1"
+      },
+      {
+        "no": 7,
+        "input": "3 3\n0 0 0\n0 0 0",
+        "output": "0 0 0\n0 0 0\n0 0 0 0 0 0"
+      },
+      {
+        "no": 8,
+        "input": "7 2\n-9 12 4 4 2 0 1\n5 -10",
+        "output": "12 4 4 2 1 0 -9\n5 -10\n12 5 4 4 2 1 0 -9 -10"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 273,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tính tổng và tích hai ma trận vuông",
+    "level": "Trung bình",
+    "statement": "Cho hai ma trận vuông A và B cùng cấp n. Tính ma trận tổng A + B và ma trận tích A × B.",
+    "input": "- Dòng 1: cấp n.\n- n dòng tiếp theo: ma trận A.\n- n dòng tiếp theo: ma trận B.",
+    "output": "- In n dòng của A + B trước.\n- Tiếp theo in n dòng của A × B. Không cần dòng trống phân cách.",
+    "constraints": "1 ≤ n ≤ 30; |A[i][j]|, |B[i][j]| ≤ 1000.",
+    "sample_input": "1\n2\n3",
+    "sample_output": "5\n6",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n2\n3",
+        "output": "5\n6"
+      },
+      {
+        "no": 2,
+        "input": "2\n1 2\n3 4\n5 6\n7 8",
+        "output": "6 8\n10 12\n19 22\n43 50"
+      },
+      {
+        "no": 3,
+        "input": "2\n-1 0\n2 -3\n4 -5\n6 -7",
+        "output": "3 -5\n8 -10\n-4 5\n-10 11"
+      },
+      {
+        "no": 4,
+        "input": "3\n1 0 0\n0 1 0\n0 0 1\n2 3 4\n5 6 7\n8 9 10",
+        "output": "3 3 4\n5 7 7\n8 9 11\n2 3 4\n5 6 7\n8 9 10"
+      },
+      {
+        "no": 5,
+        "input": "2\n0 0\n0 0\n9 8\n7 6",
+        "output": "9 8\n7 6\n0 0\n0 0"
+      },
+      {
+        "no": 6,
+        "input": "3\n1 2 3\n4 5 6\n7 8 9\n9 8 7\n6 5 4\n3 2 1",
+        "output": "10 10 10\n10 10 10\n10 10 10\n30 24 18\n84 69 54\n138 114 90"
+      },
+      {
+        "no": 7,
+        "input": "2\n2 -1\n0 3\n-2 4\n5 -1",
+        "output": "0 3\n5 2\n-9 9\n15 -3"
+      },
+      {
+        "no": 8,
+        "input": "3\n-1 2 0\n3 -4 5\n6 1 -2\n2 0 1\n-3 4 2\n5 -1 3",
+        "output": "1 2 1\n0 0 7\n11 0 1\n-8 8 3\n43 -21 10\n-1 6 2"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 274,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Kiểm tra B có là dãy con của A",
+    "level": "Trung bình",
+    "statement": "Cho hai dãy số nguyên A và B. Kiểm tra B có phải là dãy con của A hay không: các phần tử của B phải xuất hiện trong A theo đúng thứ tự, nhưng không bắt buộc đứng liền nhau.",
+    "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.",
+    "output": "- In YES nếu B là dãy con của A; ngược lại in NO.",
+    "constraints": "1 ≤ m ≤ n ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
+    "sample_input": "1 1\n5\n5",
+    "sample_output": "YES",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n5\n5",
+        "output": "YES"
+      },
+      {
+        "no": 2,
+        "input": "5 3\n1 2 3 4 5\n1 3 5",
+        "output": "YES"
+      },
+      {
+        "no": 3,
+        "input": "4 3\n1 2 3 4\n2 4 3",
+        "output": "NO"
+      },
+      {
+        "no": 4,
+        "input": "5 2\n7 7 7 7 7\n7 7",
+        "output": "YES"
+      },
+      {
+        "no": 5,
+        "input": "6 3\n1 3 5 7 9 11\n2 5 9",
+        "output": "NO"
+      },
+      {
+        "no": 6,
+        "input": "3 2\n-1 0 1\n-1 1",
+        "output": "YES"
+      },
+      {
+        "no": 7,
+        "input": "4 4\n1 2 3 4\n1 2 3 4",
+        "output": "YES"
+      },
+      {
+        "no": 8,
+        "input": "6 4\n3 1 4 1 5 9\n1 1 5 9",
+        "output": "YES"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 275,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm dãy con tăng dài nhất",
+    "level": "Trung bình",
+    "statement": "Cho dãy số nguyên A. Tìm một dãy con tăng nghiêm ngặt có nhiều phần tử nhất; các phần tử được giữ nguyên thứ tự nhưng không cần liền nhau. Nếu có nhiều đáp án, chọn dãy có dãy chỉ số nguồn nhỏ nhất theo thứ tự từ điển.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.",
+    "output": "- Dòng 1: độ dài L của dãy con.\n- Dòng 2: L giá trị của dãy con được chọn.",
+    "constraints": "1 ≤ n ≤ 2000; |A[i]| ≤ 10⁹.",
+    "sample_input": "1\n5",
+    "sample_output": "1\n5",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n5",
+        "output": "1\n5"
+      },
+      {
+        "no": 2,
+        "input": "6\n1 2 3 4 5 6",
+        "output": "6\n1 2 3 4 5 6"
+      },
+      {
+        "no": 3,
+        "input": "7\n5 4 3 2 1 0 -1",
+        "output": "1\n5"
+      },
+      {
+        "no": 4,
+        "input": "8\n1 3 2 4 3 5 4 6",
+        "output": "5\n1 3 4 5 6"
+      },
+      {
+        "no": 5,
+        "input": "6\n2 2 2 2 2 2",
+        "output": "1\n2"
+      },
+      {
+        "no": 6,
+        "input": "7\n-3 -1 -2 0 -4 1 2",
+        "output": "5\n-3 -1 0 1 2"
+      },
+      {
+        "no": 7,
+        "input": "9\n4 1 5 2 6 3 7 0 8",
+        "output": "5\n4 5 6 7 8"
+      },
+      {
+        "no": 8,
+        "input": "6\n10 20 10 30 20 50",
+        "output": "4\n10 20 30 50"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 276,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Sắp xếp hàng ma trận theo tổng",
+    "level": "Trung bình",
+    "statement": "Cho ma trận A kích thước r × c. Sắp xếp các phần tử trong mỗi hàng theo thứ tự giảm dần, sau đó sắp xếp các hàng theo tổng tăng dần. Nếu hai hàng có cùng tổng, giữ hàng xuất hiện trước ở trước.",
+    "input": "- Dòng 1: r và c.\n- r dòng tiếp theo: c số nguyên mỗi dòng của A.",
+    "output": "- In ma trận sau hai bước sắp xếp.",
+    "constraints": "1 ≤ r, c ≤ 100; |A[i][j]| ≤ 10⁶.",
+    "sample_input": "1 1\n3",
+    "sample_output": "3",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n3",
+        "output": "3"
+      },
+      {
+        "no": 2,
+        "input": "2 3\n1 2 3\n4 5 6",
+        "output": "3 2 1\n6 5 4"
+      },
+      {
+        "no": 3,
+        "input": "3 2\n10 -10\n1 1\n0 0",
+        "output": "10 -10\n0 0\n1 1"
+      },
+      {
+        "no": 4,
+        "input": "4 3\n3 1 2\n-1 -2 -3\n5 0 0\n2 2 2",
+        "output": "-1 -2 -3\n5 0 0\n3 2 1\n2 2 2"
+      },
+      {
+        "no": 5,
+        "input": "3 4\n1 2 3 4\n4 3 2 1\n0 0 0 0",
+        "output": "0 0 0 0\n4 3 2 1\n4 3 2 1"
+      },
+      {
+        "no": 6,
+        "input": "2 2\n-5 -1\n-4 -2",
+        "output": "-1 -5\n-2 -4"
+      },
+      {
+        "no": 7,
+        "input": "4 2\n9 1\n8 2\n7 3\n6 4",
+        "output": "9 1\n8 2\n7 3\n6 4"
+      },
+      {
+        "no": 8,
+        "input": "3 3\n100 0 0\n-10 -20 -30\n1 1 1",
+        "output": "-10 -20 -30\n1 1 1\n100 0 0"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 277,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Kiểm tra dãy không giảm theo hai cách",
+    "level": "Cơ bản",
+    "statement": "Cho dãy số nguyên A. Kiểm tra dãy có không giảm hay không, một lần bằng hàm đệ quy và một lần bằng vòng lặp. Hai phương pháp dùng cùng quy tắc: phần tử sau không nhỏ hơn phần tử trước.",
+    "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.",
+    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.",
+    "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
+    "sample_input": "1\n5",
+    "sample_output": "YES\nYES",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1\n5",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 2,
+        "input": "5\n1 2 3 4 5",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 3,
+        "input": "5\n5 4 3 2 1",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 4,
+        "input": "6\n1 2 2 2 5 9",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 5,
+        "input": "4\n-3 -1 -2 0",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 6,
+        "input": "7\n0 0 0 0 0 0 0",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 7,
+        "input": "5\n-9 -7 -5 -3 -1",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 8,
+        "input": "6\n1 3 2 4 5 6",
+        "output": "NO\nNO"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 278,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tính hợp, giao và hiệu hai tập hợp",
+    "level": "Cơ bản",
+    "statement": "Cho hai mảng biểu diễn hai tập hợp số nguyên. Nếu một giá trị lặp trong cùng mảng, chỉ giữ lần xuất hiện đầu tiên. Hãy tìm hợp A ∪ B, giao A ∩ B và hiệu A \\ B.",
+    "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.",
+    "output": "- In ba dòng theo thứ tự: hợp, giao, hiệu A \\ B.\n- Mỗi dòng gồm số phần tử rồi đến các giá trị.\n- Thứ tự hợp: các giá trị của A trước, sau đó là giá trị mới của B; giao và hiệu giữ thứ tự A.",
+    "constraints": "0 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
+    "sample_input": "1 1\n1\n2",
+    "sample_output": "2 1 2\n0\n1 1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1 1\n1\n2",
+        "output": "2 1 2\n0\n1 1"
+      },
+      {
+        "no": 2,
+        "input": "3 3\n1 2 3\n3 4 5",
+        "output": "5 1 2 3 4 5\n1 3\n2 1 2"
+      },
+      {
+        "no": 3,
+        "input": "4 2\n5 6 7 8\n6 7",
+        "output": "4 5 6 7 8\n2 6 7\n2 5 8"
+      },
+      {
+        "no": 4,
+        "input": "5 4\n1 1 2 3 4\n4 4 5 6",
+        "output": "6 1 2 3 4 5 6\n1 4\n3 1 2 3"
+      },
+      {
+        "no": 5,
+        "input": "3 3\n-1 0 1\n1 0 -1",
+        "output": "3 -1 0 1\n3 -1 0 1\n0"
+      },
+      {
+        "no": 6,
+        "input": "0 2\n\n8 9",
+        "output": "2 8 9\n0\n0"
+      },
+      {
+        "no": 7,
+        "input": "2 0\n4 5\n",
+        "output": "2 4 5\n0\n2 4 5"
+      },
+      {
+        "no": 8,
+        "input": "6 5\n7 8 7 9 10 8\n10 11 8 12 11",
+        "output": "6 7 8 9 10 11 12\n2 8 10\n2 7 9"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 279,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tính tổng hai đa thức",
+    "level": "Trung bình",
+    "statement": "Cho hai đa thức f(x) và g(x) qua bậc cùng các hệ số. Tính h(x) = f(x) + g(x). Hệ số được nhập từ bậc 0 trở lên; bỏ các hệ số 0 ở bậc cao nhất, trừ khi h là đa thức 0.",
+    "input": "- Dòng 1: bậc n của f và bậc m của g.\n- Dòng 2: n + 1 hệ số của f, từ hệ số tự do đến hệ số bậc n.\n- Dòng 3: m + 1 hệ số của g theo cùng thứ tự.",
+    "output": "- Dòng 1: bậc của h sau khi rút gọn.\n- Dòng 2: các hệ số của h từ bậc 0 đến bậc cao nhất.",
+    "constraints": "0 ≤ n, m ≤ 1000; |hệ số| ≤ 10⁹.",
+    "sample_input": "0 0\n2\n3",
+    "sample_output": "0\n5",
+    "tests": [
+      {
+        "no": 1,
+        "input": "0 0\n2\n3",
+        "output": "0\n5"
+      },
+      {
+        "no": 2,
+        "input": "1 1\n1 2\n3 4",
+        "output": "1\n4 6"
+      },
+      {
+        "no": 3,
+        "input": "2 1\n1 2 3\n-1 -2",
+        "output": "2\n0 0 3"
+      },
+      {
+        "no": 4,
+        "input": "3 2\n5 0 1 2\n-5 4 -1",
+        "output": "3\n0 4 0 2"
+      },
+      {
+        "no": 5,
+        "input": "2 2\n1 2 3\n-1 -2 -3",
+        "output": "0\n0"
+      },
+      {
+        "no": 6,
+        "input": "0 3\n7\n1 2 3 4",
+        "output": "3\n8 2 3 4"
+      },
+      {
+        "no": 7,
+        "input": "4 1\n0 0 0 0 5\n2 -5",
+        "output": "4\n2 -5 0 0 5"
+      },
+      {
+        "no": 8,
+        "input": "2 3\n-4 0 6\n10 0 -6 1",
+        "output": "3\n6 0 0 1"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 280,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "In ma trận xoắn ốc",
+    "level": "Trung bình",
+    "statement": "Cho số nguyên n. Điền các số từ 1 đến n² vào ma trận theo đường xoắn ốc theo chiều kim đồng hồ, bắt đầu ở góc trên bên trái, đi sang phải trước.",
+    "input": "- Dòng 1: số nguyên n.",
+    "output": "- In ma trận n × n theo thứ tự hàng.",
+    "constraints": "1 ≤ n ≤ 100.",
+    "sample_input": "1",
+    "sample_output": "1",
+    "tests": [
+      {
+        "no": 1,
+        "input": "1",
+        "output": "1"
+      },
+      {
+        "no": 2,
+        "input": "2",
+        "output": "1 2\n4 3"
+      },
+      {
+        "no": 3,
+        "input": "3",
+        "output": "1 2 3\n8 9 4\n7 6 5"
+      },
+      {
+        "no": 4,
+        "input": "4",
+        "output": "1 2 3 4\n12 13 14 5\n11 16 15 6\n10 9 8 7"
+      },
+      {
+        "no": 5,
+        "input": "5",
+        "output": "1 2 3 4 5\n16 17 18 19 6\n15 24 25 20 7\n14 23 22 21 8\n13 12 11 10 9"
+      },
+      {
+        "no": 6,
+        "input": "6",
+        "output": "1 2 3 4 5 6\n20 21 22 23 24 7\n19 32 33 34 25 8\n18 31 36 35 26 9\n17 30 29 28 27 10\n16 15 14 13 12 11"
+      },
+      {
+        "no": 7,
+        "input": "7",
+        "output": "1 2 3 4 5 6 7\n24 25 26 27 28 29 8\n23 40 41 42 43 30 9\n22 39 48 49 44 31 10\n21 38 47 46 45 32 11\n20 37 36 35 34 33 12\n19 18 17 16 15 14 13"
+      },
+      {
+        "no": 8,
+        "input": "8",
+        "output": "1 2 3 4 5 6 7 8\n28 29 30 31 32 33 34 9\n27 48 49 50 51 52 35 10\n26 47 60 61 62 53 36 11\n25 46 59 64 63 54 37 12\n24 45 58 57 56 55 38 13\n23 44 43 42 41 40 39 14\n22 21 20 19 18 17 16 15"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 281,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm vị trí chuỗi con",
+    "level": "Cơ bản",
+    "statement": "Cho hai chuỗi st1 và st2. Tìm vị trí bắt đầu xuất hiện đầu tiên của st2 trong st1. Chỉ số ký tự tính từ 0.",
+    "input": "- Dòng 1: chuỗi st1.\n- Dòng 2: chuỗi st2.",
+    "output": "- In chỉ số bắt đầu đầu tiên; nếu st2 không xuất hiện trong st1, in -1. Chuỗi rỗng được xem là xuất hiện tại vị trí 0.",
+    "constraints": "Mỗi chuỗi dài không quá 10000 ký tự ASCII.",
+    "sample_input": "Hom nay troi nang chang chang\nnay tr",
+    "sample_output": "4",
+    "tests": [
+      {
+        "no": 1,
+        "input": "Hom nay troi nang chang chang\nnay tr",
+        "output": "4"
+      },
+      {
+        "no": 2,
+        "input": "lap trinh C++\nC++",
+        "output": "10"
+      },
+      {
+        "no": 3,
+        "input": "abababa\naba",
+        "output": "0"
+      },
+      {
+        "no": 4,
+        "input": "Hello\nhello",
+        "output": "-1"
+      },
+      {
+        "no": 5,
+        "input": "aaaa\naa",
+        "output": "0"
+      },
+      {
+        "no": 6,
+        "input": "abc\nz",
+        "output": "-1"
+      },
+      {
+        "no": 7,
+        "input": "\nx",
+        "output": "-1"
+      },
+      {
+        "no": 8,
+        "input": "abcdef\ndef",
+        "output": "3"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 282,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Chuyển chuỗi số nguyên thành số nguyên",
+    "level": "Cơ bản",
+    "statement": "Cho một chuỗi. Chuyển chuỗi thành số nguyên có dấu 32 bit nếu toàn bộ chuỗi khớp dạng số thập phân có dấu tùy chọn và ít nhất một chữ số. Ký tự thừa, khoảng trắng hoặc tràn miền đều được xem là chuyển đổi thất bại.",
+    "input": "- Dòng 1: chuỗi cần chuyển đổi.",
+    "output": "- In giá trị số nguyên nếu chuyển đổi thành công; nếu thất bại, in -1.",
+    "constraints": "Chuỗi dài từ 1 đến 100 ký tự; giá trị hợp lệ thuộc [-2147483648, 2147483647].",
+    "sample_input": "0",
+    "sample_output": "0",
+    "tests": [
+      {
+        "no": 1,
+        "input": "0",
+        "output": "0"
+      },
+      {
+        "no": 2,
+        "input": "+42",
+        "output": "42"
+      },
+      {
+        "no": 3,
+        "input": "-17",
+        "output": "-17"
+      },
+      {
+        "no": 4,
+        "input": "2147483647",
+        "output": "2147483647"
+      },
+      {
+        "no": 5,
+        "input": "-2147483648",
+        "output": "-2147483648"
+      },
+      {
+        "no": 6,
+        "input": "2147483648",
+        "output": "-1"
+      },
+      {
+        "no": 7,
+        "input": "12a",
+        "output": "-1"
+      },
+      {
+        "no": 8,
+        "input": "--3",
+        "output": "-1"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 283,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đổi chuỗi sang chữ hoa",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng ký tự ASCII. Đổi các chữ cái thường a-z thành chữ hoa; giữ nguyên chữ hoa, chữ số, dấu câu và khoảng trắng.",
+    "input": "- Dòng 1: chuỗi ký tự cần đổi.",
+    "output": "- In chuỗi sau khi đổi.",
+    "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
+    "sample_input": "abcdAbcD",
+    "sample_output": "ABCDABCD",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdAbcD",
+        "output": "ABCDABCD"
+      },
+      {
+        "no": 2,
+        "input": "Hello, World!",
+        "output": "HELLO, WORLD!"
+      },
+      {
+        "no": 3,
+        "input": "c++ 20",
+        "output": "C++ 20"
+      },
+      {
+        "no": 4,
+        "input": "ALREADY UPPER",
+        "output": "ALREADY UPPER"
+      },
+      {
+        "no": 5,
+        "input": "xyz123!?a",
+        "output": "XYZ123!?A"
+      },
+      {
+        "no": 6,
+        "input": "mixEd CaSe",
+        "output": "MIXED CASE"
+      },
+      {
+        "no": 7,
+        "input": "a\tb",
+        "output": "A\tB"
+      },
+      {
+        "no": 8,
+        "input": "z Z 9",
+        "output": "Z Z 9"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 284,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đổi chuỗi sang chữ thường",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng ký tự ASCII. Đổi các chữ cái hoa A-Z thành chữ thường; giữ nguyên chữ thường, chữ số, dấu câu và khoảng trắng.",
+    "input": "- Dòng 1: chuỗi ký tự cần đổi.",
+    "output": "- In chuỗi sau khi đổi.",
+    "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
+    "sample_input": "ABCDaBcD",
+    "sample_output": "abcdabcd",
+    "tests": [
+      {
+        "no": 1,
+        "input": "ABCDaBcD",
+        "output": "abcdabcd"
+      },
+      {
+        "no": 2,
+        "input": "Hello, World!",
+        "output": "hello, world!"
+      },
+      {
+        "no": 3,
+        "input": "C++ 20",
+        "output": "c++ 20"
+      },
+      {
+        "no": 4,
+        "input": "already lower",
+        "output": "already lower"
+      },
+      {
+        "no": 5,
+        "input": "XYZ123!?A",
+        "output": "xyz123!?a"
+      },
+      {
+        "no": 6,
+        "input": "MiXeD CaSe",
+        "output": "mixed case"
+      },
+      {
+        "no": 7,
+        "input": "A\tB",
+        "output": "a\tb"
+      },
+      {
+        "no": 8,
+        "input": "Z z 9",
+        "output": "z z 9"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 285,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đếm chữ số trong chuỗi",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng ký tự. Đếm số ký tự là chữ số thập phân ASCII từ 0 đến 9.",
+    "input": "- Dòng 1: chuỗi ký tự.",
+    "output": "- In số lượng chữ số.",
+    "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
+    "sample_input": "abc123",
+    "sample_output": "3",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abc123",
+        "output": "3"
+      },
+      {
+        "no": 2,
+        "input": "no digits here",
+        "output": "0"
+      },
+      {
+        "no": 3,
+        "input": "Room 204, floor 7",
+        "output": "4"
+      },
+      {
+        "no": 4,
+        "input": "0000",
+        "output": "4"
+      },
+      {
+        "no": 5,
+        "input": "a1b2c3d4",
+        "output": "4"
+      },
+      {
+        "no": 6,
+        "input": "!?-()_+=",
+        "output": "0"
+      },
+      {
+        "no": 7,
+        "input": "9 lives and 2 cats",
+        "output": "2"
+      },
+      {
+        "no": 8,
+        "input": "2026-12-06",
+        "output": "8"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 286,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Chuẩn hóa khoảng trắng trong chuỗi",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng ký tự. Xóa khoảng trắng ngang ở đầu và cuối, đồng thời thay mỗi dãy gồm dấu cách hoặc tab liên tiếp bằng đúng một dấu cách.",
+    "input": "- Dòng 1: chuỗi ký tự, có thể chứa dấu cách và tab.",
+    "output": "- In chuỗi sau khi chuẩn hóa.",
+    "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII; chuỗi có ít nhất một ký tự không phải khoảng trắng.",
+    "sample_input": "  Xin\tchao   ban  ",
+    "sample_output": "Xin chao ban",
+    "tests": [
+      {
+        "no": 1,
+        "input": "  Xin\tchao   ban  ",
+        "output": "Xin chao ban"
+      },
+      {
+        "no": 2,
+        "input": "one two",
+        "output": "one two"
+      },
+      {
+        "no": 3,
+        "input": "  leading",
+        "output": "leading"
+      },
+      {
+        "no": 4,
+        "input": "trailing   ",
+        "output": "trailing"
+      },
+      {
+        "no": 5,
+        "input": "a\t\tb c",
+        "output": "a b c"
+      },
+      {
+        "no": 6,
+        "input": "many     spaces between words",
+        "output": "many spaces between words"
+      },
+      {
+        "no": 7,
+        "input": "x\t y\t\tz",
+        "output": "x y z"
+      },
+      {
+        "no": 8,
+        "input": "  A   B\tC  ",
+        "output": "A B C"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 287,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Liệt kê các từ trong chuỗi",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng ký tự gồm các từ phân cách bởi một hoặc nhiều dấu cách hoặc tab. Dấu câu gắn với từ được giữ nguyên.",
+    "input": "- Dòng 1: chuỗi ký tự cần tách.",
+    "output": "- Dòng 1: số từ.\n- Các dòng sau: mỗi từ trên một dòng, theo đúng thứ tự ban đầu.",
+    "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
+    "sample_input": "lap trinh C++ rat vui",
+    "sample_output": "5\nlap\ntrinh\nC++\nrat\nvui",
+    "tests": [
+      {
+        "no": 1,
+        "input": "lap trinh C++ rat vui",
+        "output": "5\nlap\ntrinh\nC++\nrat\nvui"
+      },
+      {
+        "no": 2,
+        "input": "Duy nhat",
+        "output": "2\nDuy\nnhat"
+      },
+      {
+        "no": 3,
+        "input": "  nhieu\tkhoang  trang  ",
+        "output": "3\nnhieu\nkhoang\ntrang"
+      },
+      {
+        "no": 4,
+        "input": "one",
+        "output": "1\none"
+      },
+      {
+        "no": 5,
+        "input": "abc, def!",
+        "output": "2\nabc,\ndef!"
+      },
+      {
+        "no": 6,
+        "input": "42 42 17",
+        "output": "3\n42\n42\n17"
+      },
+      {
+        "no": 7,
+        "input": "mot   hai",
+        "output": "2\nmot\nhai"
+      },
+      {
+        "no": 8,
+        "input": "word\twith\t tabs",
+        "output": "3\nword\nwith\ntabs"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 288,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Sao chép chuỗi con theo vị trí và độ dài",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st, vị trí pos và độ dài n. Sao chép tối đa n ký tự bắt đầu tại pos, với chỉ số bắt đầu từ 0. Nếu pos + n vượt cuối chuỗi, chỉ lấy phần còn lại.",
+    "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: số nguyên pos.\n- Dòng 3: số nguyên n.",
+    "output": "- In chuỗi con. Nếu chuỗi con rỗng, in RONG.",
+    "constraints": "0 ≤ |st| ≤ 10000; 0 ≤ pos ≤ |st|; 0 ≤ n ≤ 10000.",
+    "sample_input": "abcdefgh\n2\n3",
+    "sample_output": "cde",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdefgh\n2\n3",
+        "output": "cde"
+      },
+      {
+        "no": 2,
+        "input": "abcdef\n0\n4",
+        "output": "abcd"
+      },
+      {
+        "no": 3,
+        "input": "ngon ngu lap trinh\n5\n2",
+        "output": "ng"
+      },
+      {
+        "no": 4,
+        "input": "abcdef\n6\n0",
+        "output": "RONG"
+      },
+      {
+        "no": 5,
+        "input": "\n0\n0",
+        "output": "RONG"
+      },
+      {
+        "no": 6,
+        "input": "abcde\n3\n10",
+        "output": "de"
+      },
+      {
+        "no": 7,
+        "input": "ABCDE\n4\n2",
+        "output": "E"
+      },
+      {
+        "no": 8,
+        "input": "123456\n1\n4",
+        "output": "2345"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 289,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Chèn một chuỗi vào vị trí cho trước",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st, chuỗi s cần chèn và vị trí pos. Chèn s vào trước ký tự ở chỉ số pos của st; chỉ số bắt đầu từ 0.",
+    "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: chuỗi s cần chèn; dòng này có thể rỗng.\n- Dòng 3: vị trí pos.",
+    "output": "- In chuỗi sau khi chèn.",
+    "constraints": "0 ≤ |st|, |s| ≤ 10000; 0 ≤ pos ≤ |st|; ký tự thuộc ASCII.",
+    "sample_input": "abcdef\nXY\n3",
+    "sample_output": "abcXYdef",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdef\nXY\n3",
+        "output": "abcXYdef"
+      },
+      {
+        "no": 2,
+        "input": "\nhello\n0",
+        "output": "hello"
+      },
+      {
+        "no": 3,
+        "input": "abc\n!\n0",
+        "output": "!abc"
+      },
+      {
+        "no": 4,
+        "input": "abc\n!\n3",
+        "output": "abc!"
+      },
+      {
+        "no": 5,
+        "input": "one two\nthree\n4",
+        "output": "one threetwo"
+      },
+      {
+        "no": 6,
+        "input": "12345\n\n2",
+        "output": "12345"
+      },
+      {
+        "no": 7,
+        "input": "aaaa\nbb\n2",
+        "output": "aabbaa"
+      },
+      {
+        "no": 8,
+        "input": "C++\n20\n3",
+        "output": "C++20"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 290,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Xóa n ký tự từ một vị trí",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st, vị trí pos và số ký tự n cần xóa. Xóa tối đa n ký tự bắt đầu tại pos; nếu phần xóa vượt cuối chuỗi, xóa đến hết.",
+    "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: vị trí pos, chỉ số từ 0.\n- Dòng 3: số ký tự n cần xóa.",
+    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.",
+    "constraints": "0 ≤ |st| ≤ 10000; 0 ≤ pos ≤ |st|; 0 ≤ n ≤ 10000.",
+    "sample_input": "abcdef\n2\n2",
+    "sample_output": "abef",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdef\n2\n2",
+        "output": "abef"
+      },
+      {
+        "no": 2,
+        "input": "abcdef\n0\n2",
+        "output": "cdef"
+      },
+      {
+        "no": 3,
+        "input": "abcdef\n4\n2",
+        "output": "abcd"
+      },
+      {
+        "no": 4,
+        "input": "abcdef\n6\n0",
+        "output": "abcdef"
+      },
+      {
+        "no": 5,
+        "input": "abcdef\n3\n10",
+        "output": "abc"
+      },
+      {
+        "no": 6,
+        "input": "\n0\n0",
+        "output": "RONG"
+      },
+      {
+        "no": 7,
+        "input": "aaaaaa\n1\n4",
+        "output": "aa"
+      },
+      {
+        "no": 8,
+        "input": "123456789\n5\n1",
+        "output": "12345789"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 291,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Lấy n ký tự bên trái",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st và số nguyên n. Lấy n ký tự đầu tiên của chuỗi.",
+    "input": "- Dòng 1: chuỗi st.\n- Dòng 2: số nguyên n.",
+    "output": "- In n ký tự bên trái; nếu n = 0, in RONG.",
+    "constraints": "1 ≤ |st| ≤ 10000; 0 ≤ n ≤ |st|.",
+    "sample_input": "abcdef\n3",
+    "sample_output": "abc",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdef\n3",
+        "output": "abc"
+      },
+      {
+        "no": 2,
+        "input": "abcdef\n0",
+        "output": "RONG"
+      },
+      {
+        "no": 3,
+        "input": "abcdef\n1",
+        "output": "a"
+      },
+      {
+        "no": 4,
+        "input": "abcdef\n6",
+        "output": "abcdef"
+      },
+      {
+        "no": 5,
+        "input": "xin chao\n4",
+        "output": "xin "
+      },
+      {
+        "no": 6,
+        "input": "123456789\n8",
+        "output": "12345678"
+      },
+      {
+        "no": 7,
+        "input": "A B C\n3",
+        "output": "A B"
+      },
+      {
+        "no": 8,
+        "input": "lowercase\n5",
+        "output": "lower"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 292,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Lấy n ký tự bên phải",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st và số nguyên n. Lấy n ký tự cuối cùng của chuỗi.",
+    "input": "- Dòng 1: chuỗi st.\n- Dòng 2: số nguyên n.",
+    "output": "- In n ký tự bên phải; nếu n = 0, in RONG.",
+    "constraints": "1 ≤ |st| ≤ 10000; 0 ≤ n ≤ |st|.",
+    "sample_input": "abcdef\n3",
+    "sample_output": "def",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abcdef\n3",
+        "output": "def"
+      },
+      {
+        "no": 2,
+        "input": "abcdef\n0",
+        "output": "RONG"
+      },
+      {
+        "no": 3,
+        "input": "abcdef\n1",
+        "output": "f"
+      },
+      {
+        "no": 4,
+        "input": "abcdef\n6",
+        "output": "abcdef"
+      },
+      {
+        "no": 5,
+        "input": "xin chao\n4",
+        "output": "chao"
+      },
+      {
+        "no": 6,
+        "input": "123456789\n8",
+        "output": "23456789"
+      },
+      {
+        "no": 7,
+        "input": "A B C\n3",
+        "output": "B C"
+      },
+      {
+        "no": 8,
+        "input": "lowercase\n5",
+        "output": "rcase"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 293,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đảo ngược chuỗi theo hai cách",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi ký tự ASCII. Tạo chuỗi đảo ngược một lần bằng cách lặp và một lần bằng đệ quy.",
+    "input": "- Dòng 1: chuỗi ký tự.",
+    "output": "- Dòng 1: chuỗi đảo bằng cách lặp.\n- Dòng 2: chuỗi đảo bằng đệ quy.",
+    "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
+    "sample_input": "abc",
+    "sample_output": "cba\ncba",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abc",
+        "output": "cba\ncba"
+      },
+      {
+        "no": 2,
+        "input": "Hello World",
+        "output": "dlroW olleH\ndlroW olleH"
+      },
+      {
+        "no": 3,
+        "input": "abba",
+        "output": "abba\nabba"
+      },
+      {
+        "no": 4,
+        "input": "a",
+        "output": "a\na"
+      },
+      {
+        "no": 5,
+        "input": "012345",
+        "output": "543210\n543210"
+      },
+      {
+        "no": 6,
+        "input": "AbC!",
+        "output": "!CbA\n!CbA"
+      },
+      {
+        "no": 7,
+        "input": "many words here",
+        "output": "ereh sdrow ynam\nereh sdrow ynam"
+      },
+      {
+        "no": 8,
+        "input": "abcdef",
+        "output": "fedcba\nfedcba"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 294,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đếm tần suất các chữ cái",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi ASCII. Đếm các chữ cái a-z không phân biệt chữ hoa và chữ thường; bỏ qua chữ số, dấu câu và khoảng trắng.",
+    "input": "- Dòng 1: chuỗi ký tự.",
+    "output": "- Dòng 1: số chữ cái khác nhau có xuất hiện.\n- Tiếp theo, mỗi dòng ghi một chữ cái viết hoa và số lần xuất hiện, theo thứ tự A-Z.",
+    "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
+    "sample_input": "aAaBb!",
+    "sample_output": "2\nA 3\nB 2",
+    "tests": [
+      {
+        "no": 1,
+        "input": "aAaBb!",
+        "output": "2\nA 3\nB 2"
+      },
+      {
+        "no": 2,
+        "input": "no letters: 123",
+        "output": "7\nE 2\nL 1\nN 1\nO 1\nR 1\nS 1\nT 2"
+      },
+      {
+        "no": 3,
+        "input": "XYZxyz",
+        "output": "3\nX 2\nY 2\nZ 2"
+      },
+      {
+        "no": 4,
+        "input": "Mississippi",
+        "output": "4\nI 4\nM 1\nP 2\nS 4"
+      },
+      {
+        "no": 5,
+        "input": "123!?",
+        "output": "0"
+      },
+      {
+        "no": 6,
+        "input": "The quick brown fox",
+        "output": "15\nB 1\nC 1\nE 1\nF 1\nH 1\nI 1\nK 1\nN 1\nO 2\nQ 1\nR 1\nT 1\nU 1\nW 1\nX 1"
+      },
+      {
+        "no": 7,
+        "input": "zzZZz",
+        "output": "1\nZ 5"
+      },
+      {
+        "no": 8,
+        "input": "A b C a B c",
+        "output": "3\nA 2\nB 2\nC 2"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 295,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Xóa mọi chữ số khỏi chuỗi",
+    "level": "Cơ bản",
+    "statement": "Cho một chuỗi ký tự. Xóa toàn bộ ký tự là chữ số ASCII 0-9 và giữ nguyên thứ tự các ký tự còn lại.",
+    "input": "- Dòng 1: chuỗi ký tự.",
+    "output": "- In chuỗi sau khi xóa; nếu không còn ký tự nào, in RONG.",
+    "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
+    "sample_input": "abc123",
+    "sample_output": "abc",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abc123",
+        "output": "abc"
+      },
+      {
+        "no": 2,
+        "input": "Room 204, floor 7",
+        "output": "Room , floor "
+      },
+      {
+        "no": 3,
+        "input": "12345",
+        "output": "RONG"
+      },
+      {
+        "no": 4,
+        "input": "no digits",
+        "output": "no digits"
+      },
+      {
+        "no": 5,
+        "input": "a1b2c3d4",
+        "output": "abcd"
+      },
+      {
+        "no": 6,
+        "input": "2026-12-06",
+        "output": "--"
+      },
+      {
+        "no": 7,
+        "input": "C++20",
+        "output": "C++"
+      },
+      {
+        "no": 8,
+        "input": "9 lives: 2 cats",
+        "output": " lives:  cats"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 296,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đảo bit từng ký tự và giải mã",
+    "level": "Trung bình",
+    "statement": "Cho chuỗi ASCII in được. Mã hóa từng byte bằng cách đảo cả 8 bit (byte mới bằng 255 trừ byte cũ), rồi giải mã bằng phép đảo bit lần nữa.",
+    "input": "- Dòng 1: chuỗi ASCII in được, có thể chứa dấu cách.",
+    "output": "- Dòng 1: các byte đã mã hóa viết dưới dạng hệ 16 in hoa, mỗi byte gồm 2 chữ số và cách nhau bởi dấu cách.\n- Dòng 2: chuỗi giải mã, phải khôi phục đúng chuỗi ban đầu.",
+    "constraints": "1 ≤ |st| ≤ 1000; mọi ký tự có mã ASCII từ 32 đến 126.",
+    "sample_input": "A",
+    "sample_output": "BE\nA",
+    "tests": [
+      {
+        "no": 1,
+        "input": "A",
+        "output": "BE\nA"
+      },
+      {
+        "no": 2,
+        "input": "Hello",
+        "output": "B7 9A 93 93 90\nHello"
+      },
+      {
+        "no": 3,
+        "input": "ABC xyz",
+        "output": "BE BD BC DF 87 86 85\nABC xyz"
+      },
+      {
+        "no": 4,
+        "input": "12345",
+        "output": "CE CD CC CB CA\n12345"
+      },
+      {
+        "no": 5,
+        "input": "!",
+        "output": "DE\n!"
+      },
+      {
+        "no": 6,
+        "input": "C++20",
+        "output": "BC D4 D4 CD CF\nC++20"
+      },
+      {
+        "no": 7,
+        "input": "a b c",
+        "output": "9E DF 9D DF 9C\na b c"
+      },
+      {
+        "no": 8,
+        "input": "OpenAI 2026!",
+        "output": "B0 8F 9A 91 BE B6 DF CD CF CD C9 DE\nOpenAI 2026!"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 297,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Cộng hai số tự nhiên dài",
+    "level": "Trung bình",
+    "statement": "Cho hai số tự nhiên rất lớn dưới dạng chuỗi thập phân. Tính tổng mà không chuyển toàn bộ số sang kiểu số nguyên có giới hạn chữ số.",
+    "input": "- Dòng 1: số tự nhiên thứ nhất.\n- Dòng 2: số tự nhiên thứ hai.",
+    "output": "- In tổng ở dạng thập phân chuẩn, không có số 0 thừa ở đầu; số 0 được in là 0.",
+    "constraints": "Mỗi số có từ 1 đến 255 chữ số; chỉ gồm các chữ số 0-9.",
+    "sample_input": "9\n1",
+    "sample_output": "10",
+    "tests": [
+      {
+        "no": 1,
+        "input": "9\n1",
+        "output": "10"
+      },
+      {
+        "no": 2,
+        "input": "9999\n1",
+        "output": "10000"
+      },
+      {
+        "no": 3,
+        "input": "123456\n789",
+        "output": "124245"
+      },
+      {
+        "no": 4,
+        "input": "0\n000000",
+        "output": "0"
+      },
+      {
+        "no": 5,
+        "input": "99999999999999999999\n1",
+        "output": "100000000000000000000"
+      },
+      {
+        "no": 6,
+        "input": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n1",
+        "output": "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "no": 7,
+        "input": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n999",
+        "output": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000999"
+      },
+      {
+        "no": 8,
+        "input": "123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789\n98765",
+        "output": "123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123456789123555554"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 298,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Tìm từ dài nhất",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng văn bản gồm các từ phân cách bởi khoảng trắng. Tìm token có nhiều ký tự nhất; nếu hòa, chọn token xuất hiện trước.",
+    "input": "- Dòng 1: văn bản gồm ít nhất một từ.",
+    "output": "- In từ dài nhất. Dấu câu gắn với token được tính là một phần của token.",
+    "constraints": "Dòng dài không quá 10000 ký tự ASCII.",
+    "sample_input": "The quick brown fox",
+    "sample_output": "quick",
+    "tests": [
+      {
+        "no": 1,
+        "input": "The quick brown fox",
+        "output": "quick"
+      },
+      {
+        "no": 2,
+        "input": "one extraordinarilylong word",
+        "output": "extraordinarilylong"
+      },
+      {
+        "no": 3,
+        "input": "aa bbb cccc",
+        "output": "cccc"
+      },
+      {
+        "no": 4,
+        "input": "xin chao cac ban",
+        "output": "chao"
+      },
+      {
+        "no": 5,
+        "input": "same same",
+        "output": "same"
+      },
+      {
+        "no": 6,
+        "input": "hi!",
+        "output": "hi!"
+      },
+      {
+        "no": 7,
+        "input": "123 abcde",
+        "output": "abcde"
+      },
+      {
+        "no": 8,
+        "input": "lap trinh C++",
+        "output": "trinh"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 299,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Xóa ký tự ch khỏi chuỗi",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi st và một ký tự ASCII in được ch không phải khoảng trắng. Xóa mọi lần xuất hiện chính xác của ch trong st.",
+    "input": "- Dòng 1: chuỗi st.\n- Dòng 2: một ký tự ch.",
+    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.",
+    "constraints": "1 ≤ |st| ≤ 10000; ch là một ký tự ASCII in được, không phải dấu cách hoặc tab.",
+    "sample_input": "banana\na",
+    "sample_output": "bnn",
+    "tests": [
+      {
+        "no": 1,
+        "input": "banana\na",
+        "output": "bnn"
+      },
+      {
+        "no": 2,
+        "input": "mississippi\ns",
+        "output": "miiippi"
+      },
+      {
+        "no": 3,
+        "input": "a b c\nb",
+        "output": "a  c"
+      },
+      {
+        "no": 4,
+        "input": "111-22\n-",
+        "output": "11122"
+      },
+      {
+        "no": 5,
+        "input": "aaaa\na",
+        "output": "RONG"
+      },
+      {
+        "no": 6,
+        "input": "Hello, World!\nl",
+        "output": "Heo, Word!"
+      },
+      {
+        "no": 7,
+        "input": "abcdef\nz",
+        "output": "abcdef"
+      },
+      {
+        "no": 8,
+        "input": "  spaced  \ns",
+        "output": "  paced  "
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 300,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Kiểm tra chuỗi đối xứng theo hai cách",
+    "level": "Cơ bản",
+    "statement": "Cho chuỗi ASCII. Kiểm tra chuỗi có đối xứng hay không theo cách đệ quy và cách lặp. So sánh chính xác từng ký tự; chữ hoa, chữ thường, dấu câu và dấu cách được phân biệt.",
+    "input": "- Dòng 1: chuỗi ký tự.",
+    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.",
+    "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
+    "sample_input": "abba",
+    "sample_output": "YES\nYES",
+    "tests": [
+      {
+        "no": 1,
+        "input": "abba",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 2,
+        "input": "racecar",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 3,
+        "input": "abc",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 4,
+        "input": "a",
+        "output": "YES\nYES"
+      },
+      {
+        "no": 5,
+        "input": "ab",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 6,
+        "input": "Aba",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 7,
+        "input": "Was it a rat I saw",
+        "output": "NO\nNO"
+      },
+      {
+        "no": 8,
+        "input": "12321",
+        "output": "YES\nYES"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 301,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Đảo thứ tự các từ",
+    "level": "Cơ bản",
+    "statement": "Cho một dòng văn bản gồm các từ phân cách bởi dấu cách hoặc tab. Đảo thứ tự các từ, giữ nguyên ký tự bên trong từng từ và nối kết quả bằng đúng một dấu cách.",
+    "input": "- Dòng 1: văn bản gồm ít nhất một từ.",
+    "output": "- In các từ theo thứ tự ngược lại, cách nhau bởi một dấu cách.",
+    "constraints": "Dòng dài không quá 10000 ký tự ASCII.",
+    "sample_input": "Nguyen Van An",
+    "sample_output": "An Van Nguyen",
+    "tests": [
+      {
+        "no": 1,
+        "input": "Nguyen Van An",
+        "output": "An Van Nguyen"
+      },
+      {
+        "no": 2,
+        "input": "one",
+        "output": "one"
+      },
+      {
+        "no": 3,
+        "input": "  many\tspaces  between words ",
+        "output": "words between spaces many"
+      },
+      {
+        "no": 4,
+        "input": "Hello, world!",
+        "output": "world! Hello,"
+      },
+      {
+        "no": 5,
+        "input": "a b c d",
+        "output": "d c b a"
+      },
+      {
+        "no": 6,
+        "input": "same same",
+        "output": "same same"
+      },
+      {
+        "no": 7,
+        "input": "C++ 20 is fun",
+        "output": "fun is 20 C++"
+      },
+      {
+        "no": 8,
+        "input": "first   second\tthird",
+        "output": "third second first"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 302,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Chuẩn hóa và định dạng văn bản",
+    "level": "Trung bình",
+    "statement": "Cho một dòng văn bản ASCII. Chuẩn hóa khoảng trắng; không để khoảng trắng trước dấu câu , . ; : ! ?; đặt đúng một dấu cách sau mỗi dấu câu nếu phía sau còn ký tự; viết hoa chữ cái đầu tiên của văn bản và chữ cái đầu tiên sau . ! ?.",
+    "input": "- Dòng 1: văn bản cần định dạng.",
+    "output": "- In văn bản sau khi chuẩn hóa theo các quy tắc đã nêu. Các dấu phẩy, chấm phẩy và hai chấm không bắt đầu câu mới.",
+    "constraints": "Dòng dài không quá 10000 ký tự ASCII; dấu cách và tab được xem là khoảng trắng.",
+    "sample_input": "  hello ,world!how are you?fine. ",
+    "sample_output": "Hello, world! How are you? Fine.",
+    "tests": [
+      {
+        "no": 1,
+        "input": "  hello ,world!how are you?fine. ",
+        "output": "Hello, world! How are you? Fine."
+      },
+      {
+        "no": 2,
+        "input": "xin   chao,ban.",
+        "output": "Xin chao, ban."
+      },
+      {
+        "no": 3,
+        "input": "HELLO.WORLD",
+        "output": "HELLO. WORLD"
+      },
+      {
+        "no": 4,
+        "input": "one:two;three",
+        "output": "One: two; three"
+      },
+      {
+        "no": 5,
+        "input": "   a,b?c!d  ",
+        "output": "A, b? C! D"
+      },
+      {
+        "no": 6,
+        "input": "already Good;no change",
+        "output": "Already Good; no change"
+      },
+      {
+        "no": 7,
+        "input": "what ? yes!",
+        "output": "What? Yes!"
+      },
+      {
+        "no": 8,
+        "input": "tabs\tand   spaces",
+        "output": "Tabs and spaces"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 303,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Nén và giải nén chuỗi ký tự",
+    "level": "Trung bình",
+    "statement": "Thực hiện nén hoặc giải nén theo mã hóa độ dài dãy. Khi nén, một ký tự xuất hiện một lần được giữ nguyên; dãy lặp từ 2 ký tự trở lên được viết bằng số lần lặp rồi đến ký tự. Chuỗi chỉ gồm A-Z để chữ số trong mã không bị nhầm với dữ liệu.",
+    "input": "- Dòng 1: E để nén hoặc D để giải nén.\n- Dòng 2: chuỗi cần xử lý; khi giải nén, một số nguyên dương đứng trước chữ cái biểu thị số lần lặp.",
+    "output": "- In chuỗi đã nén hoặc giải nén tương ứng.",
+    "constraints": "Chuỗi đầu vào dài từ 1 đến 10000 ký tự; chỉ gồm A-Z và các chữ số trong chuỗi mã hóa; kết quả giải nén dài không quá 100000 ký tự.",
+    "sample_input": "E\nAAAABBBCDDDDDDDEEF",
+    "sample_output": "4A3BC7D2EF",
+    "tests": [
+      {
+        "no": 1,
+        "input": "E\nAAAABBBCDDDDDDDEEF",
+        "output": "4A3BC7D2EF"
+      },
+      {
+        "no": 2,
+        "input": "E\nA",
+        "output": "A"
+      },
+      {
+        "no": 3,
+        "input": "E\nAB",
+        "output": "AB"
+      },
+      {
+        "no": 4,
+        "input": "E\nZZZZZ",
+        "output": "5Z"
+      },
+      {
+        "no": 5,
+        "input": "D\n4A3BC7D2EF",
+        "output": "AAAABBBCDDDDDDDEEF"
+      },
+      {
+        "no": 6,
+        "input": "D\nA2B",
+        "output": "ABB"
+      },
+      {
+        "no": 7,
+        "input": "E\nAABBCCCC",
+        "output": "2A2B4C"
+      },
+      {
+        "no": 8,
+        "input": "D\n12A3B",
+        "output": "AAAAAAAAAAAABBB"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  },
+  {
+    "id": 304,
+    "section": "Phần 6 - Thực hành TLU",
+    "title": "Sắp xếp họ tên theo tên, tên đệm, họ",
+    "level": "Trung bình",
+    "statement": "Cho danh sách họ tên ASCII, mỗi tên gồm ít nhất họ và tên; tên đệm có thể gồm nhiều từ. Sắp xếp tăng dần theo tên (từ cuối), rồi tên đệm, rồi họ (từ đầu). So sánh không phân biệt hoa thường; nếu toàn bộ khóa bằng nhau, giữ thứ tự nhập.",
+    "input": "- Dòng 1: số nguyên n.\n- n dòng tiếp theo: mỗi dòng là một họ tên.",
+    "output": "- In n họ tên sau khi sắp xếp, mỗi tên trên một dòng và giữ nguyên cách viết ban đầu.",
+    "constraints": "1 ≤ n ≤ 50; mỗi họ tên dài không quá 100 ký tự, chỉ gồm chữ cái ASCII và dấu cách.",
+    "sample_input": "4\nNguyen Van An\nTran Minh Bao\nLe An\nPham Quoc An",
+    "sample_output": "Le An\nPham Quoc An\nNguyen Van An\nTran Minh Bao",
+    "tests": [
+      {
+        "no": 1,
+        "input": "4\nNguyen Van An\nTran Minh Bao\nLe An\nPham Quoc An",
+        "output": "Le An\nPham Quoc An\nNguyen Van An\nTran Minh Bao"
+      },
+      {
+        "no": 2,
+        "input": "3\nAlice Smith\nBob Jones\nCarol Smith",
+        "output": "Bob Jones\nAlice Smith\nCarol Smith"
+      },
+      {
+        "no": 3,
+        "input": "4\nNguyen An\nTran An\nLe Minh An\nPham Binh An",
+        "output": "Nguyen An\nTran An\nPham Binh An\nLe Minh An"
+      },
+      {
+        "no": 4,
+        "input": "3\nAlpha Beta\nSolo Name\nZoo Person",
+        "output": "Alpha Beta\nSolo Name\nZoo Person"
+      },
+      {
+        "no": 5,
+        "input": "4\nNguyen Van An\nNguyen Van An\nTran Van An\nLe Van An",
+        "output": "Le Van An\nNguyen Van An\nNguyen Van An\nTran Van An"
+      },
+      {
+        "no": 6,
+        "input": "4\nan van nguyen\nAn Binh Le\nAN VAN TRAN\nBao Minh Do",
+        "output": "Bao Minh Do\nAn Binh Le\nan van nguyen\nAN VAN TRAN"
+      },
+      {
+        "no": 7,
+        "input": "5\nDo Thi Minh Anh\nNguyen Thi Minh Anh\nLe Minh An\nPham Quoc Bao\nTran Van An",
+        "output": "Le Minh An\nTran Van An\nDo Thi Minh Anh\nNguyen Thi Minh Anh\nPham Quoc Bao"
+      },
+      {
+        "no": 8,
+        "input": "2\nSmith John\nJones John",
+        "output": "Jones John\nSmith John"
+      }
+    ],
+    "knowledge_note": "",
+    "presentation_rules": ""
+  }
+]

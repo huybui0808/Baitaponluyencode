@@ -398,14 +398,28 @@ async function viewProblems(body) {
     `<input id="admImportFiles" type="file" accept=".json,application/json" multiple hidden>` +
     `<div class="adm-toolbar"><input class="adm-input" id="pfText" placeholder="Tìm theo số hoặc tên bài…" value="${esc(state.pf.text)}">
       <select class="adm-select" id="pfPart"><option value="all">Mọi phần</option>${[...new Set(state.problems.map((p) => Number(partOf(p))).filter(Number.isInteger))].sort((a, b) => a - b).map((n) => `<option value="${n}">Phần ${n}</option>`).join("")}</select>
+      <button class="adm-btn danger" id="admDeletePart" data-act="del-part" title="Chọn một phần để xóa" disabled>🗑 Xóa phần</button>
       <select class="adm-select" id="pfStatus"><option value="all">Mọi trạng thái</option><option value="pub">Đã xuất bản</option><option value="draft">Bản nháp</option><option value="bad">Số test không hợp lệ</option></select></div>
     <div id="pList"></div>`;
   $("#pfPart").value = state.pf.part;
   $("#pfStatus").value = state.pf.status;
+  const deletePartButton = $("#admDeletePart");
+  const syncDeletePartButton = () => {
+    const part = state.pf.part;
+    deletePartButton.disabled = part === "all";
+    deletePartButton.textContent = part === "all" ? "🗑 Xóa phần" : `🗑 Xóa Phần ${part}`;
+    deletePartButton.title = part === "all" ? "Chọn một phần để xóa" : `Xóa toàn bộ bài thuộc Phần ${part}`;
+  };
+  syncDeletePartButton();
   const rerender = () => renderProblemList();
   const resetPage = () => (state.pf.page = 1);
   $("#pfText").oninput = (e) => ((state.pf.text = e.target.value), resetPage(), rerender());
-  $("#pfPart").onchange = (e) => ((state.pf.part = e.target.value), resetPage(), rerender());
+  $("#pfPart").onchange = (e) => (
+    (state.pf.part = e.target.value),
+    syncDeletePartButton(),
+    resetPage(),
+    rerender()
+  );
   $("#pfStatus").onchange = (e) => (
     (state.pf.status = e.target.value),
     resetPage(),
@@ -468,6 +482,31 @@ async function onProblemsClick(e) {
   if (!b) return;
   const act = b.dataset.act;
   try {
+    if (act === "del-part") {
+      const part = Number(state.pf.part);
+      if (!Number.isInteger(part) || part < 1)
+        return toast("Chọn một phần trước khi xóa.", "err");
+      const problems = state.problems.filter((problem) => partOf(problem) === String(part));
+      if (!problems.length) return toast(`Phần ${part} không còn bài nào để xóa.`, "err");
+      const ids = problems.map((problem) => problem.id).sort((a, b) => a - b);
+      const contiguous = ids.every((id, index) => index === 0 || id === ids[index - 1] + 1);
+      const idSummary = contiguous
+        ? `ID ${ids[0]}–${ids.at(-1)}`
+        : `các ID ${ids.join(", ")}`;
+      if (!(await confirmBox(
+        `Xóa toàn bộ Phần ${part}, gồm ${problems.length} bài (${idSummary}), kể cả bài đã xuất bản và bản nháp? Thao tác này xóa test case, điểm, lịch sử nộp, thống kê và tiến độ của tất cả bài trong phần. Bộ lọc từ khóa/trạng thái không thu hẹp phạm vi xóa. Không thể hoàn tác.`,
+        { danger: true, okText: `Xóa ${problems.length} bài` },
+      ))) return;
+      const result = await rpc("admin_delete_problem_part_and_learning_data", { p_part: part });
+      window.dispatchEvent(new Event("problem-learning-reset"));
+      dirty = true;
+      const deletedCount = Number(result?.deleted_count) || problems.length;
+      toast(`Đã xóa Phần ${part} (${deletedCount} bài).`, "ok");
+      state.pf.part = "all";
+      state.pf.page = 1;
+      await show("problems");
+      return;
+    }
     if (act === "new") return openProblemEditor(null);
     if (act === "announce") return show("announcements");
     if (act === "upload") return $("#admImportFiles").click();

@@ -197,10 +197,15 @@ async function refreshPublishedTasksInBackground() {
   TASKS = tasks;
   current = TASKS.find((task) => task.id === selectedId) || TASKS[0];
   visible = TASKS;
-  document.getElementById("siteTaskSummary").textContent = `${TASKS.length} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
+  document.getElementById("siteTaskSummary").textContent = `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
   renderList();
   updateProgress();
   selectTask(current.id);
+}
+
+function summarizedTaskCount(count) {
+  const total = Math.max(0, Number(count) || 0);
+  return total >= 100 ? `${Math.floor(total / 100) * 100}+` : String(total);
 }
 
 let TASKS;
@@ -208,7 +213,7 @@ try {
   TASKS = await loadTaskData();
   document.title = `Ôn luyện C++ | Bài tập từ cơ bản đến nâng cao`;
   document.getElementById("siteTaskSummary").textContent =
-    `${TASKS.length} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
+    `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
   if (catalogSyncWarning) {
     const syncStatus = document.getElementById("taskSyncStatus");
     syncStatus.textContent = catalogSyncWarning;
@@ -2877,7 +2882,7 @@ void pendingBundledTaskParts.then((laterTasks) => {
   TASKS = [...TASKS, ...additions].sort((a, b) => a.id - b.id);
   visible = filter === "all" ? TASKS : TASKS.filter((task) => task.section === filter);
   TOTAL_TEST_CASES = TASKS.reduce((sum, task) => sum + task.tests.length, 0);
-  document.getElementById("siteTaskSummary").textContent = `${TASKS.length} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
+  document.getElementById("siteTaskSummary").textContent = `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
   renderList();
   updateProgress();
   if (catalogSyncWarning) {
