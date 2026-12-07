@@ -142,6 +142,12 @@ async function loadTasksFromSupabase() {
   }
 }
 
+// VI: Làm mới cache offline sau khi quản trị viên sửa/xuất bản bài.
+// EN: Refresh the offline snapshot after an admin edits or publishes tasks.
+window.addEventListener("published-exercises-updated", () => {
+  if (navigator.onLine) void loadTasksFromSupabase();
+});
+
 async function loadTaskData() {
   const cachedTasks = await readCachedPublishedTasks();
   // VI: Bản đã đồng bộ là ảnh chụp của Supabase, gồm cả các bài đã xóa.

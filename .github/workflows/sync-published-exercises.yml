@@ -1,0 +1,48 @@
+name: Sync published exercises from Supabase
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/sync-published-exercises.yml
+      - .github/scripts/sync-published-exercises.mjs
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-published-exercises-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Export published Supabase problems to offline JSON
+        run: node .github/scripts/sync-published-exercises.mjs
+
+      - name: Commit changed offline files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json data/part*.json
+          if git diff --cached --quiet; then
+            echo "The offline JSON already matches Supabase."
+            exit 0
+          fi
+          git commit -m "Sync published exercise data from Supabase"
+          git push origin HEAD:main

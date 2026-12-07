@@ -68,6 +68,33 @@ async function rpc(name, args) {
   if (error) throw new Error(error.message);
   return data;
 }
+
+// VI: Sau khi Supabase lưu xong, yêu cầu GitHub Action tạo lại JSON offline.
+// EN: After Supabase saves, ask GitHub Actions to rebuild the offline JSON.
+async function queueGitHubSync() {
+  window.dispatchEvent(new Event("published-exercises-updated"));
+  try {
+    const { data, error } = await sb.functions.invoke("sync-published-exercises", { body: {} });
+    if (error) {
+      let reason = error.message || "Không nhận được phản hồi từ GitHub.";
+      try {
+        const response = error.context;
+        if (response && typeof response.clone === "function") {
+          const payload = await response.clone().json();
+          if (payload?.error) reason = payload.error;
+        }
+      } catch (_) {}
+      throw new Error(reason);
+    }
+    if (!data?.queued) throw new Error(data?.error || "Không thể đưa tác vụ đồng bộ vào hàng đợi.");
+    toast("Supabase đã cập nhật; GitHub đang đồng bộ bản offline.", "ok");
+    return true;
+  } catch (err) {
+    console.warn("Không đồng bộ được JSON lên GitHub:", err);
+    toast("Supabase đã cập nhật nhưng GitHub chưa đồng bộ: " + err.message, "err");
+    return false;
+  }
+}
 async function q(promise) {
   const { data, error } = await promise;
   if (error) throw new Error(error.message);
@@ -487,6 +514,7 @@ async function onProblemsClick(e) {
       if (!Number.isInteger(part) || part < 1)
         return toast("Chọn một phần trước khi xóa.", "err");
       const problems = state.problems.filter((problem) => partOf(problem) === String(part));
+      const hadPublishedProblems = problems.some((problem) => problem.is_published);
       if (!problems.length) return toast(`Phần ${part} không còn bài nào để xóa.`, "err");
       const ids = problems.map((problem) => problem.id).sort((a, b) => a - b);
       const contiguous = ids.every((id, index) => index === 0 || id === ids[index - 1] + 1);
@@ -505,6 +533,7 @@ async function onProblemsClick(e) {
       state.pf.part = "all";
       state.pf.page = 1;
       await show("problems");
+      if (hadPublishedProblems) await queueGitHubSync();
       return;
     }
     if (act === "new") return openProblemEditor(null);
@@ -534,6 +563,7 @@ async function onProblemsClick(e) {
           })
           .eq("id", id),
       );
+      await queueGitHubSync();
       dirty = true;
       await loadProblems();
       return renderProblemList();
@@ -550,6 +580,7 @@ async function onProblemsClick(e) {
       window.dispatchEvent(new Event("problem-learning-reset"));
       dirty = true;
       toast("Đã xóa bài.", "ok");
+      if (p.is_published) await queueGitHubSync();
       await loadProblems();
       return renderProblemList();
     }
@@ -660,6 +691,7 @@ async function openProblemEditor(id) {
       p,
       tests,
       isNew,
+      wasPublished: Boolean(p.is_published),
       tab: "info",
       testsDirty: false,
       resetLearning: false,
@@ -885,6 +917,7 @@ async function openProblemEditor(id) {
           await rpc("admin_reset_problem_learning_data", { p_problem: n });
           window.dispatchEvent(new Event("problem-learning-reset"));
         }
+        const shouldSyncCatalog = Boolean(ed.wasPublished || ed.p.is_published);
         const row = {
           id: n,
           title: ed.p.title,
@@ -910,7 +943,8 @@ async function openProblemEditor(id) {
           await q(sb.from("problems").update({ is_published: true }).eq("id", n));
         dirty = true;
         modal.remove();
-        toast("Đã lưu bài tập.", "ok");
+        if (shouldSyncCatalog) await queueGitHubSync();
+        else toast("Đã lưu bản nháp ở Supabase; xuất bản bài để đưa vào bản offline.", "ok");
         if (state.view === "problems") {
           await loadProblems();
           renderProblemList();
@@ -1051,7 +1085,8 @@ async function importFromJson(selectedFiles = null) {
       }
       dirty = true;
       modal.remove();
-      toast(`Đã nhập ${tasks.length} bài từ ${sources.length} file.`, "ok");
+      toast("Đã nhập " + tasks.length + " bài từ " + sources.length + " file.", "ok");
+      await queueGitHubSync();
       await loadProblems();
       renderProblemList();
     } catch (error) {
