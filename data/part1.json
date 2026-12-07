@@ -721,7 +721,7 @@
     "sample_output": "25:01:01",
     "difficulty_rank": 1,
     "legacyId": 6,
-    "knowledge_note": "",
+    "knowledge_note": "Gợi Ý: dùng hàm setw() và hàm setfill() để làm.\n- setw() là hàm quy định độ rộng hiển thị là n ký tự. Nếu dữ liệu ngắn hơn n, C++ thêm khoảng trắng ở bên trái (mặc định căn phải).\n- setfill() là hàm điền ký tự c vào phần trống do setw(n) tạo ra thay vì khoảng trắng mặc định.",
     "presentation_rules": ""
   },
   {
