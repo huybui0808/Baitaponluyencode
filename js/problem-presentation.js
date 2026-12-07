@@ -348,7 +348,9 @@ function parsePresentationRules(value) {
     if (section === "INPUT") prompts.push(line);
     else lineLabels.push(line);
   }
-  return prompts.length || lineLabels.length ? { prompts, lineLabels } : null;
+  return prompts.length || lineLabels.length
+    ? { prompts, lineLabels: lineLabels.length ? lineLabels : null }
+    : null;
 }
 
 function taskPresentation(task, input = taskSample(task).input) {
@@ -366,7 +368,18 @@ function taskPresentation(task, input = taskSample(task).input) {
   }
   const inputCount = String(input || "").trim().split(/\s+/).filter(Boolean).length;
   const hasSampleLabels = configured !== null || inferred.prompts.length > 0 || inferred.lineLabels !== null;
-  const prompts = configured?.prompts ?? (hasSampleLabels ? inferred.prompts : INPUT_LABELS[task.id] || (legacy ? fieldNames.slice(0, inputCount).map((name) => `Nhap ${name} = `) : []));
+  const promptTemplates = configured?.prompts;
+  const prompts = promptTemplates
+    ? promptTemplates.flatMap((template) => {
+      const rowPlaceholder = /\{row(?::([AB]))?\}/iu.exec(template);
+      if (!rowPlaceholder) return [template];
+      const firstLine = String(input ?? "").replace(/\r\n?/g, "\n").split("\n", 1)[0];
+      const rowCount = Number(firstLine.trim().split(/\s+/)[0]);
+      if (!Number.isSafeInteger(rowCount) || rowCount < 1) return [template];
+      return Array.from({ length: rowCount }, (_, index) =>
+        template.replace(rowPlaceholder[0], String(index + 1)));
+    })
+    : (hasSampleLabels ? inferred.prompts : INPUT_LABELS[task.id] || (legacy ? fieldNames.slice(0, inputCount).map((name) => `Nhap ${name} = `) : []));
 
   // Keep visible examples and strict output checking specific to each task.
   // The former title-based fallback made many unrelated tasks say the same thing.
