@@ -501,7 +501,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu n: \nMang A: "
+    "presentation_rules": "[INPUT]\nSo phan tu n: \nMang A:\n[OUPUT] \nMax cua mang la: "
   },
   {
     "id": 260,
