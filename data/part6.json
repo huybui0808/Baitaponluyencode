@@ -557,7 +557,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nDo dai day A (n): \nCac so nguyen cua A: "
+    "presentation_rules": "[INPUT]\nDo dai day A (n): \nCac so nguyen cua A: \n[OUTPUT]\nKet qua la: "
   },
   {
     "id": 261,
