@@ -1,0 +1,138 @@
+@charset "UTF-8";
+/* VI: Giữ bố cục; màu dịu mắt, navbar có màu tươi hài hòa và gọn trên điện thoại.
+   EN: Preserve the layout; calm soft-tinted surfaces, colored navbar, and compact mobile controls. */
+:root {
+  --nav-solid: linear-gradient(95deg, #1a7351, #176d78);
+  --nav-control: rgb(9 38 30 / 20%);
+  --nav-control-hover: rgb(9 38 30 / 32%);
+  --nav-border: rgb(255 255 255 / 26%);
+  --nav-ink: #f4fbf7;
+  --nav-muted: #dff2e8;
+  --nav-accent: #146a49;
+  --nav-icon-bg: rgb(255 255 255 / 88%);
+  --side-solid: #eaf3ed;
+  --side-border: #bdd4c6;
+  --side-control: #dbeae0;
+  --side-ink: #1e3b2b;
+  --side-accent: #157c56;
+}
+:root[data-theme="a"] {
+  --nav-solid: linear-gradient(95deg, #1a6b6c, #226588);
+  --nav-control: rgb(10 38 44 / 20%);
+  --nav-control-hover: rgb(10 38 44 / 32%);
+  --nav-border: rgb(255 255 255 / 26%);
+  --nav-ink: #f5fbfb;
+  --nav-muted: #e0f1f1;
+  --nav-accent: #166163;
+  --nav-icon-bg: rgb(255 255 255 / 88%);
+  --side-solid: #f3ede0;
+  --side-border: #d4c6ab;
+  --side-control: #e8dfcb;
+  --side-ink: #2c383b;
+  --side-accent: #157875;
+}
+:root[data-theme="c"] {
+  --nav-solid: linear-gradient(95deg, #2757b5, #424fae);
+  --nav-control: rgb(14 28 70 / 20%);
+  --nav-control-hover: rgb(14 28 70 / 32%);
+  --nav-border: rgb(255 255 255 / 26%);
+  --nav-ink: #f4f8ff;
+  --nav-muted: #dfe9fb;
+  --nav-accent: #224fa6;
+  --nav-icon-bg: rgb(255 255 255 / 88%);
+  --side-solid: #ebf2fc;
+  --side-border: #bccfe9;
+  --side-control: #dbe6f7;
+  --side-ink: #203759;
+  --side-accent: #285fd1;
+}
+:root[data-theme="d"] {
+  --nav-solid: linear-gradient(95deg, #1f3d4d, #1f3a54);
+  --nav-control: rgb(255 255 255 / 11%);
+  --nav-control-hover: rgb(255 255 255 / 19%);
+  --nav-border: #55738c;
+  --nav-ink: #eff6fc;
+  --nav-muted: #c8d9e8;
+  --nav-accent: #5eead4;
+  --nav-icon-bg: #172d3d;
+  --side-solid: #263648;
+  --side-border: #546e87;
+  --side-control: #33485e;
+  --side-ink: #edf4fb;
+  --side-accent: #5eead4;
+}
+body > header {
+  padding: 9px max(18px, calc((100% - 1404px) / 2));
+  background: var(--nav-solid);
+  border-bottom-color: transparent;
+  box-shadow: 0 3px 14px rgb(15 35 28 / 14%);
+  backdrop-filter: none;
+}
+body > header .top { max-width: 1404px; margin-inline: auto; min-height: 44px; }
+body > header .brand { color: var(--nav-ink); font-size: 19px; }
+body > header .brand-full > span { color: var(--nav-muted); }
+body > header #siteTaskSummary,
+body > header .auth-note { color: var(--nav-muted); font-size: 12px; }
+body > header .header-actions { gap: 10px; }
+body > header :is(.theme-trigger, .menu-trigger, .streak-nav),
+body > header .streak-nav[data-tier="0"] {
+  min-height: 36px;
+  background: var(--nav-control);
+  border-color: var(--nav-border);
+  color: var(--nav-ink);
+  box-shadow: none;
+}
+body > header :is(.theme-trigger, .menu-trigger, .streak-nav):hover,
+body > header .theme-trigger[aria-expanded="true"],
+body > header .menu-trigger[aria-expanded="true"] {
+  border-color: rgb(255 255 255 / 48%);
+  background: var(--nav-control-hover);
+}
+body > header :is(.theme-trigger-icon, .user-initial) {
+  background: var(--nav-icon-bg);
+  color: var(--nav-accent);
+}
+body > header .streak-nav[data-tier="0"] { --flame-outer: #c9ddd3; --flame-core: #f5fbf8; }
+:root[data-theme="d"] body > header .streak-nav[data-tier="0"] { --flame-outer: #9fb7c7; --flame-core: #eef5f9; }
+body > header .theme-options { background: var(--panel-raised); }
+.side { background: var(--side-solid); border-color: var(--side-border); box-shadow: var(--card-shadow); }
+.side h3 { color: var(--side-ink); }
+.side .search { background: var(--panel-raised); color: var(--text); border-color: var(--side-border); }
+.side .filter button { background: var(--side-control); border-color: var(--side-border); color: var(--side-ink); }
+.side .filter button:hover { background: var(--hover-bg); border-color: var(--side-accent); }
+.side .filter button.active { background: var(--side-accent); color: #f6fcf9; border-color: var(--side-accent); font-weight: 700; }
+:root[data-theme="d"] .side .filter button.active { color: #0f3632; }
+.side .status-legend { background: var(--panel-raised); border-color: var(--side-border); }
+.side .taskbtn { border-color: var(--side-border); filter: none; }
+.side .taskbtn.status-todo { background: #f6faf7; color: #2d4455; border-left-color: #8fa4b4; }
+.side .taskbtn.status-done { background: #d0eedc; color: #145334; border-left-color: #1c9460; }
+.side .taskbtn.status-doing { background: #f5e4b0; color: #5e3e08; border-left-color: #cf8e1c; }
+.side .taskbtn b { color: inherit; }
+.side .taskbtn .taskbtn-text small { opacity: 1; }
+.side .taskbtn.active { outline-color: var(--side-accent); box-shadow: none; }
+.side .taskbtn:hover { border-top-color: var(--side-accent); border-right-color: var(--side-accent); border-bottom-color: var(--side-accent); filter: none; }
+.side .task-state-mark { box-shadow: none; }
+.side :is(.task-state-mark, .legend-dot).done { background: #1c9460; }
+.side :is(.task-state-mark, .legend-dot).doing { background: #d2901b; }
+:root[data-theme="d"] .side .taskbtn.status-todo { background: #2e4154; color: #edf4fa; border-left-color: #9cb5ca; }
+:root[data-theme="d"] .side .taskbtn.status-done { background: #235545; color: #d5f9e7; border-left-color: #62dfa5; }
+:root[data-theme="d"] .side .taskbtn.status-doing { background: #5b4822; color: #ffedc0; border-left-color: #efb838; }
+@media (min-width: 901px) {
+  .side { top: 80px; height: calc(100dvh - 100px); }
+}
+@media (max-width: 600px) {
+  body > header { padding: 7px 12px; }
+  body > header .top { min-height: 40px; }
+  body > header .brand { font-size: clamp(13.5px, 3.8vw, 15.5px); }
+  body > header .header-actions { gap: 6px; }
+  body > header :is(.theme-trigger, .menu-trigger, .streak-nav),
+  body > header .streak-nav[data-tier="0"] { min-height: 34px; padding: 3px 7px; }
+  body > header .auth-note { font-size: 11px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side { padding: 12px; max-height: 332px; border-radius: 14px; }
+  .side .search { padding: 8px 10px; font-size: 14px; }
+  .side .filter { gap: 6px; margin: 8px 0 10px; }
+  .side .filter button { min-height: 35px; padding: 5px 8px; font-size: 12.5px; border-radius: 8px; }
+  .side .status-legend { padding: 7px 9px; gap: 5px 10px; margin-bottom: 10px; }
+  .content { padding: 13px; border-radius: 14px; }
+  .titleline .export-pdf { min-height: 36px; padding: 6px 12px; font-size: 12.5px; }
+}

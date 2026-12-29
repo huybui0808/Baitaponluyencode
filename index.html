@@ -341,14 +341,52 @@
             Có thể dán code hoặc nạp file .cpp; nội dung sẽ mở trong khung để
             xem lại trước khi chạy.
           </p>
-          <div class="code-editor">
-            <pre id="codeHighlight" aria-hidden="true"><code></code></pre>
+          <div class="code-tools" id="codeTools" role="group" aria-label="Cỡ chữ trình soạn code" hidden>
+            <label class="code-font-label" for="codeFontSize">
+              Cỡ chữ
+              <input
+                id="codeFontSize"
+                class="code-font-input"
+                type="number"
+                inputmode="numeric"
+                min="12"
+                max="28"
+                step="1"
+                value="16"
+                aria-label="Cỡ chữ code (từ 12 đến 28 px)"
+                aria-describedby="codeFontHint"
+              />
+              <span class="code-font-unit">px</span>
+            </label>
+            <span class="code-font-hint" id="codeFontHint" role="status" aria-live="polite" hidden></span>
+          </div>
+          <div class="code-quickbar" id="codeQuickbar" role="group" aria-label="Phím hỗ trợ viết code trên điện thoại" hidden>
+            <button type="button" data-editor-command="indent" aria-label="Thụt lề">Tab →</button>
+            <button type="button" data-editor-command="outdent" aria-label="Lùi thụt lề">← Tab</button>
+            <button type="button" data-insert="{" data-pair="}" aria-label="Chèn cặp ngoặc nhọn">{ }</button>
+            <button type="button" data-insert="(" data-pair=")" aria-label="Chèn cặp ngoặc tròn">( )</button>
+            <button type="button" data-insert="[" data-pair="]" aria-label="Chèn cặp ngoặc vuông">[ ]</button>
+            <button type="button" data-insert="&quot;" data-pair="&quot;" aria-label="Chèn cặp dấu nháy kép">&quot; &quot;</button>
+            <button type="button" data-insert=";" aria-label="Chèn dấu chấm phẩy">;</button>
+            <button type="button" data-insert="&lt;" aria-label="Chèn dấu nhỏ hơn">&lt;</button>
+            <button type="button" data-insert="&gt;" aria-label="Chèn dấu lớn hơn">&gt;</button>
+            <button type="button" data-insert="=" aria-label="Chèn dấu bằng">=</button>
+            <button type="button" data-insert="#" aria-label="Chèn dấu thăng">#</button>
+            <button type="button" data-editor-command="left" aria-label="Dịch con trỏ sang trái">←</button>
+            <button type="button" data-editor-command="right" aria-label="Dịch con trỏ sang phải">→</button>
+            <button type="button" data-editor-command="newline" aria-label="Xuống dòng và tự thụt lề">↵</button>
+          </div>
+          <div class="code-editor" id="codeEditor">
           <textarea
             id="code"
             spellcheck="false"
-            aria-label="Dán mã nguồn C++ vào đây"
+            autocapitalize="off"
+            autocorrect="off"
+            aria-label="Trình soạn thảo mã C++ cơ bản"
           ></textarea>
           </div>
+          <div class="code-statusbar"><span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span><span id="codePosition">C++20</span></div>
+          <p class="code-keyboard-help" id="codeKeyboardHelp">Enter tự thụt lề · Tab / Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>
           <div class="runrow">
             <div>
               <label for="stdin" class="sub">INPUT ĐANG CHỌN</label

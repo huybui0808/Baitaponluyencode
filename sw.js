@@ -1,6 +1,6 @@
 // VI: Cập nhật giao diện và tái sử dụng compiler đã cache, tránh tải lại khoảng 95 MB. EN: Refresh the app shell while reusing cached compiler assets to avoid another ~95 MB download.
 // Bump the patch for static UI/cache revisions; minor/major for app-level changes.
-const CACHE_NAME = "onluyencpp-offline-v2.1.32";
+const CACHE_NAME = "onluyencpp-offline-v2.1.36";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -14,9 +14,13 @@ const APP_FILES = [
   "./css/mobile.css",
   "./css/streak.css",
   "./css/welcome.css",
+  "./css/workspace-refinements.css",
+  "./css/cpp-editor.css",
   "./js/theme.js",
   "./js/script.js",
   "./js/code-highlight.js",
+  "./js/cpp-editor.js",
+  "./vendor/codemirror/codemirror-6.0.2-r1.js",
   "./js/task-pdf.js",
   "./js/checker.js",
   "./js/problem-presentation.js",
@@ -61,8 +65,8 @@ self.addEventListener("install", (event) => {
       const previousCaches = (await caches.keys())
         .filter((key) => key.startsWith("onluyencpp-offline-") && key !== CACHE_NAME)
         .reverse();
-      const largeAssets = APP_FILES.filter((path) => path.startsWith("./vendor/"));
-      const shellAndData = APP_FILES.filter((path) => !path.startsWith("./vendor/"));
+      const largeAssets = APP_FILES.filter((path) => path.startsWith("./vendor/cpp-compiler/"));
+      const shellAndData = APP_FILES.filter((path) => !path.startsWith("./vendor/cpp-compiler/"));
       const oldCache = previousCaches.length
         ? await caches.open(previousCaches[0])
         : await caches.open(CACHE_NAME);

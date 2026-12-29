@@ -6,6 +6,7 @@ import { bundledPartUrls } from './task-parts.js';
 import { renderCppHighlight } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
+import { createCppEditor } from './cpp-editor.js';
 // Logic giao dien, chay code, cham diem va luu tien do.
 // VI: Lấy bài đã xuất bản từ Supabase; dùng bản đã đồng bộ hoặc JSON khi offline.
 // EN: Load published tasks from Supabase, then cached tasks or bundled JSON offline.
@@ -201,9 +202,11 @@ async function refreshPublishedTasksInBackground() {
   if (!tasks?.length) return;
   const selectedId = current?.id;
   TASKS = tasks;
+  TOTAL_TEST_CASES = TASKS.reduce((sum, task) => sum + task.tests.length, 0);
   current = TASKS.find((task) => task.id === selectedId) || TASKS[0];
   visible = TASKS;
   document.getElementById("siteTaskSummary").textContent = `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
+  renderPartFilters();
   renderList();
   updateProgress();
   selectTask(current.id);
@@ -270,9 +273,6 @@ function currentBestScore(taskId) {
 const starter =
   "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Viet code cua ban o day\n    return 0;\n}\n";
 
-function renderCodeHighlight() {
-  renderCppHighlight($("code").value, $("codeHighlight")?.querySelector("code"));
-}
 function renderCppSourceViews(root = document) {
   root.querySelectorAll("[data-cpp-source]").forEach((code) => {
     renderCppHighlight(code.textContent || "", code);
@@ -282,6 +282,7 @@ let current = TASKS[0],
   filter = "all",
   visible = TASKS;
 const $ = (id) => document.getElementById(id);
+const codeEditor = createCppEditor({ textarea: $("code"), host: $("codeEditor"), shell: document.querySelector('.editorbox') });
 const SCORE_KEY = "tlu_cpp_best_scores_v1";
 const SCORE_META_KEY = "tlu_cpp_best_score_meta_v1";
 const GUEST_SCORE_OWNER_KEY = "tlu_cpp_guest_score_migration_owner_v1";
@@ -536,7 +537,7 @@ function setAuthMode(mode) {
   $("authTabs").hidden = !isLogin && !isRegister;
   $("tabLogin").classList.toggle("active", isLogin);
   $("tabRegister").classList.toggle("active", isRegister);
-  $("nameRow").hidden = !isRegister;
+  $("nameRow").hidden = mode !== "register";
   $("authEmailRow").hidden = mode === "recovery";
   $("authPasswordConfirmRow").hidden = mode !== "recovery";
   $("authPasswordLabel").hidden = mode === "forgot";
@@ -1903,7 +1904,7 @@ function renderPartFilters() {
     button.dataset.filter = String(value);
     button.textContent = label;
     button.title = title;
-    if (value === "all") button.classList.add("active");
+    if (String(value) === String(filter)) button.classList.add("active");
     filters.appendChild(button);
   };
   add("all", "Tất cả", "Tất cả bài tập");
@@ -2123,8 +2124,7 @@ function selectTask(id) {
   updateScore();
   renderRunViewForCurrentTask();
   const saved = loadSavedCode(current);
-  $("code").value = saved === null ? starter : saved;
-  renderCodeHighlight();
+  codeEditor.setTask(storageId(current), saved === null ? starter : saved);
 }
 function setStatus(msg, cls) {
   $("runstatus").className = "status " + (cls || "");
@@ -2241,15 +2241,15 @@ $("downloadPdf").addEventListener("click", exportCurrentTaskPdf);
 
 $("search").addEventListener("input", renderList);
 renderPartFilters();
-document.querySelectorAll("#filters button").forEach((b) =>
-  b.addEventListener("click", () => {
-    filter = b.dataset.filter;
+$("filters").addEventListener("click", (event) => {
+  const b = event.target.closest("button[data-filter]");
+  if (!b) return;
+  filter = b.dataset.filter;
     document
       .querySelectorAll("#filters button")
       .forEach((x) => x.classList.toggle("active", x === b));
     renderList();
-  }),
-);
+});
 $("toggleTests").addEventListener("click", () => {
   setTestListExpanded($("tests").classList.contains("collapsed"));
 });
@@ -2285,29 +2285,17 @@ $("cppFileInput").addEventListener("change", async (event) => {
   }
 });
 $("code").addEventListener("input", () => {
-  renderCodeHighlight();
+  codeEditor.syncFromTextarea();
   try {
     localStorage.setItem("cppcode_" + storageId(current), $("code").value);
-  } catch (_) {}
-});
-$("code").addEventListener("scroll", () => {
-  const overlay = $("codeHighlight");
-  overlay.scrollTop = $("code").scrollTop;
-  overlay.scrollLeft = $("code").scrollLeft;
+    codeEditor.setSaved(true);
+  } catch (_) { codeEditor.setSaved(false); }
 });
 $("resetcode").onclick = () => {
-  $("code").value = starter;
-  renderCodeHighlight();
-  try {
-    localStorage.setItem("cppcode_" + storageId(current), starter);
-  } catch (_) {}
+  codeEditor.replaceSource(starter);
 };
 $("clearcode").onclick = () => {
-  $("code").value = "";
-  renderCodeHighlight();
-  try {
-    localStorage.setItem("cppcode_" + storageId(current), "");
-  } catch (_) {}
+  codeEditor.replaceSource("");
 };
 
 function workerRequest(
@@ -2889,6 +2877,7 @@ void pendingBundledTaskParts.then((laterTasks) => {
   visible = filter === "all" ? TASKS : TASKS.filter((task) => task.section === filter);
   TOTAL_TEST_CASES = TASKS.reduce((sum, task) => sum + task.tests.length, 0);
   document.getElementById("siteTaskSummary").textContent = `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;
+  renderPartFilters();
   renderList();
   updateProgress();
   if (catalogSyncWarning) {

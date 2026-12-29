@@ -176,32 +176,32 @@
   background: var(--preview-accent2);
 }
 .theme-preview-a {
-  --preview-accent: #0e7775;
-  --preview-accent2: #286b95;
-  --preview-card: #fffefa;
-  --preview-line: #d8d0bd;
-  background: #f5f2e9;
+  --preview-accent: #1a6b6c;
+  --preview-accent2: #246e9e;
+  --preview-card: #fcf9f2;
+  --preview-line: #d4c6ab;
+  background: #efe8d8;
 }
 .theme-preview-b {
-  --preview-accent: #0b7950;
-  --preview-accent2: #087f8d;
-  --preview-card: #fcfffc;
-  --preview-line: #c7d8cb;
-  background: #edf4ee;
+  --preview-accent: #1a7351;
+  --preview-accent2: #176d78;
+  --preview-card: #f8fcf9;
+  --preview-line: #bdd4c6;
+  background: #e4efe8;
 }
 .theme-preview-c {
-  --preview-accent: #285ec4;
-  --preview-accent2: #604bc1;
-  --preview-card: #fbfdff;
-  --preview-line: #cbd7e8;
-  background: #eff3fa;
+  --preview-accent: #2757b5;
+  --preview-accent2: #5b4ec7;
+  --preview-card: #f8fbff;
+  --preview-line: #bdcfe9;
+  background: #e3ecfa;
 }
 .theme-preview-d {
-  --preview-accent: #62e0b1;
-  --preview-accent2: #8ac5ff;
-  --preview-card: #2d3b47;
-  --preview-line: #536575;
-  background: #151d25;
+  --preview-accent: #1f3d4d;
+  --preview-accent2: #5eead4;
+  --preview-card: #304256;
+  --preview-line: #546e87;
+  background: #1d2835;
 }
 .theme-choice-copy {
   display: grid;

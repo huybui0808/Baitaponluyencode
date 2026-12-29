@@ -1,0 +1,242 @@
+// VI: Editor chuyên dụng; textarea giữ vai trò cầu nối với bộ chấm hiện có.
+// EN: A real editor, with the existing textarea as the grading/draft bridge.
+export function createCppEditor({ textarea, host, shell }) {
+  const status = document.getElementById('codeSaveStatus');
+  const position = document.getElementById('codePosition');
+  const tools = document.getElementById('codeTools');
+  const quickbar = document.getElementById('codeQuickbar');
+  const fontInput = document.getElementById('codeFontSize');
+  const fontHint = document.getElementById('codeFontHint');
+  const FONT_MIN = 12;
+  const FONT_MAX = 28;
+  const normalize = value => String(value).replace(/\r\n?/g, '\n');
+  const sessions = new Map();
+  let key = '', view, cm, wrapping, wrapConfig, extensions;
+  let syncing = false, settings = {}, hintTimer = 0, inputTimer = 0;
+  try { settings = JSON.parse(localStorage.getItem('onluyencpp_editor_settings') || '{}'); } catch {}
+  const clampFont = value => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(value)));
+  let fontSize = Number.isFinite(Number(settings.fontSize)) && Number(settings.fontSize) > 0
+    ? clampFont(Number(settings.fontSize))
+    : 16;
+  wrapping = typeof settings.wrapping === 'boolean' ? settings.wrapping : matchMedia('(max-width: 600px)').matches;
+  const saveSettings = () => {
+    try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping })); } catch {}
+  };
+  const hideFontHint = () => {
+    if (hintTimer) { window.clearTimeout(hintTimer); hintTimer = 0; }
+    if (!fontHint) return;
+    fontHint.hidden = true;
+    fontHint.textContent = '';
+  };
+  const showFontHint = message => {
+    if (!fontHint) return;
+    if (hintTimer) window.clearTimeout(hintTimer);
+    fontHint.textContent = message;
+    fontHint.hidden = false;
+    hintTimer = window.setTimeout(() => {
+      fontHint.hidden = true;
+      fontHint.textContent = '';
+      hintTimer = 0;
+    }, 2600);
+  };
+  const publish = () => {
+    if (syncing) return;
+    if (view) textarea.value = view.state.doc.toString();
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const setSaved = ok => {
+    status.textContent = ok ? 'Đã lưu trên thiết bị' : 'Chưa lưu được — hãy tải file .cpp';
+    status.classList.toggle('save-error', !ok);
+  };
+  const updateStatus = () => {
+    if (!view) return;
+    const cursor = view.state.selection.main.head;
+    const line = view.state.doc.lineAt(cursor);
+    position.textContent = `Dòng ${line.number}, cột ${cursor - line.from + 1}`;
+  };
+  const applyWrap = () => {
+    if (view) view.dispatch({ effects: wrapConfig.reconfigure(wrapping ? cm.EditorView.lineWrapping : []) });
+  };
+  const applyFont = () => {
+    host.style.setProperty('--editor-font-size', `${fontSize}px`);
+    if (fontInput) fontInput.value = String(fontSize);
+    view?.requestMeasure();
+  };
+  const commitFontSize = (raw, { showFeedback = true } = {}) => {
+    if (inputTimer) { window.clearTimeout(inputTimer); inputTimer = 0; }
+    const text = String(raw ?? '').trim();
+    const parsed = Number(text);
+    if (!text || !Number.isFinite(parsed)) {
+      applyFont();
+      hideFontHint();
+      return;
+    }
+    const rounded = Math.round(parsed);
+    if (rounded < FONT_MIN) {
+      fontSize = FONT_MIN;
+      applyFont();
+      saveSettings();
+      if (showFeedback) showFontHint(`Cỡ chữ nhỏ nhất là ${FONT_MIN} px`);
+      return;
+    }
+    if (rounded > FONT_MAX) {
+      fontSize = FONT_MAX;
+      applyFont();
+      saveSettings();
+      if (showFeedback) showFontHint(`Cỡ chữ lớn nhất là ${FONT_MAX} px`);
+      return;
+    }
+    fontSize = rounded;
+    applyFont();
+    saveSettings();
+    hideFontHint();
+  };
+  const remember = () => {
+    if (!view || !key) return;
+    sessions.delete(key);
+    sessions.set(key, { state: view.state, top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
+    // Drafts stay in localStorage; cap in-memory undo histories.
+    while (sessions.size > 12) sessions.delete(sessions.keys().next().value);
+  };
+  const setTask = (nextKey, source) => {
+    const value = normalize(source);
+    const next = String(nextKey);
+    if (key === next && view?.state.doc.toString() === value) return;
+    remember();
+    key = next;
+    textarea.value = value;
+    if (!view) return;
+    const previous = sessions.get(key);
+    const state = previous?.state.doc.toString() === value
+      ? previous.state.update({ effects: wrapConfig.reconfigure(wrapping ? cm.EditorView.lineWrapping : []) }).state
+      : cm.EditorState.create({ doc: value, extensions });
+    syncing = true;
+    view.setState(state);
+    view.scrollDOM.scrollTop = previous?.state.doc.toString() === value ? previous.top : 0;
+    view.scrollDOM.scrollLeft = previous?.state.doc.toString() === value ? previous.left : 0;
+    syncing = false;
+    status.textContent = 'Bản nháp lưu trên thiết bị';
+    status.classList.remove('save-error');
+    updateStatus();
+  };
+  const replaceSource = source => {
+    const value = normalize(source);
+    if (view) {
+      if (value === view.state.doc.toString()) return;
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value },
+        selection: { anchor: 0 }, scrollIntoView: true,
+        annotations: [cm.Transaction.userEvent.of('input.replace'), cm.isolateHistory.of('full')] });
+    } else {
+      textarea.value = value;
+      publish();
+    }
+  };
+  const syncFromTextarea = () => {
+    if (view && textarea.value !== view.state.doc.toString()) replaceSource(textarea.value);
+  };
+  const viewport = () => {};
+  const attachFontControls = () => {
+    if (!fontInput) return;
+    fontInput.addEventListener('input', () => {
+      if (inputTimer) { window.clearTimeout(inputTimer); inputTimer = 0; }
+      const text = fontInput.value.trim();
+      if (!text) { hideFontHint(); return; }
+      const parsed = Number(text);
+      if (!Number.isFinite(parsed)) return;
+      const rounded = Math.round(parsed);
+      if (rounded >= FONT_MIN && rounded <= FONT_MAX) {
+        fontSize = rounded;
+        host.style.setProperty('--editor-font-size', `${fontSize}px`);
+        view?.requestMeasure();
+        saveSettings();
+        hideFontHint();
+        return;
+      }
+      // Wait briefly so typing multi-digit numbers (e.g. "2" before "20") doesn't clamp mid-keystroke.
+      inputTimer = window.setTimeout(() => commitFontSize(fontInput.value, { showFeedback: true }), rounded < FONT_MIN ? 700 : 500);
+    });
+    fontInput.addEventListener('change', () => commitFontSize(fontInput.value, { showFeedback: true }));
+    fontInput.addEventListener('blur', () => commitFontSize(fontInput.value, { showFeedback: true }));
+    fontInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        commitFontSize(fontInput.value, { showFeedback: true });
+        fontInput.blur();
+      }
+    });
+  };
+  attachFontControls();
+  void viewport;
+  const ready = import('../vendor/codemirror/codemirror-6.0.2-r1.js').then(module => {
+    cm = module;
+    wrapConfig = new cm.Compartment();
+    const snippets = [
+      cm.snippetCompletion('for (int ${i} = 0; ${i} < ${n}; ++${i}) {\n\t${}\n}', { label: 'for', detail: 'vòng lặp', type: 'keyword' }),
+      cm.snippetCompletion('if (${condition}) {\n\t${}\n}', { label: 'if', detail: 'rẽ nhánh', type: 'keyword' }),
+      cm.snippetCompletion('while (${condition}) {\n\t${}\n}', { label: 'while', detail: 'vòng lặp', type: 'keyword' }),
+      cm.snippetCompletion('cout << ${value} << "\\n";', { label: 'cout', detail: 'xuất dữ liệu', type: 'variable' }),
+      cm.snippetCompletion('cin >> ${value};', { label: 'cin', detail: 'nhập dữ liệu', type: 'variable' }),
+      ...'int long double float char bool string vector return break continue const else true false'.split(' ').map(label => ({ label, type: 'keyword' })),
+    ];
+    const completion = context => {
+      const token = cm.syntaxTree(context.state).resolveInner(context.pos, -1);
+      if (/Comment|String|CharLiteral/.test(token.name)) return null;
+      const word = context.matchBefore(/[A-Za-z_]\w*/);
+      if (!word || (!context.explicit && word.text.length < 2)) return null;
+      return { from: word.from, options: snippets, validFor: /^\w*$/ };
+    };
+    extensions = [cm.basicSetup, cm.cpp(), cm.oneDark,
+      cm.EditorState.tabSize.of(4), cm.indentUnit.of('    '),
+      cm.EditorState.languageData.of(() => [{ autocomplete: completion }]),
+      cm.keymap.of([cm.indentWithTab,
+        { key: 'Mod-Enter', run: () => { document.getElementById('runone').click(); return true; } },
+        { key: 'Mod-Shift-Enter', run: () => { document.getElementById('runall').click(); return true; } }]),
+      wrapConfig.of(wrapping ? cm.EditorView.lineWrapping : []),
+      cm.EditorView.contentAttributes.of({ 'aria-label': 'Trình soạn thảo mã C++',
+        'aria-describedby': 'codeKeyboardHelp', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' }),
+      cm.EditorView.updateListener.of(update => {
+        if (update.docChanged) publish();
+        if (update.docChanged || update.selectionSet) updateStatus();
+      }),
+    ];
+    view = new cm.EditorView({ parent: host, state: cm.EditorState.create({ doc: normalize(textarea.value), extensions }) });
+    textarea.hidden = true;
+    host.classList.add('is-ready');
+    tools.hidden = false;
+    quickbar.hidden = false;
+    applyFont();
+    applyWrap();
+    updateStatus();
+    // Keep touch selection and keyboard open while tapping a coding key.
+    quickbar.addEventListener('pointerdown', event => { if (event.target.closest('button')) event.preventDefault(); });
+    quickbar.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || view.composing) return;
+      view.focus();
+      const commands = { indent: cm.indentMore, outdent: cm.indentLess,
+        newline: cm.insertNewlineAndIndent, left: cm.cursorCharLeft, right: cm.cursorCharRight };
+      const command = commands[button.dataset.editorCommand];
+      if (command) { command(view); return; }
+      const text = button.dataset.insert;
+      if (!text) return;
+      const pair = button.dataset.pair;
+      if (pair) {
+        const range = view.state.selection.main;
+        if (range.empty) {
+          const transaction = cm.insertBracket(view.state, text);
+          if (transaction) { view.dispatch(transaction); return; }
+        }
+        const selected = view.state.sliceDoc(range.from, range.to);
+        view.dispatch({ changes: { from: range.from, to: range.to, insert: text + selected + pair },
+          selection: { anchor: range.from + text.length, head: range.from + text.length + selected.length },
+          userEvent: 'input.type', scrollIntoView: true });
+      } else view.dispatch({ ...view.state.replaceSelection(text), userEvent: 'input.type', scrollIntoView: true });
+    });
+    return true;
+  }).catch(error => {
+    console.warn('Editor nâng cao chưa tải được; dùng ô nhập thường.', error);
+    status.textContent = 'Chế độ nhập cơ bản — tải lại trang để bật editor nâng cao';
+    return false;
+  });
+  return { ready, setTask, replaceSource, syncFromTextarea, setSaved };
+}
