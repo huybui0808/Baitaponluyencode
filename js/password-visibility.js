@@ -5,19 +5,13 @@ const eyeIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 </svg>`;
 
 const waves = new WeakMap();
-let measureContext;
-
-function clearWave(input) {
-  const wave = waves.get(input);
-  if (!wave) return;
-  wave.animation.onfinish = null;
-  const type = wave.targetVisible ? "text" : "password";
-  if (input.type !== type) setInputType(input, type);
-  wave.animation.cancel();
-  waves.delete(input);
-}
+const svgNS = "http://www.w3.org/2000/svg";
+let nextFilterId = 0;
+let waveMap;
+let waveMapImage;
 
 function setInputType(input, type) {
+  if (input.type === type) return;
   const focused = document.activeElement === input;
   const start = input.selectionStart;
   const end = input.selectionEnd;
@@ -26,89 +20,114 @@ function setInputType(input, type) {
   if (start !== null && end !== null) input.setSelectionRange(start, end);
 }
 
-// VI: Di chuyển mép cong trên chính ô nhập, không tạo bản sao mật khẩu.
-// EN: Move a curved clipping edge on the native input without copying its value.
-function waveFrames(input, reverse) {
+function svgElement(tag, attributes = {}) {
+  const element = document.createElementNS(svgNS, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  return element;
+}
+
+// VI: Bản đồ dịch chuyển hình sin làm cong nét chữ gốc trong ô nhập.
+// EN: A sinusoidal displacement map bends the native input glyphs.
+function getWaveMap() {
+  if (waveMap) return waveMap;
+  const stops = Array.from({ length: 33 }, (_, index) => {
+    const green = Math.round(127.5 + 127.5 * Math.sin(index / 32 * Math.PI * 2));
+    return `<stop offset="${index / 32}" stop-color="rgb(128,${green},128)"/>`;
+  }).join("");
+  const map = `<svg xmlns="${svgNS}" width="4096" height="1" viewBox="0 0 4096 1"><defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat" color-interpolation="sRGB">${stops}</linearGradient></defs><rect width="4096" height="1" fill="url(#g)"/></svg>`;
+  waveMap = "data:image/svg+xml," + encodeURIComponent(map);
+  return waveMap;
+}
+
+function createWave(input, visible) {
   const rect = input.getBoundingClientRect();
-  if (rect.width < 60 || rect.height < 20) return null;
-  const style = getComputedStyle(input);
+  if (rect.width < 60 || rect.height < 20 || !window.SVGFEDisplacementMapElement ||
+      !window.requestAnimationFrame || !window.CSS?.supports("filter", 'url("#password-displacement")')) return null;
   const width = rect.width;
   const height = rect.height;
-  const left = Math.max(3, parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) - 3);
-  measureContext ||= document.createElement("canvas").getContext("2d");
-  if (measureContext) measureContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const textWidth = measureContext?.measureText(input.value).width || input.value.length * parseFloat(style.fontSize);
-  const maskedWidth = input.value.length * parseFloat(style.fontSize) * .5;
-  const right = Math.min(width - parseFloat(style.paddingRight), left + Math.max(textWidth, maskedWidth) + 5);
-  const halfTextHeight = parseFloat(style.fontSize) * .8;
-  const top = Math.max(parseFloat(style.borderTopWidth) + 2, height / 2 - halfTextHeight);
-  const bottom = Math.min(height - parseFloat(style.borderBottomWidth) - 2, height / 2 + halfTextHeight);
-  const outer = `0px 0px, ${width}px 0px, ${width}px ${height}px, 0px ${height}px, 0px 0px`;
-  const frames = [];
-  for (let step = 0; step <= 32; step++) {
-    const progress = step / 32;
-    const edge = [];
-    for (let column = 0; column <= 24; column++) {
-      const x = column / 24;
-      const delay = (reverse ? 1 - x : x) * .38;
-      const local = Math.max(0, Math.min(1, (progress - delay) / .62));
-      const ripple = Math.sin(x * Math.PI * 4 - progress * Math.PI * 2) * 2.5 * Math.sin(local * Math.PI);
-      const y = bottom - (bottom - top) * local;
-      edge.push(`${(left + (right - left) * x).toFixed(2)}px ${Math.max(top, Math.min(bottom, y + ripple)).toFixed(2)}px`);
-    }
-    // Reveal each part from bottom to top, or top to bottom in reverse order.
-    // The inner polygon leaves the input border in place.
-    const hole = [`${left}px ${top}px`, `${right}px ${top}px`, ...edge.slice().reverse()];
-    frames.push({ clipPath: `polygon(evenodd, ${outer}, ${hole.join(", ")}, 0px 0px)`, offset: progress });
-  }
-  return frames;
-}
-
-function startPhase(input, wave, type, time) {
-  const frames = waveFrames(input, type === "password");
-  if (!frames) return false;
-  const timing = { easing: "cubic-bezier(.45, 0, .55, 1)", fill: "both" };
-  const animation = input.animate(frames, { ...timing, duration: type === "text" ? 620 : 350 });
-  animation.pause();
-  animation.currentTime = time === "full" ? Number(animation.effect.getTiming().duration) : 0;
-  animation.id = type === "text" ? "password-wave-text" : "password-wave-masked";
-  wave.animation = animation;
-  wave.type = type;
-  animation.onfinish = () => {
-    if (waves.get(input) !== wave || wave.animation !== animation) return;
-    const targetType = wave.targetVisible ? "text" : "password";
-    const end = Number(animation.effect.getTiming().duration);
-    const current = Number(animation.currentTime);
-    if (wave.type === targetType && current >= end - 1) clearWave(input);
-    else if (wave.type !== targetType && current <= 1) changePhase(input, wave);
+  const id = `password-displacement-${++nextFilterId}`;
+  // Definitions have no visible surface. The filter is applied to the input itself.
+  const definitions = svgElement("svg", {
+    width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;pointer-events:none"
+  });
+  const defs = svgElement("defs");
+  const filter = svgElement("filter", {
+    id, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
+    x: -96, y: -16, width: width + 192, height: height + 32,
+    "color-interpolation-filters": "sRGB"
+  });
+  const map = svgElement("feImage", {
+    href: getWaveMap(), x: -256, y: -16, width: 4096, height: height + 32,
+    preserveAspectRatio: "none", result: "map"
+  });
+  const offset = svgElement("feOffset", { in: "map", dx: 0, result: "movingMap" });
+  const style = getComputedStyle(input);
+  const left = Math.max(3, parseFloat(style.paddingLeft) - 3);
+  const right = width - Math.max(3, parseFloat(style.paddingRight) - 3);
+  if (right <= left) return null;
+  const interior = svgElement("feFlood", {
+    x: left, y: 3, width: right - left, height: height - 6,
+    "flood-color": "white", result: "band"
+  });
+  const displacement = svgElement("feDisplacementMap", {
+    in: "interior", in2: "movingMap", scale: 0,
+    xChannelSelector: "R", yChannelSelector: "G", result: "bent"
+  });
+  const transfer = svgElement("feComponentTransfer", { in: "bent", result: "faded" });
+  const alpha = svgElement("feFuncA", { type: "linear", slope: 1 });
+  transfer.append(alpha);
+  // Preserve the border, focus styling and eye. Only the text area is displaced.
+  filter.append(map, offset, interior,
+    svgElement("feComposite", { in: "SourceGraphic", in2: "band", operator: "in", result: "interior" }),
+    displacement, transfer,
+    svgElement("feComposite", { in: "SourceGraphic", in2: "band", operator: "out", result: "base" }),
+    svgElement("feComposite", { in: "faded", in2: "band", operator: "in", result: "glyphs" }),
+    svgElement("feComposite", { in: "glyphs", in2: "base", operator: "over" }));
+  defs.append(filter);
+  definitions.append(defs);
+  document.body.append(definitions);
+  const wave = {
+    definitions, offset, displacement, alpha, id, previousFilter: input.style.filter,
+    progress: visible ? 0 : 1, target: visible ? 1 : 0, frame: 0, lastTime: 0
   };
-  return true;
+  input.style.filter = `url("#${id}")`;
+  return wave;
 }
 
-function changePhase(input, wave) {
-  const old = wave.animation;
-  const targetType = wave.targetVisible ? "text" : "password";
-  // Swap native glyphs only while the entire text area is clipped.
-  setInputType(input, targetType);
-  if (!startPhase(input, wave, targetType, "empty")) {
-    clearWave(input);
-    return;
+function clearWave(input) {
+  const wave = waves.get(input);
+  if (!wave) return;
+  cancelAnimationFrame(wave.frame);
+  document.removeEventListener("visibilitychange", wave.onLeave);
+  window.removeEventListener("pagehide", wave.onLeave);
+  setInputType(input, wave.target ? "text" : "password");
+  input.style.filter = wave.previousFilter;
+  wave.definitions.remove();
+  waves.delete(input);
+}
+
+function drawWave(input, wave, time) {
+  if (waves.get(input) !== wave) return;
+  if (!input.isConnected || document.hidden) { clearWave(input); return; }
+  const elapsed = wave.lastTime ? Math.min(32, time - wave.lastTime) : 0;
+  wave.lastTime = time;
+  const old = wave.progress;
+  let progress = old + Math.sign(wave.target - old) * elapsed / 850;
+  progress = wave.target ? Math.min(wave.target, progress) : Math.max(0, progress);
+  // Cross the glyph swap at zero opacity, even after a dropped frame.
+  if ((old < .5 && progress > .5) || (old > .5 && progress < .5)) progress = .5;
+  wave.progress = progress;
+  const smooth = progress * progress * (3 - 2 * progress);
+  const opacity = Math.abs(Math.cos(Math.PI * smooth));
+  const strength = Math.sin(Math.PI * smooth);
+  wave.alpha.setAttribute("slope", opacity.toFixed(4));
+  wave.displacement.setAttribute("scale", (16 * strength).toFixed(3));
+  wave.offset.setAttribute("dx", (64 * smooth).toFixed(3));
+  if (progress === .5 || old === .5) {
+    setInputType(input, progress === .5 ? (wave.target ? "text" : "password") : (progress > .5 ? "text" : "password"));
   }
-  old.onfinish = null;
-  old.cancel();
-  wave.animation.playbackRate = 1;
-  wave.animation.play();
-}
-
-function playTowardTarget(input, wave) {
-  const animation = wave.animation;
-  const full = wave.type === (wave.targetVisible ? "text" : "password");
-  const end = Number(animation.effect.getTiming().duration);
-  const current = Number(animation.currentTime);
-  if (full && current >= end - 1) { clearWave(input); return; }
-  if (!full && current <= 1) { changePhase(input, wave); return; }
-  animation.playbackRate = full ? 1 : -1;
-  animation.play();
+  if (progress === wave.target) { clearWave(input); return; }
+  wave.frame = requestAnimationFrame(next => drawWave(input, wave, next));
 }
 
 function setVisible(input, visible, animate = false) {
@@ -116,32 +135,33 @@ function setVisible(input, visible, animate = false) {
   if (!button) return;
   button.setAttribute("aria-pressed", String(visible));
   button.title = visible ? "Ẩn mật khẩu" : "Hiển thị mật khẩu";
-  const canAnimate = animate && input.value && input.animate &&
-    !matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches;
   let wave = waves.get(input);
-  if (canAnimate && wave) {
-    wave.targetVisible = visible;
-    playTowardTarget(input, wave);
+  if (!animate || !input.value || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) {
+    clearWave(input);
+    setInputType(input, visible ? "text" : "password");
     return;
   }
-  clearWave(input);
-  const type = visible ? "text" : "password";
-  if (!canAnimate || input.type === type) {
-    if (input.type !== type) setInputType(input, type);
+  if (wave) {
+    wave.target = visible ? 1 : 0;
     return;
   }
-  // Showing starts with the real text. Hiding reverses that same wave.
-  if (visible) setInputType(input, "text");
-  wave = { targetVisible: visible };
-  if (!startPhase(input, wave, "text", visible ? "empty" : "full")) {
-    setInputType(input, type);
-    return;
-  }
+  wave = createWave(input, visible);
+  if (!wave) { setInputType(input, visible ? "text" : "password"); return; }
   waves.set(input, wave);
-  playTowardTarget(input, wave);
+  wave.onLeave = event => {
+    if (document.hidden || event.type === "pagehide") clearWave(input);
+  };
+  document.addEventListener("visibilitychange", wave.onLeave);
+  window.addEventListener("pagehide", wave.onLeave);
+  wave.frame = requestAnimationFrame(time => drawWave(input, wave, time));
 }
 
 export function initPasswordVisibility(root) {
+  // Preload the map before the first interaction so the first wave is ready.
+  if (!waveMapImage && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    waveMapImage = new Image();
+    waveMapImage.src = getWaveMap();
+  }
   root.querySelectorAll('input[type="password"]').forEach((input) => {
     if (input.parentElement?.classList.contains("password-field")) return;
     input.spellcheck = false;
