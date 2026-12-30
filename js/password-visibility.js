@@ -11,7 +11,8 @@ function clearWave(input) {
   const wave = waves.get(input);
   if (!wave) return;
   wave.animation.onfinish = null;
-  if (wave.hideAfter) setInputType(input, "password");
+  const type = wave.targetVisible ? "text" : "password";
+  if (input.type !== type) setInputType(input, type);
   wave.animation.cancel();
   waves.delete(input);
 }
@@ -27,11 +28,9 @@ function setInputType(input, type) {
 
 // VI: Di chuyển mép cong trên chính ô nhập, không tạo bản sao mật khẩu.
 // EN: Move a curved clipping edge on the native input without copying its value.
-function animateWave(input, visible, previousClip) {
-  if (!input.value || !input.animate ||
-      matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
+function waveFrames(input, reverse) {
   const rect = input.getBoundingClientRect();
-  if (rect.width < 60 || rect.height < 20) return;
+  if (rect.width < 60 || rect.height < 20) return null;
   const style = getComputedStyle(input);
   const width = rect.width;
   const height = rect.height;
@@ -51,10 +50,10 @@ function animateWave(input, visible, previousClip) {
     const edge = [];
     for (let column = 0; column <= 24; column++) {
       const x = column / 24;
-      const delay = (visible ? x : 1 - x) * .38;
+      const delay = (reverse ? 1 - x : x) * .38;
       const local = Math.max(0, Math.min(1, (progress - delay) / .62));
       const ripple = Math.sin(x * Math.PI * 4 - progress * Math.PI * 2) * 2.5 * Math.sin(local * Math.PI);
-      const y = visible ? bottom - (bottom - top) * local : top + (bottom - top) * local;
+      const y = bottom - (bottom - top) * local;
       edge.push(`${(left + (right - left) * x).toFixed(2)}px ${Math.max(top, Math.min(bottom, y + ripple)).toFixed(2)}px`);
     }
     // Reveal each part from bottom to top, or top to bottom in reverse order.
@@ -62,28 +61,84 @@ function animateWave(input, visible, previousClip) {
     const hole = [`${left}px ${top}px`, `${right}px ${top}px`, ...edge.slice().reverse()];
     frames.push({ clipPath: `polygon(evenodd, ${outer}, ${hole.join(", ")}, 0px 0px)`, offset: progress });
   }
-  if (previousClip?.startsWith("polygon(evenodd,")) frames[0].clipPath = previousClip;
-  const animation = input.animate(frames, {
-    duration: 950, easing: "cubic-bezier(.45, 0, .55, 1)", fill: "both"
-  });
-  animation.id = visible ? "password-wave-show" : "password-wave-hide";
-  const wave = { animation, hideAfter: !visible };
-  waves.set(input, wave);
-  animation.onfinish = () => { if (waves.get(input) === wave) clearWave(input); };
+  return frames;
+}
+
+function startPhase(input, wave, type, time) {
+  const frames = waveFrames(input, type === "password");
+  if (!frames) return false;
+  const timing = { easing: "cubic-bezier(.45, 0, .55, 1)", fill: "both" };
+  const animation = input.animate(frames, { ...timing, duration: type === "text" ? 620 : 350 });
+  animation.pause();
+  animation.currentTime = time === "full" ? Number(animation.effect.getTiming().duration) : 0;
+  animation.id = type === "text" ? "password-wave-text" : "password-wave-masked";
+  wave.animation = animation;
+  wave.type = type;
+  animation.onfinish = () => {
+    if (waves.get(input) !== wave || wave.animation !== animation) return;
+    const targetType = wave.targetVisible ? "text" : "password";
+    const end = Number(animation.effect.getTiming().duration);
+    const current = Number(animation.currentTime);
+    if (wave.type === targetType && current >= end - 1) clearWave(input);
+    else if (wave.type !== targetType && current <= 1) changePhase(input, wave);
+  };
   return true;
+}
+
+function changePhase(input, wave) {
+  const old = wave.animation;
+  const targetType = wave.targetVisible ? "text" : "password";
+  // Swap native glyphs only while the entire text area is clipped.
+  setInputType(input, targetType);
+  if (!startPhase(input, wave, targetType, "empty")) {
+    clearWave(input);
+    return;
+  }
+  old.onfinish = null;
+  old.cancel();
+  wave.animation.playbackRate = 1;
+  wave.animation.play();
+}
+
+function playTowardTarget(input, wave) {
+  const animation = wave.animation;
+  const full = wave.type === (wave.targetVisible ? "text" : "password");
+  const end = Number(animation.effect.getTiming().duration);
+  const current = Number(animation.currentTime);
+  if (full && current >= end - 1) { clearWave(input); return; }
+  if (!full && current <= 1) { changePhase(input, wave); return; }
+  animation.playbackRate = full ? 1 : -1;
+  animation.play();
 }
 
 function setVisible(input, visible, animate = false) {
   const button = input.parentElement?.querySelector(".password-toggle");
   if (!button) return;
-  const previousClip = animate && waves.has(input) ? getComputedStyle(input).clipPath : null;
-  clearWave(input);
-  if (visible) setInputType(input, "text");
-  else if (!animate || input.type !== "text") setInputType(input, "password");
   button.setAttribute("aria-pressed", String(visible));
   button.title = visible ? "Ẩn mật khẩu" : "Hiển thị mật khẩu";
-  const started = animate && animateWave(input, visible, previousClip);
-  if (!visible && !started) setInputType(input, "password");
+  const canAnimate = animate && input.value && input.animate &&
+    !matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches;
+  let wave = waves.get(input);
+  if (canAnimate && wave) {
+    wave.targetVisible = visible;
+    playTowardTarget(input, wave);
+    return;
+  }
+  clearWave(input);
+  const type = visible ? "text" : "password";
+  if (!canAnimate || input.type === type) {
+    if (input.type !== type) setInputType(input, type);
+    return;
+  }
+  // Showing starts with the real text. Hiding reverses that same wave.
+  if (visible) setInputType(input, "text");
+  wave = { targetVisible: visible };
+  if (!startPhase(input, wave, "text", visible ? "empty" : "full")) {
+    setInputType(input, type);
+    return;
+  }
+  waves.set(input, wave);
+  playTowardTarget(input, wave);
 }
 
 export function initPasswordVisibility(root) {
@@ -131,11 +186,7 @@ export function initPasswordVisibility(root) {
       input.addEventListener(event, () => clearWave(input));
     }
     input.form?.addEventListener("reset", () => setVisible(input, false));
-    input.form?.addEventListener("submit", () => {
-      clearWave(input);
-      setInputType(input, "password");
-      button.setAttribute("aria-pressed", "false");
-    });
+    input.form?.addEventListener("submit", () => setVisible(input, false));
   });
 }
 
