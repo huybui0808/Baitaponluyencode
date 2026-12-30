@@ -52,6 +52,16 @@
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
   content: "";
 }
+.theme-trigger-icon:has(svg)::before { content: none; }
+.theme-trigger-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.theme-trigger-icon svg circle { fill: currentColor; stroke: none; }
 .theme-trigger .menu-chevron {
   display: block;
   flex: 0 0 7px;

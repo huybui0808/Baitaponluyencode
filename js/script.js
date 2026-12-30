@@ -485,10 +485,6 @@ function setProgressSyncStatus(message = "") {
 function renderAuthBox() {
   const box = $("authBox");
   if (!box) return;
-  if (!supabase) {
-    box.innerHTML = '<span class="auth-note">Dịch vụ đăng nhập chưa tải được</span>';
-    return;
-  }
   const isAdm = myRole === "admin" || myRole === "super_admin";
   const roleText = { student: "Học viên", admin: "Admin", super_admin: "Super Admin" }[myRole] || myRole;
   const accountHead = currentUser
@@ -496,7 +492,9 @@ function renderAuthBox() {
     : '<div class="ud-head"><b>Điều hướng</b><small>Chọn khu vực bạn muốn mở</small></div>';
   const accountActions = currentUser
     ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
-    : '<button data-auth="login" type="button" class="menu-login">Đăng nhập / Đăng ký</button>';
+    : supabase
+      ? '<button data-auth="login" type="button" class="menu-login">Đăng nhập / Đăng ký</button>'
+      : '<button data-auth="retry" type="button">Kết nối đăng nhập</button>';
   const avatar = currentUser
     ? `<span class="user-initial user-avatar" aria-hidden="true">${avatarImageMarkup(profileAvatarPath, userDisplayName())}</span>`
     : '<span class="menu-trigger-icon" aria-hidden="true">☰</span>';
@@ -1604,11 +1602,14 @@ $("renameConfirmButton").addEventListener("click", async () => {
 // ----- Gắn sự kiện -----
 $("authBox").addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-auth]");
-  if (!btn || !supabase) return;
+  if (!btn) return;
   const action = btn.dataset.auth;
   // VI: Mọi lối tắt nằm trong một menu. EN: All navigation shortcuts share one menu.
   const dd = $("authBox").querySelector(".user-dropdown");
-  if (action !== "menu" && dd) dd.hidden = true;
+  if (action !== "menu" && dd) {
+    dd.hidden = true;
+    $("authBox").querySelector('[data-auth="menu"]')?.setAttribute("aria-expanded", "false");
+  }
   if (action === "menu") {
     if (dd) {
       dd.hidden = !dd.hidden;
@@ -1622,6 +1623,20 @@ $("authBox").addEventListener("click", async (e) => {
     return;
   }
   if (action === "streak") { openStreak(); return; }
+  if (action === "retry") {
+    btn.disabled = true;
+    btn.textContent = "Đang kết nối…";
+    const client = await initializeSupabase();
+    if (!client) {
+      renderAuthBox();
+      showAppToast("Chưa kết nối được. Hãy kiểm tra mạng và thử lại.", "error");
+    }
+    return;
+  }
+  if (!supabase) {
+    showAppToast("Chức năng này cần kết nối mạng.", "error");
+    return;
+  }
   if (action === "login") {
     setAuthMode("login");
     openOverlay("authOverlay");

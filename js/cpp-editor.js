@@ -1,3 +1,6 @@
+import { createCppCompletion } from './cpp-completion.js';
+import { setupCodeThemePicker } from './code-theme-picker.js';
+
 // VI: Editor chuyên dụng; textarea giữ vai trò cầu nối với bộ chấm hiện có.
 // EN: A real editor, with the existing textarea as the grading/draft bridge.
 export function createCppEditor({ textarea, host, shell }) {
@@ -7,22 +10,60 @@ export function createCppEditor({ textarea, host, shell }) {
   const quickbar = document.getElementById('codeQuickbar');
   const fontInput = document.getElementById('codeFontSize');
   const fontHint = document.getElementById('codeFontHint');
+  const themeInput = document.getElementById('codeTheme');
+  const modeInput = document.getElementById('codeMode');
+  const help = document.getElementById('codeKeyboardHelp');
+  const suggestButton = quickbar?.querySelector('[data-editor-command="completion"]');
   const resizeHandle = document.getElementById('editorResize');
   const FONT_MIN = 12;
   const FONT_MAX = 28;
   const normalize = value => String(value).replace(/\r\n?/g, '\n');
   const sessions = new Map();
-  let key = '', view, cm, wrapping, wrapConfig, extensions;
+  let key = '', view, cm, wrapping, wrapConfig, modeConfig, extensions, completion;
   let syncing = false, settings = {}, hintTimer = 0, inputTimer = 0;
   try { settings = JSON.parse(localStorage.getItem('onluyencpp_editor_settings') || '{}'); } catch {}
   const clampFont = value => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(value)));
   let fontSize = Number.isFinite(Number(settings.fontSize)) && Number(settings.fontSize) > 0
     ? clampFont(Number(settings.fontSize))
-    : matchMedia('(max-width: 768px)').matches ? 13 : 16;
+    : 16;
   wrapping = typeof settings.wrapping === 'boolean' ? settings.wrapping : matchMedia('(max-width: 600px)').matches;
+  const editorThemes = new Set(Array.from(themeInput?.options || [], option => option.value));
+  let editorTheme = editorThemes.has(settings.editorTheme) ? settings.editorTheme : 'dark-plus';
+  let editorMode = settings.editorMode === 'dev' ? 'dev' : 'vs';
   const saveSettings = () => {
-    try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping, editorHeight })); } catch {}
+    try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping, editorHeight, editorTheme, editorMode })); } catch {}
   };
+  const applyTheme = () => {
+    if (shell) shell.dataset.editorTheme = editorTheme;
+    if (themeInput) themeInput.value = editorTheme;
+  };
+  const modeExtension = () => cm.autocompletion(editorMode === 'vs'
+    ? { override: [completion] }
+    : { override: [], activateOnTyping: false, defaultKeymap: false });
+  const applyMode = () => {
+    if (modeInput) modeInput.value = editorMode;
+    if (suggestButton) suggestButton.hidden = editorMode === 'dev';
+    if (help) help.textContent = (editorMode === 'vs'
+      ? 'Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · '
+      : '') + 'Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.';
+    if (view && modeConfig) {
+      cm.closeCompletion(view);
+      view.dispatch({ effects: modeConfig.reconfigure(modeExtension()) });
+    }
+  };
+  applyTheme();
+  setupCodeThemePicker(themeInput);
+  applyMode();
+  themeInput?.addEventListener('change', () => {
+    editorTheme = editorThemes.has(themeInput.value) ? themeInput.value : 'dark-plus';
+    applyTheme();
+    saveSettings();
+  });
+  modeInput?.addEventListener('change', () => {
+    editorMode = modeInput.value === 'dev' ? 'dev' : 'vs';
+    applyMode();
+    saveSettings();
+  });
   const clampHeight = value => Math.min(1200, Math.max(200, Math.round(value)));
   let editorHeight = Number.isFinite(Number(settings.editorHeight)) && Number(settings.editorHeight) >= 200
     ? clampHeight(Number(settings.editorHeight)) : null;
@@ -144,7 +185,10 @@ export function createCppEditor({ textarea, host, shell }) {
     if (!view) return;
     const previous = sessions.get(key);
     const state = previous?.state.doc.toString() === value
-      ? previous.state.update({ effects: wrapConfig.reconfigure(wrapping ? cm.EditorView.lineWrapping : []) }).state
+      ? previous.state.update({ effects: [
+        wrapConfig.reconfigure(wrapping ? cm.EditorView.lineWrapping : []),
+        modeConfig.reconfigure(modeExtension()),
+      ] }).state
       : cm.EditorState.create({ doc: value, extensions });
     syncing = true;
     view.setState(state);
@@ -203,27 +247,26 @@ export function createCppEditor({ textarea, host, shell }) {
   };
   attachFontControls();
   void viewport;
-  const ready = import('../vendor/codemirror/codemirror-6.0.2-r1.js').then(module => {
+  const ready = import('../vendor/codemirror/codemirror-6.0.2-r3.js').then(module => {
     cm = module;
     wrapConfig = new cm.Compartment();
-    const snippets = [
-      cm.snippetCompletion('for (int ${i} = 0; ${i} < ${n}; ++${i}) {\n\t${}\n}', { label: 'for', detail: 'vòng lặp', type: 'keyword' }),
-      cm.snippetCompletion('if (${condition}) {\n\t${}\n}', { label: 'if', detail: 'rẽ nhánh', type: 'keyword' }),
-      cm.snippetCompletion('while (${condition}) {\n\t${}\n}', { label: 'while', detail: 'vòng lặp', type: 'keyword' }),
-      cm.snippetCompletion('cout << ${value} << "\\n";', { label: 'cout', detail: 'xuất dữ liệu', type: 'variable' }),
-      cm.snippetCompletion('cin >> ${value};', { label: 'cin', detail: 'nhập dữ liệu', type: 'variable' }),
-      ...'int long double float char bool string vector return break continue const else true false'.split(' ').map(label => ({ label, type: 'keyword' })),
-    ];
-    const completion = context => {
-      const token = cm.syntaxTree(context.state).resolveInner(context.pos, -1);
-      if (/Comment|String|CharLiteral/.test(token.name)) return null;
-      const word = context.matchBefore(/[A-Za-z_]\w*/);
-      if (!word || (!context.explicit && word.text.length < 2)) return null;
-      return { from: word.from, options: snippets, validFor: /^\w*$/ };
-    };
-    extensions = [cm.basicSetup, cm.cpp(), cm.oneDark,
+    modeConfig = new cm.Compartment();
+    completion = createCppCompletion(cm);
+    const t = cm.tags;
+    const highlighting = cm.HighlightStyle.define([
+      { tag: t.keyword, color: 'var(--ed-keyword)' },
+      { tag: [t.typeName, t.className, t.namespace], color: 'var(--ed-type)' },
+      { tag: [t.string, t.character], color: 'var(--ed-string)' },
+      { tag: [t.number, t.bool, t.null], color: 'var(--ed-number)' },
+      { tag: t.function(t.variableName), color: 'var(--ed-function)' },
+      { tag: [t.meta, t.macroName, t.processingInstruction], color: 'var(--ed-meta)' },
+      { tag: [t.operator, t.operatorKeyword], color: 'var(--ed-operator)' },
+      { tag: t.comment, color: 'var(--ed-comment)' },
+    ]);
+    extensions = [cm.basicSetup, cm.cpp(), cm.syntaxHighlighting(highlighting),
       cm.EditorState.tabSize.of(4), cm.indentUnit.of('    '),
-      cm.EditorState.languageData.of(() => [{ autocomplete: completion }]),
+      modeConfig.of(modeExtension()),
+      cm.Prec.high(cm.keymap.of([{ key: 'Tab', run: cm.acceptCompletion }])),
       cm.keymap.of([cm.indentWithTab,
         { key: 'Mod-Enter', run: () => { document.getElementById('runone').click(); return true; } },
         { key: 'Mod-Shift-Enter', run: () => { document.getElementById('runall').click(); return true; } }]),
@@ -249,8 +292,11 @@ export function createCppEditor({ textarea, host, shell }) {
       const button = event.target.closest('button');
       if (!button || view.composing) return;
       view.focus();
-      const commands = { indent: cm.indentMore, outdent: cm.indentLess,
-        newline: cm.insertNewlineAndIndent, left: cm.cursorCharLeft, right: cm.cursorCharRight };
+      if (button.dataset.editorCommand === 'completion') {
+        if (editorMode === 'vs') cm.startCompletion(view);
+        return;
+      }
+      const commands = { indent: cm.indentMore, outdent: cm.indentLess };
       const command = commands[button.dataset.editorCommand];
       if (command) { command(view); return; }
       const text = button.dataset.insert;
