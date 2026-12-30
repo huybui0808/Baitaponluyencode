@@ -27,6 +27,7 @@ const MAX_TESTS = 30;
 const MIN_TESTS = 8;
 const MAX_VISIBLE_TESTS = 10;
 const LEGACY_TEST_COUNT = 20;
+const testVersionCache = new WeakMap();
 let pendingBundledTaskParts = Promise.resolve([]);
 function hasValidTestCount(tests) {
   return Array.isArray(tests) && tests.length >= MIN_TESTS && tests.length <= MAX_TESTS;
@@ -37,6 +38,7 @@ function visibleTests(task) {
 }
 function testSetVersion(task) {
   if (task?.test_set_version) return String(task.test_set_version);
+  if (task && testVersionCache.has(task)) return testVersionCache.get(task);
   const encoder = new TextEncoder();
   const data = (task?.tests || []).map((test) => {
     const input = String(test.input ?? "");
@@ -48,7 +50,9 @@ function testSetVersion(task) {
     hash ^= byte;
     hash = Math.imul(hash, 16777619);
   }
-  return `fnv1a-${(hash >>> 0).toString(16).padStart(8, "0")}`;
+  const version = `fnv1a-${(hash >>> 0).toString(16).padStart(8, "0")}`;
+  if (task) testVersionCache.set(task, version);
+  return version;
 }
 
 // VI: Bài đã xuất bản trong Supabase là nguồn chính; lưu bản mới nhất để chấm offline.
@@ -214,7 +218,10 @@ async function refreshPublishedTasksInBackground() {
 
 function summarizedTaskCount(count) {
   const total = Math.max(0, Number(count) || 0);
-  return total >= 100 ? `${Math.floor(total / 100) * 100}+` : String(total);
+  const label = total >= 100 ? `${Math.floor(total / 100) * 100}+` : String(total);
+  const welcomeCount = document.getElementById("welcomeTaskCount");
+  if (welcomeCount) welcomeCount.textContent = `${label} bài tập`;
+  return label;
 }
 
 let TASKS;
@@ -273,9 +280,13 @@ function currentBestScore(taskId) {
 const starter =
   "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Viet code cua ban o day\n    return 0;\n}\n";
 
+const sourceForCopy = new WeakMap();
 function renderCppSourceViews(root = document) {
   root.querySelectorAll("[data-cpp-source]").forEach((code) => {
-    renderCppHighlight(code.textContent || "", code);
+    if (sourceForCopy.has(code)) return;
+    const source = code.textContent || "";
+    sourceForCopy.set(code, source);
+    renderCppHighlight(source, code);
   });
 }
 let current = TASKS[0],
@@ -1141,7 +1152,7 @@ async function loadSubmissions(reset = true) {
     const outcomeNames = {accepted:"Đúng", partial:"Chưa đạt hết", wrong:"Sai", compile_error:"Lỗi biên dịch", runtime_error:"Lỗi chạy", cancelled:"Đã hủy"};
     const codeAccessMessage = '<p class="profile-subtle">Bạn có thể xem mã nguồn của người khác sau khi đạt 10/10 ở bài này.</p>';
     const codeDetails = row.source_code != null
-      ? `<details class="profile-history-item"><summary>Xem mã nguồn đã lưu</summary><pre><code data-cpp-source>${escapeHTML(row.source_code)}</code></pre></details>`
+      ? `<details class="profile-history-item"><summary>Xem mã nguồn đã lưu</summary><div class="source-actions"><button class="btn" type="button" data-copy-source>Sao chép code</button><span role="status" class="source-copy-status"></span></div><pre><code data-cpp-source>${escapeHTML(row.source_code)}</code></pre></details>`
       : codeAccessMessage;
     const deleteAction = canDeleteSubmissions ? `<div class="submission-delete-actions"><button class="submission-delete" type="button" data-start-delete aria-label="Xóa bài nộp">Xóa</button><div class="submission-delete-confirm" hidden><span>Xóa mục bài nộp này?</span><button class="submission-delete-confirm-btn" type="button" data-confirm-delete="${Number(row.submission_id)}">Xác nhận xóa</button><button class="submission-delete-cancel" type="button" data-cancel-delete>Hủy</button></div></div>` : "";
     const submittedTask = TASKS.find((task) => Number(task.id) === Number(row.problem_id));
@@ -1162,6 +1173,19 @@ document.querySelectorAll("[data-submission-scope]").forEach(button => button.ad
 $("submissionOutcome").addEventListener("change", () => void loadSubmissions());
 $("submissionMore").addEventListener("click", () => void loadSubmissions(false));
 $("submissionList").addEventListener("click", async event => {
+  const copy = event.target.closest("[data-copy-source]");
+  if (copy) {
+    const details = copy.closest("details");
+    const code = details.querySelector("[data-cpp-source]");
+    const status = details.querySelector(".source-copy-status");
+    try {
+      await copyTextToClipboard(sourceForCopy.get(code) ?? code.textContent);
+      status.textContent = "Đã sao chép.";
+    } catch {
+      status.textContent = "Không sao chép được. Hãy chọn code và sao chép thủ công.";
+    }
+    return;
+  }
   const startDelete = event.target.closest("[data-start-delete]");
   if (startDelete) {
     const confirmation = startDelete.parentElement.querySelector(".submission-delete-confirm");
@@ -2007,13 +2031,16 @@ function renderFormatGuide(task) {
   title.textContent = "Yêu cầu trình bày";
   const details = document.createElement("pre");
   const inputRule = presentation.prompts.length
-    ? `Nhập theo thứ tự: ${presentation.prompts.map((prompt) => prompt.trim()).join(" → ")}`
+    ? `Nhập theo thứ tự: ${presentation.prompts.map((prompt) => prompt.trim()).join(" → ")}${task.presentation_rules?.trim() ? "" : " (có thể bỏ lời nhắc khi in)"}`
     : "Nhập dữ liệu theo mẫu đề bài.";
   const outputRule = presentation.resultLabel || presentation.lineLabels
-    ? `Kết quả: ${(presentation.lineLabels || [presentation.resultLabel.trimEnd()]).join(" · ")}`
+    ? `Kết quả: ${(presentation.lineLabels || [presentation.resultLabel.trimEnd()]).join(" · ")}${task.presentation_rules?.trim() ? "" : " (có thể in giá trị theo mẫu test)"}`
     : "Kết quả: In đúng các dòng trong output mẫu theo thứ tự.";
   const taskRule = OUTPUT_RULES.get(task.id);
-  details.textContent = [inputRule, outputRule, taskRule].filter(Boolean).join("\n");
+  const standard = presentation.expectedProgramOutput(task.tests[0].output).replace(/\r\n?/g, "\n");
+  const finalBreaks = standard.match(/\n*$/)[0].length;
+  const breakRule = `Output chuẩn của test mẫu có ${finalBreaks} ký tự xuống dòng ở cuối. Giữ đúng các dòng kết quả trong mẫu.`;
+  details.textContent = [inputRule, outputRule, breakRule, taskRule].filter(Boolean).join("\n");
   guide.append(title, details);
 }
 
@@ -2239,7 +2266,11 @@ function exportCurrentTaskPdf() {
 
 $("downloadPdf").addEventListener("click", exportCurrentTaskPdf);
 
-$("search").addEventListener("input", renderList);
+let searchTimer;
+$("search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderList, 100);
+});
 renderPartFilters();
 $("filters").addEventListener("click", (event) => {
   const b = event.target.closest("button[data-filter]");
@@ -2636,7 +2667,7 @@ $("runone").onclick = async () => {
           : result.exitCode !== "0"
             ? "low"
             : "err",
-      text + "\n\nLượt chạy thử không làm thay đổi điểm cao nhất.",
+      text + (grade.detail ? "\n\nLý do: " + grade.detail : "") + "\n\nLượt chạy thử không làm thay đổi điểm cao nhất.",
     );
   } catch (error) {
     const cancelled =
@@ -2720,7 +2751,7 @@ $("runall").onclick = async () => {
         job.formatErrors++;
         job.presentationPenalty += grade.penalty;
       }
-      job.lines.push(`TEST ${i + 1}: ${grade.message}`);
+      job.lines.push(`TEST ${i + 1}: ${grade.message}${grade.detail ? " · " + grade.detail : ""}`);
       updateJobView(
         job,
         `Đang chấm bài ${job.taskId}: ${i + 1}/${job.total} test · Đúng ${job.pass} test.`,

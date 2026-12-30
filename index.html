@@ -24,7 +24,7 @@
           <h1 id="welcomeTitle">Mỗi bài tập là một <span>bước tiến mới.</span></h1>
           <p class="welcome-lead">Chọn một thử thách, viết chương trình theo cách của bạn và theo dõi hành trình tiến bộ qua từng lần chấm.</p>
           <div class="welcome-features">
-            <article><i aria-hidden="true">✦</i><div><b>250 bài tập</b><small>Từ nhập môn đến nâng cao</small></div></article>
+            <article><i aria-hidden="true">✦</i><div><b id="welcomeTaskCount">300+ bài tập</b><small>Từ nhập môn đến nâng cao</small></div></article>
             <article><i aria-hidden="true">⌘</i><div><b>Chạy ngay trên thiết bị</b><small>C++20, hỗ trợ luyện tập offline</small></div></article>
             <article><i aria-hidden="true">↗</i><div><b>Tiến bộ từng ngày</b><small>Lưu điểm và chuỗi học tập</small></div></article>
           </div>
@@ -385,6 +385,7 @@
             aria-label="Trình soạn thảo mã C++ cơ bản"
           ></textarea>
           </div>
+          <div class="editor-resize" id="editorResize" role="separator" aria-label="Kéo để đổi chiều cao khung code" aria-orientation="horizontal" aria-controls="codeEditor" tabindex="0" title="Kéo để đổi chiều cao; dùng phím mũi tên lên xuống khi chọn"></div>
           <div class="code-statusbar"><span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span><span id="codePosition">C++20</span></div>
           <p class="code-keyboard-help" id="codeKeyboardHelp">Enter tự thụt lề · Tab / Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>
           <div class="runrow">
@@ -520,6 +521,12 @@
           Tiếp tục tạo tài khoản
         </button>
         <div id="authMsg" class="auth-msg" role="status"></div>
+        <details class="auth-privacy">
+          <summary>Chính sách dữ liệu và quyền riêng tư</summary>
+          <p>Khi tạo tài khoản, email và thông tin xác thực được xử lý qua Supabase để đăng nhập và khôi phục tài khoản. Tên hiển thị, ảnh đại diện, điểm và chuỗi học tập được lưu để hiển thị hồ sơ và tiến độ.</p>
+          <p>Code được biên dịch trên thiết bị. Khi đăng nhập và chấm bài, mã nguồn và kết quả có thể được lưu trong lịch sử. Chủ tài khoản, quản trị viên và thành viên đã đạt 10/10 ở bài tương ứng có thể xem mã đã lưu theo quyền truy cập.</p>
+          <p>Tên hiển thị và thống kê học tập có thể xuất hiện trong hồ sơ hoặc bảng xếp hạng. Bản nháp và một số cài đặt được lưu trên thiết bị. Bạn có thể chỉnh tên, ảnh và thông tin đăng nhập trong hồ sơ; liên hệ quản trị viên nếu cần hỗ trợ về dữ liệu.</p>
+        </details>
       </div>
     </div>
     <div class="auth-overlay rename-overlay" id="renameOverlay" hidden>

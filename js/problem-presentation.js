@@ -235,7 +235,7 @@ function taskDescriptionItems(value) {
     return lines.map((line) => line.slice(2));
 
   const items = [];
-  const boundary = /([.!?;][)"'’”]*?)\s+/gu;
+  const boundary = /([.!?;][)"'’”`]*?)\s+/gu;
   const capitalize = (line) => line.replace(/^([^\p{L}]*)(\p{L})/u,
     (_, prefix, letter) => prefix + letter.toLocaleUpperCase("vi"));
   for (const line of lines) {
@@ -476,8 +476,8 @@ function taskPresentation(task, input = taskSample(task).input) {
     renderConsoleOutput,
     guide: hasSampleLabels ? [
       configured ? "Nhãn được lấy từ mục Yêu cầu trình bày đã cấu hình." : "Yêu cầu trình bày được lấy trực tiếp từ Sample output bên trên.",
-      ...(prompts.length ? ["Giữ nguyên các lời nhắc nhập theo đúng thứ tự:", ...prompts] : []),
-      "In các nhãn kết quả theo đúng thứ tự:",
+      ...(prompts.length ? [configured ? "Giữ nguyên các lời nhắc nhập theo đúng thứ tự:" : "Lời nhắc nhập trong ví dụ (có thể bỏ khi nộp):", ...prompts] : []),
+      configured ? "In các nhãn kết quả theo đúng thứ tự:" : "Nhãn kết quả trong ví dụ (có thể chỉ in giá trị theo thứ tự):",
       ...(lineLabels || []),
       "Khi sửa Sample output, hướng dẫn và quy tắc nhận diện nhãn sẽ cập nhật theo mẫu này.",
     ].join("\n") : !legacy ? [

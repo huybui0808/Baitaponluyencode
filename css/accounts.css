@@ -65,6 +65,16 @@ body.no-scroll {
   color: var(--muted);
   font-size: 14px;
 }
+.auth-privacy {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.auth-privacy summary { cursor: pointer; color: var(--accent); }
+.auth-privacy p { margin: 8px 0 0; }
 .auth-close {
   position: absolute;
   top: 10px;

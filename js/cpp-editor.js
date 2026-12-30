@@ -7,6 +7,7 @@ export function createCppEditor({ textarea, host, shell }) {
   const quickbar = document.getElementById('codeQuickbar');
   const fontInput = document.getElementById('codeFontSize');
   const fontHint = document.getElementById('codeFontHint');
+  const resizeHandle = document.getElementById('editorResize');
   const FONT_MIN = 12;
   const FONT_MAX = 28;
   const normalize = value => String(value).replace(/\r\n?/g, '\n');
@@ -20,8 +21,43 @@ export function createCppEditor({ textarea, host, shell }) {
     : 16;
   wrapping = typeof settings.wrapping === 'boolean' ? settings.wrapping : matchMedia('(max-width: 600px)').matches;
   const saveSettings = () => {
-    try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping })); } catch {}
+    try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping, editorHeight })); } catch {}
   };
+  const clampHeight = value => Math.min(1200, Math.max(200, Math.round(value)));
+  let editorHeight = Number.isFinite(Number(settings.editorHeight)) && Number(settings.editorHeight) >= 200
+    ? clampHeight(Number(settings.editorHeight)) : null;
+  const setHeight = height => {
+    editorHeight = clampHeight(height);
+    host.style.height = `${editorHeight}px`;
+    resizeHandle?.setAttribute('aria-valuenow', String(editorHeight));
+    view?.requestMeasure();
+  };
+  if (editorHeight !== null) setHeight(editorHeight);
+  if (resizeHandle) {
+    resizeHandle.setAttribute('aria-valuemin', '200');
+    resizeHandle.setAttribute('aria-valuemax', '1200');
+    resizeHandle.setAttribute('aria-valuenow', String(editorHeight || host.getBoundingClientRect().height));
+    let drag = null;
+    resizeHandle.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      drag = { id: event.pointerId, y: event.clientY, height: host.getBoundingClientRect().height };
+      resizeHandle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    resizeHandle.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) setHeight(drag.height + event.clientY - drag.y);
+    });
+    resizeHandle.addEventListener('lostpointercapture', () => {
+      if (drag) { drag = null; saveSettings(); }
+    });
+    resizeHandle.addEventListener('keydown', event => {
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const height = host.getBoundingClientRect().height;
+      setHeight(event.key === 'Home' ? 200 : event.key === 'End' ? 1200 : height + (event.key === 'ArrowDown' ? 32 : -32));
+      saveSettings();
+    });
+  }
   const hideFontHint = () => {
     if (hintTimer) { window.clearTimeout(hintTimer); hintTimer = 0; }
     if (!fontHint) return;

@@ -1,5 +1,9 @@
 @charset "UTF-8";
 
+/* Keep scrolling available while hiding decorative scrollbar tracks. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
 /* VI: Màu giao diện tươi dịu, đỡ chói và dễ đọc. EN: Calm, fresh interface colors without glare. */
 :root {
   --bg: #e4efe8;

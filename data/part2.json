@@ -193,41 +193,46 @@
     "tests": [
       {
         "no": 1,
+        "input": "12 -3 8",
+        "output": "12"
+      },
+      {
+        "no": 2,
         "input": "0 0 0",
         "output": "0"
       },
       {
-        "no": 2,
+        "no": 3,
         "input": "1 2 3",
         "output": "3"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "-1 0 1",
         "output": "1"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "9 8 7",
         "output": "9"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "99 99 100",
         "output": "100"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "4 4 4",
         "output": "4"
       },
       {
-        "no": 7,
+        "no": 8,
         "input": "12 25 18",
         "output": "25"
       },
       {
-        "no": 8,
+        "no": 9,
         "input": "-20 15 0",
         "output": "15"
       }
@@ -253,41 +258,46 @@
     "tests": [
       {
         "no": 1,
+        "input": "12 -3 8",
+        "output": "-3"
+      },
+      {
+        "no": 2,
         "input": "0 0 0",
         "output": "0"
       },
       {
-        "no": 2,
+        "no": 3,
         "input": "1 2 3",
         "output": "1"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "-1 0 1",
         "output": "-1"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "9 8 7",
         "output": "7"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "99 99 100",
         "output": "99"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "4 4 4",
         "output": "4"
       },
       {
-        "no": 7,
+        "no": 8,
         "input": "12 25 18",
         "output": "12"
       },
       {
-        "no": 8,
+        "no": 9,
         "input": "-20 15 0",
         "output": "-20"
       }
@@ -313,8 +323,8 @@
     "tests": [
       {
         "no": 1,
-        "input": "1",
-        "output": "COMMON"
+        "input": "2000",
+        "output": "LEAP"
       },
       {
         "no": 2,
@@ -343,8 +353,8 @@
       },
       {
         "no": 7,
-        "input": "2000",
-        "output": "LEAP"
+        "input": "1",
+        "output": "COMMON"
       },
       {
         "no": 8,
@@ -793,61 +803,66 @@
     "tests": [
       {
         "no": 1,
+        "input": "85",
+        "output": "B"
+      },
+      {
+        "no": 2,
         "input": "0",
         "output": "F"
       },
       {
-        "no": 2,
+        "no": 3,
         "input": "1",
         "output": "F"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "49",
         "output": "F"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "50",
         "output": "D"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "59",
         "output": "D"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "60",
         "output": "D"
       },
       {
-        "no": 7,
+        "no": 8,
         "input": "69",
         "output": "D"
       },
       {
-        "no": 8,
+        "no": 9,
         "input": "70",
         "output": "C"
       },
       {
-        "no": 9,
+        "no": 10,
         "input": "79",
         "output": "C"
       },
       {
-        "no": 10,
+        "no": 11,
         "input": "80",
         "output": "B"
       },
       {
-        "no": 11,
+        "no": 12,
         "input": "90",
         "output": "A"
       },
       {
-        "no": 12,
+        "no": 13,
         "input": "100",
         "output": "A"
       }
@@ -873,61 +888,66 @@
     "tests": [
       {
         "no": 1,
+        "input": "2 -6",
+        "output": "3.00"
+      },
+      {
+        "no": 2,
         "input": "0 0",
         "output": "INFINITE"
       },
       {
-        "no": 2,
+        "no": 3,
         "input": "0 5",
         "output": "NO SOLUTION"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "0 -7",
         "output": "NO SOLUTION"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "1 0",
         "output": "0.00"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "1 5",
         "output": "-5.00"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "-1 5",
         "output": "5.00"
       },
       {
-        "no": 7,
+        "no": 8,
         "input": "2 -4",
         "output": "2.00"
       },
       {
-        "no": 8,
+        "no": 9,
         "input": "-3 -9",
         "output": "-3.00"
       },
       {
-        "no": 9,
+        "no": 10,
         "input": "5 10",
         "output": "-2.00"
       },
       {
-        "no": 10,
+        "no": 11,
         "input": "-7 14",
         "output": "2.00"
       },
       {
-        "no": 11,
+        "no": 12,
         "input": "9 -27",
         "output": "3.00"
       },
       {
-        "no": 12,
+        "no": 13,
         "input": "12 36",
         "output": "-3.00"
       }
@@ -953,8 +973,8 @@
     "tests": [
       {
         "no": 1,
-        "input": "0",
-        "output": "0"
+        "input": "51",
+        "output": "51200"
       },
       {
         "no": 2,
@@ -973,8 +993,8 @@
       },
       {
         "no": 5,
-        "input": "51",
-        "output": "51200"
+        "input": "0",
+        "output": "0"
       },
       {
         "no": 6,
@@ -1033,8 +1053,8 @@
     "tests": [
       {
         "no": 1,
-        "input": "0",
-        "output": "0"
+        "input": "18",
+        "output": "50000"
       },
       {
         "no": 2,
@@ -1058,8 +1078,8 @@
       },
       {
         "no": 6,
-        "input": "18",
-        "output": "50000"
+        "input": "0",
+        "output": "0"
       },
       {
         "no": 7,
@@ -1193,8 +1213,8 @@
     "tests": [
       {
         "no": 1,
-        "input": "0 0",
-        "output": "ORIGIN"
+        "input": "3 -4",
+        "output": "Q4"
       },
       {
         "no": 2,
@@ -1233,8 +1253,8 @@
       },
       {
         "no": 9,
-        "input": "3 -4",
-        "output": "Q4"
+        "input": "0 0",
+        "output": "ORIGIN"
       },
       {
         "no": 10,

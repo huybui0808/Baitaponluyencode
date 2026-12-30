@@ -3,6 +3,20 @@
 /* VI: Navbar mobile gọn theo một hàng, vẫn giữ ảnh đại diện và menu đầy đủ.
    EN: Keep the mobile navbar compact on one row while preserving the avatar and full menu. */
 @media (max-width: 600px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  .info-copy, .problem-copy, .info-panel, .notice, .auth-sub, .profile-subtle,
+  .taskbtn-text small, .code-keyboard-help {
+    opacity: 1;
+    font-weight: 500;
+  }
+  .info-copy, .problem-copy, .notice { line-height: 1.65; }
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: max(16px, 1em); }
   header {
     position: sticky;
     top: 0;
