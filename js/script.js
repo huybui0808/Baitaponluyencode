@@ -1141,47 +1141,190 @@ $("memberSearch").addEventListener("input", () => {
 });
 let submissionScope = "all";
 let submissionOffset = 0;
+let submissionRequest = 0;
+let submissionLoading = false;
+let submissionSearchTimer;
 const SUBMISSION_PAGE_SIZE = 40;
+const SUBMISSION_SCAN_LIMIT = 500;
+
+function submissionSearchKey(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
+}
+function submissionDate(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "—";
+  const timeZone = "Asia/Ho_Chi_Minh";
+  const year = date.toLocaleString("en-US", { timeZone, year: "numeric" });
+  const thisYear = new Date().toLocaleString("en-US", { timeZone, year: "numeric" });
+  const day = date.toLocaleDateString("vi-VN", { timeZone, day: "2-digit", month: "2-digit", ...(year === thisYear ? {} : { year: "numeric" }) });
+  const time = date.toLocaleTimeString("vi-VN", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return day + " · " + time;
+}
+function submissionMarkup(row, canDelete) {
+  const outcomes = { accepted: "Đúng", partial: "Chưa đạt", wrong: "Sai", compile_error: "Lỗi biên dịch", runtime_error: "Lỗi chạy", cancelled: "Đã hủy" };
+  const id = Number(row.submission_id);
+  const problemId = Number(row.problem_id);
+  const task = TASKS.find(item => Number(item.id) === problemId);
+  const total = Number(row.tests_total || task?.tests.length || 0);
+  const result = outcomes[row.outcome] || "Đã chạy";
+  const tests = !["compile_error", "runtime_error", "cancelled"].includes(row.outcome) && total
+    ? (row.test_no ? `Test ${Number(row.test_no)}` : `${Number(row.tests_passed || 0)}/${total} test`) : "";
+  const codeAction = row.source_code != null
+    ? `<button class="btn submission-code-toggle" type="button" data-toggle-submission-code aria-expanded="false" aria-controls="submission-code-${id}">Xem code</button>`
+    : '<span class="submission-code-locked" title="Đạt 10/10 ở bài này để xem code của người khác.">Code bị ẩn</span>';
+  const codePanel = row.source_code != null
+    ? `<div class="submission-code-panel" id="submission-code-${id}" hidden>
+         <div class="source-actions"><button class="btn" type="button" data-copy-source>Sao chép code</button>
+         ${task ? `<button class="btn" type="button" data-open-submission-task="${problemId}">Mở bài tập</button>` : ""}
+         <span role="status" class="source-copy-status"></span></div>
+         <pre><code data-cpp-source>${escapeHTML(row.source_code)}</code></pre>
+       </div>`
+    : "";
+  const deleteAction = canDelete ? `<div class="submission-delete-actions"><button class="submission-delete" type="button" data-start-delete aria-label="Xóa bài nộp">Xóa</button><div class="submission-delete-confirm" hidden><span>Xóa mục bài nộp này?</span><button class="submission-delete-confirm-btn" type="button" data-confirm-delete="${id}">Xác nhận xóa</button><button class="submission-delete-cancel" type="button" data-cancel-delete>Hủy</button></div></div>` : "";
+  return `<article class="submission-entry">
+    <div class="submission-row">
+      <div class="submission-name"><b>${String(problemId).padStart(3, "0")}. ${escapeHTML(taskTitle(problemId))}</b>
+        <button class="lb-profile-link" type="button" data-profile="${escapeHTML(row.user_id)}">${escapeHTML(row.display_name || "Thành viên")}</button></div>
+      <span class="submission-badge ${escapeHTML(row.outcome)}">${escapeHTML(result)}${tests ? ` · ${escapeHTML(tests)}` : ""}</span>
+      <time datetime="${escapeHTML(row.created_at || "")}" title="${escapeHTML(formatLocalDate(row.created_at))}">${submissionDate(row.created_at)}</time>
+      <div class="submission-code-action">${codeAction}</div>
+    </div>
+    ${codePanel}
+    ${deleteAction}
+  </article>`;
+}
 async function loadSubmissions(reset = true) {
   const list = $("submissionList");
-  if (!currentUser) { list.textContent = "Đăng nhập để xem lịch sử bài nộp."; $("submissionMore").hidden = true; return; }
-  if (reset) { submissionOffset = 0; list.innerHTML = '<div class="auth-loading">Đang tải lịch sử…</div>'; }
-  const { data, error } = await supabase.rpc("list_code_submissions", { p_scope: submissionScope, p_limit: SUBMISSION_PAGE_SIZE, p_offset: submissionOffset });
-  if (error) { list.textContent = "Không tải được lịch sử: " + error.message; return; }
-  const outcomeFilter = $("submissionOutcome").value;
-  // Include the first accepted submission alongside earlier attempts.
-  const rows = (data || []).filter(row => !outcomeFilter || row.outcome === outcomeFilter);
-  const canDeleteSubmissions = myRole === "admin" || myRole === "super_admin";
-  const markup = rows.map(row => {
-    const outcomeNames = {accepted:"Đúng", partial:"Chưa đạt hết", wrong:"Sai", compile_error:"Lỗi biên dịch", runtime_error:"Lỗi chạy", cancelled:"Đã hủy"};
-    const codeAccessMessage = '<p class="profile-subtle">Bạn có thể xem mã nguồn của người khác sau khi đạt 10/10 ở bài này.</p>';
-    const codeDetails = row.source_code != null
-      ? `<details class="profile-history-item"><summary>Xem mã nguồn đã lưu</summary><div class="source-actions"><button class="btn" type="button" data-copy-source>Sao chép code</button><span role="status" class="source-copy-status"></span></div><pre><code data-cpp-source>${escapeHTML(row.source_code)}</code></pre></details>`
-      : codeAccessMessage;
-    const deleteAction = canDeleteSubmissions ? `<div class="submission-delete-actions"><button class="submission-delete" type="button" data-start-delete aria-label="Xóa bài nộp">Xóa</button><div class="submission-delete-confirm" hidden><span>Xóa mục bài nộp này?</span><button class="submission-delete-confirm-btn" type="button" data-confirm-delete="${Number(row.submission_id)}">Xác nhận xóa</button><button class="submission-delete-cancel" type="button" data-cancel-delete>Hủy</button></div></div>` : "";
-    const submittedTask = TASKS.find((task) => Number(task.id) === Number(row.problem_id));
-    const submittedTotal = Number(row.tests_total || submittedTask?.tests.length || 0);
-    return `<article class="submission-entry"><div class="submission-entry-head"><span class="submission-badge ${escapeHTML(row.outcome)}">${escapeHTML(outcomeNames[row.outcome] || "Đã chạy")}</span><b>${String(row.problem_id).padStart(3,"0")}. ${escapeHTML(taskTitle(row.problem_id))}</b><time>${formatLocalDate(row.created_at)}</time></div><div class="submission-entry-meta"><button class="lb-profile-link" type="button" data-profile="${escapeHTML(row.user_id)}">${escapeHTML(row.display_name || "Thành viên")}</button><span>${row.test_no ? `Test ${Number(row.test_no)}` : `${Number(row.tests_passed || 0)}/${submittedTotal} test đúng`}</span><span>${row.run_mode === "single" ? "Chạy một test" : "Chạy toàn bộ"}</span></div>${codeDetails}${deleteAction}</article>`;
-  }).join("");
-  if (reset) list.innerHTML = markup || '<p class="profile-subtle">Chưa có bài nộp trong phạm vi này.</p>';
-  else if (markup) list.insertAdjacentHTML("beforeend", markup);
-  renderCppSourceViews(list);
-  submissionOffset += (data || []).length;
-  $("submissionMore").hidden = !data || data.length < SUBMISSION_PAGE_SIZE;
+  const status = $("submissionStatus");
+  const more = $("submissionMore");
+  if (!reset && submissionLoading) return;
+  const request = ++submissionRequest;
+  if (reset) {
+    submissionOffset = 0;
+    list.innerHTML = '<div class="auth-loading">Đang tải lịch sử…</div>';
+    more.hidden = true;
+    status.hidden = true;
+  }
+  if (!currentUser) {
+    submissionLoading = false;
+    list.textContent = "Đăng nhập để xem lịch sử bài nộp.";
+    more.hidden = true;
+    status.hidden = true;
+    return;
+  }
+  submissionLoading = true;
+  more.disabled = true;
+  status.hidden = true;
+  const query = submissionSearchKey($("submissionSearch").value);
+  const outcome = $("submissionOutcome").value;
+  const filtering = Boolean(query || outcome);
+  const batchSize = filtering ? 100 : SUBMISSION_PAGE_SIZE;
+  let offset = submissionOffset;
+  let hasMore = true;
+  let scanned = 0;
+  const rows = [];
+  try {
+    while (hasMore && rows.length < SUBMISSION_PAGE_SIZE && scanned < SUBMISSION_SCAN_LIMIT) {
+      const { data, error } = await supabase.rpc("list_code_submissions", { p_scope: submissionScope, p_limit: batchSize, p_offset: offset });
+      if (request !== submissionRequest) return;
+      if (error) throw error;
+      const page = data || [];
+      let consumed = 0;
+      for (const row of page) {
+        consumed++;
+        const matchesOutcome = !outcome || row.outcome === outcome;
+        const matchesQuery = !query || submissionSearchKey(`${row.problem_id} ${String(row.problem_id).padStart(3, "0")} ${taskTitle(row.problem_id)}`).includes(query);
+        if (matchesOutcome && matchesQuery) rows.push(row);
+        if (rows.length === SUBMISSION_PAGE_SIZE) break;
+      }
+      offset += consumed;
+      scanned += consumed;
+      hasMore = consumed < page.length || page.length === batchSize;
+    }
+    if (request !== submissionRequest) return;
+    submissionOffset = offset;
+    const canDelete = myRole === "admin" || myRole === "super_admin";
+    const markup = rows.map(row => submissionMarkup(row, canDelete)).join("");
+    if (reset) list.innerHTML = markup;
+    else if (markup) list.insertAdjacentHTML("beforeend", markup);
+    if (!list.children.length) {
+      list.innerHTML = hasMore
+        ? '<p class="profile-subtle">Chưa thấy bài phù hợp trong các lượt đã tải.</p>'
+        : '<p class="profile-subtle">Không có bài nộp phù hợp.</p>';
+    } else if (!reset && markup) {
+      list.querySelectorAll(":scope > .profile-subtle").forEach(item => item.remove());
+    }
+    more.hidden = !hasMore;
+    more.textContent = filtering ? "Tìm tiếp" : "Tải thêm";
+    if (filtering && hasMore && scanned >= SUBMISSION_SCAN_LIMIT && rows.length < SUBMISSION_PAGE_SIZE) {
+      status.textContent = "Còn lịch sử chưa tìm. Chọn Tìm tiếp để xem thêm.";
+      status.hidden = false;
+    }
+  } catch (error) {
+    if (request !== submissionRequest) return;
+    if (reset) list.replaceChildren();
+    status.textContent = "Không tải được lịch sử. Vui lòng thử lại.";
+    status.hidden = false;
+    more.hidden = false;
+    more.textContent = "Thử lại";
+  } finally {
+    if (request === submissionRequest) {
+      submissionLoading = false;
+      more.disabled = false;
+    }
+  }
+}
+function resetSubmissions() {
+  clearTimeout(submissionSearchTimer);
+  void loadSubmissions();
 }
 document.querySelectorAll("[data-submission-scope]").forEach(button => button.addEventListener("click", () => {
   submissionScope = button.dataset.submissionScope;
-  document.querySelectorAll("[data-submission-scope]").forEach(tab => tab.classList.toggle("active", tab === button));
-  void loadSubmissions();
+  document.querySelectorAll("[data-submission-scope]").forEach(tab => {
+    tab.classList.toggle("active", tab === button);
+    tab.setAttribute("aria-pressed", String(tab === button));
+  });
+  resetSubmissions();
 }));
-$("submissionOutcome").addEventListener("change", () => void loadSubmissions());
+$("submissionOutcome").addEventListener("change", resetSubmissions);
+$("submissionSearch").addEventListener("input", () => {
+  ++submissionRequest;
+  submissionLoading = false;
+  $("submissionMore").hidden = true;
+  clearTimeout(submissionSearchTimer);
+  submissionSearchTimer = setTimeout(resetSubmissions, 250);
+});
 $("submissionMore").addEventListener("click", () => void loadSubmissions(false));
 $("submissionList").addEventListener("click", async event => {
+  const toggleCode = event.target.closest("[data-toggle-submission-code]");
+  if (toggleCode) {
+    const panel = $(toggleCode.getAttribute("aria-controls"));
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    toggleCode.setAttribute("aria-expanded", String(!panel.hidden));
+    toggleCode.textContent = panel.hidden ? "Xem code" : "Thu gọn";
+    if (!panel.hidden) renderCppSourceViews(panel);
+    return;
+  }
+  const openTask = event.target.closest("[data-open-submission-task]");
+  if (openTask) {
+    const id = Number(openTask.dataset.openSubmissionTask);
+    if (!TASKS.some(task => task.id === id)) return;
+    if (!visible.some(task => task.id === id)) {
+      $("search").value = "";
+      filter = "all";
+      renderPartFilters();
+    }
+    closeOverlay("submissionsOverlay");
+    selectTask(id);
+    window.scrollTo({ top: 0 });
+    return;
+  }
   const copy = event.target.closest("[data-copy-source]");
   if (copy) {
-    const details = copy.closest("details");
-    const code = details.querySelector("[data-cpp-source]");
-    const status = details.querySelector(".source-copy-status");
+    const panel = copy.closest(".submission-code-panel");
+    const code = panel.querySelector("[data-cpp-source]");
+    const status = panel.querySelector(".source-copy-status");
     try {
       await copyTextToClipboard(sourceForCopy.get(code) ?? code.textContent);
       status.textContent = "Đã sao chép.";

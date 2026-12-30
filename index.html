@@ -766,26 +766,30 @@
             role="group"
             aria-label="Phạm vi bài nộp"
           >
-            <button class="active" type="button" data-submission-scope="all">
+            <button class="active" type="button" data-submission-scope="all" aria-pressed="true">
               Tất cả
             </button>
-            <button type="button" data-submission-scope="mine">
+            <button type="button" data-submission-scope="mine" aria-pressed="false">
               Bài nộp của tôi
             </button>
           </div>
-          <select id="submissionOutcome" aria-label="Lọc kết quả">
-            <option value="">Mọi kết quả</option>
-            <option value="accepted">Đúng hoàn toàn</option>
-            <option value="partial">Chưa đạt hết</option>
-            <option value="wrong">Sai</option>
-            <option value="compile_error">Lỗi biên dịch</option>
-            <option value="runtime_error">Lỗi chạy</option>
-            <option value="cancelled">Đã hủy</option>
-          </select>
+          <div class="submission-filters">
+            <input id="submissionSearch" type="search" placeholder="Tìm tên hoặc mã bài..." aria-label="Tìm tên hoặc mã bài" autocomplete="off" />
+            <select id="submissionOutcome" aria-label="Lọc kết quả">
+              <option value="">Mọi kết quả</option>
+              <option value="accepted">Đúng hoàn toàn</option>
+              <option value="partial">Chưa đạt hết</option>
+              <option value="wrong">Sai</option>
+              <option value="compile_error">Lỗi biên dịch</option>
+              <option value="runtime_error">Lỗi chạy</option>
+              <option value="cancelled">Đã hủy</option>
+            </select>
+          </div>
         </div>
         <div id="submissionList" class="submission-list" aria-live="polite">
           Đăng nhập để xem lịch sử bài nộp.
         </div>
+        <p id="submissionStatus" class="submission-status" role="status" hidden></p>
         <button class="btn" id="submissionMore" type="button" hidden>
           Tải thêm
         </button>
