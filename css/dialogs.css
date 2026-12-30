@@ -152,7 +152,7 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  background: var(--accent);
   color: var(--on-accent);
   font-size: 20px;
   font-weight: 800;
@@ -310,7 +310,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 8px;
-  background: linear-gradient(90deg, var(--accent), #13a58c, #61bd79);
+  background: var(--accent);
 }
 
 .site-announcement-dismiss {

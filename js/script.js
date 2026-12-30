@@ -497,9 +497,9 @@ function renderAuthBox() {
       : '<button data-auth="retry" type="button">Kết nối đăng nhập</button>';
   const avatar = currentUser
     ? `<span class="user-initial user-avatar" aria-hidden="true">${avatarImageMarkup(profileAvatarPath, userDisplayName())}</span>`
-    : '<span class="menu-trigger-icon" aria-hidden="true">☰</span>';
+    : '<span class="menu-trigger-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></span>';
   const accountLabel = currentUser ? escapeHTML(userDisplayName())
-    : '<span class="auth-full-label">Đăng nhập / Đăng ký</span><span class="auth-mobile-label">Đăng nhập</span>';
+    : '<span class="auth-full-label">Điều hướng</span><span class="auth-mobile-label">Menu</span>';
   box.innerHTML = `<div class="user-menu ${currentUser ? "" : "unauthenticated"}"><button class="user-chip menu-trigger" data-auth="menu" type="button" aria-label="${currentUser ? `Tài khoản ${escapeHTML(userDisplayName())}` : "Mở menu đăng nhập và điều hướng"}" aria-haspopup="true" aria-expanded="false">${avatar}<span class="user-label ${currentUser ? "" : "auth-label"}">${accountLabel}</span><span class="menu-chevron" aria-hidden="true">▾</span></button><div class="user-dropdown" hidden>${accountHead}<div class="menu-section-label">Học tập & cộng đồng</div><a href="https://mo-phong-code.buitrunghuy20082.workers.dev/" target="_blank" rel="noopener noreferrer">▣ Mô phỏng</a><button data-auth="streak" type="button">🔥 Chuỗi ngày học</button><button data-auth="rank" type="button">🏆 Bảng xếp hạng</button><button data-auth="members" type="button">♙ Thành viên</button><button data-auth="submissions" type="button">▤ Bài đã nộp</button><button data-auth="info" type="button">ⓘ Thông tin</button>${currentUser ? '<div class="menu-separator"></div>' : ""}${accountActions}</div></div>`;
   bindAvatarImages(box);
 }
@@ -2157,10 +2157,7 @@ function renderRunViewForCurrentTask() {
     setStatus(view.statusMessage || "Đang xử lý...", view.statusClass || "");
     renderRunOutput(view.output || "");
   } else {
-    setStatus(
-      "Dán code C++ vào khung trên, chọn test và nhấn chạy. Chuyển bài khác không làm dừng phiên chấm.",
-      "",
-    );
+    setStatus("", "");
     renderRunOutput("");
   }
   refreshRunControls();
@@ -2168,6 +2165,7 @@ function renderRunViewForCurrentTask() {
 function renderRunOutput(text) {
   const output = $("runoutput");
   output.replaceChildren();
+  if (!text) return;
   const lines = String(text || "").split("\n");
   lines.forEach((line, index) => {
     const match = /^(TEST \d{1,2}: )(.*)$/.exec(line);
@@ -2184,6 +2182,11 @@ function renderRunOutput(text) {
               : "test-result-fail";
       row.textContent = line;
       output.append(row);
+    } else if (line.includes("Điểm lượt này: ")) {
+      const summary = document.createElement("span");
+      summary.className = "test-score-summary";
+      summary.textContent = line;
+      output.append(summary);
     } else {
       output.append(document.createTextNode(line));
     }

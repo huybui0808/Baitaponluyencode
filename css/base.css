@@ -6,23 +6,23 @@
 
 /* VI: Màu giao diện tươi dịu, đỡ chói và dễ đọc. EN: Calm, fresh interface colors without glare. */
 :root {
-  --bg: #e4efe8;
-  --panel: #f4faf6;
-  --panel2: #e9f3ec;
-  --panel-raised: #f8fcf9;
-  --line: #bed6c7;
+  --bg: #edf7f0;
+  --panel: #f5fbf6;
+  --panel2: #eaf5ed;
+  --panel-raised: #f8fdf9;
+  --line: #c6ddcd;
   --text: #1c3125;
   --muted: #3f5c4c;
   --accent: #157c56;
-  --accent2: #12798b;
+  --accent2: #23784d;
   --good: #187a3d;
   --bad: #be223c;
   --gold: #9a5b08;
-  --header-bg: rgb(244 250 246 / 97%);
-  --field-bg: #eef6f1;
-  --control-bg: #dcebe2;
-  --hover-bg: #cde4d6;
-  --active-bg: #c6e6d4;
+  --header-bg: rgb(245 251 246 / 97%);
+  --field-bg: #f0f8f2;
+  --control-bg: #e1f0e5;
+  --hover-bg: #d3eadb;
+  --active-bg: #c9e8d4;
   --active-text: #11583b;
   --on-accent: #f6fcf9;
   --notice-bg: #f6e8b5;
@@ -59,21 +59,21 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 :root[data-theme="a"] {
-  --bg: #efe8d8;
-  --panel: #f9f5eb;
-  --panel2: #f1ebdc;
-  --panel-raised: #fcf9f2;
-  --line: #d6c8ad;
+  --bg: #f8f2e4;
+  --panel: #fcf8ed;
+  --panel2: #f5eedf;
+  --panel-raised: #fffaf0;
+  --line: #ded1b6;
   --text: #273036;
   --muted: #4d595f;
   --accent: #157875;
   --accent2: #246e9e;
   --on-accent: #f6fbfb;
-  --header-bg: rgb(249 245 235 / 97%);
-  --field-bg: #f5f0e3;
-  --control-bg: #e9e0cc;
-  --hover-bg: #dfd3ba;
-  --active-bg: #cae8e4;
+  --header-bg: rgb(252 248 237 / 97%);
+  --field-bg: #faf4e6;
+  --control-bg: #f1e8d4;
+  --hover-bg: #e9ddc4;
+  --active-bg: #d0ebe5;
   --active-text: #115452;
   --notice-bg: #f5e6b0;
   --notice-text: #593b08;
@@ -147,18 +147,7 @@ a {
 }
 body {
   margin: 0;
-  background:
-    radial-gradient(
-      ellipse at 20% -10%,
-      color-mix(in srgb, var(--accent) 6%, transparent) 0,
-      transparent 38%
-    ),
-    radial-gradient(
-      ellipse at 95% 10%,
-      color-mix(in srgb, var(--accent2) 5%, transparent) 0,
-      transparent 32%
-    ),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   font: 15px/1.55 var(--font-sans);
 }
@@ -214,7 +203,7 @@ main {
 .side,
 .content,
 .editorbox {
-  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--card-shadow);
@@ -331,7 +320,7 @@ main {
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent2);
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--panel-raised), var(--panel));
+  background: var(--panel-raised);
 }
 .problem-copy-title {
   margin: 0 0 10px;
@@ -557,7 +546,7 @@ main {
   font-size: 12px;
 }
 .btn.primary {
-  background: linear-gradient(110deg, var(--accent), var(--accent2));
+  background: var(--accent);
   border: 0;
   color: var(--on-accent);
   font-weight: 700;
@@ -681,9 +670,14 @@ textarea#stdin {
   color: var(--muted);
 }
 .status.completed-summary {
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.55;
   font-weight: 700;
+}
+#runoutput .test-score-summary {
+  font-size: calc(1em + 2px);
+  font-weight: 700;
+  color: var(--text);
 }
 .status.ok {
   color: var(--good);

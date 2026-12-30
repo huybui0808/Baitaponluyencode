@@ -53,7 +53,7 @@ body.no-scroll {
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+  background: var(--panel-raised);
   box-shadow: 0 20px 60px #0008;
 }
 .auth-card h2 {

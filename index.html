@@ -329,21 +329,18 @@
           <div class="editortop">
             <h2>Trình chạy thử C++20</h2>
             <div class="editor-actions">
-              <button class="btn" id="loadCppFile">Chọn file .cpp</button>
+              <button class="btn" id="loadCppFile" aria-label="Chọn file .cpp">Chọn .cpp</button>
               <input
                 id="cppFileInput"
                 type="file"
                 accept=".cpp,text/x-c++src,text/plain"
                 hidden
               />
-              <button class="btn" id="resetcode">Khôi phục code mẫu</button
+              <button class="btn" id="resetcode" aria-label="Khôi phục code mẫu">Khôi phục</button
               ><button class="btn" id="clearcode">Xóa code</button>
             </div>
           </div>
-          <p id="fileLoadStatus" class="file-load-status" aria-live="polite">
-            Có thể dán code hoặc nạp file .cpp; nội dung sẽ mở trong khung để
-            xem lại trước khi chạy.
-          </p>
+          <p id="fileLoadStatus" class="file-load-status" aria-live="polite"></p>
           <div class="code-tools" id="codeTools" role="group" aria-label="Cài đặt trình soạn code" hidden>
             <label class="code-font-label" for="codeFontSize">
               <span class="code-font-mark" aria-hidden="true">Aa</span>
@@ -494,11 +491,11 @@
             </div>
           </div>
           <div class="runresult">
-            <div id="runstatus" class="status">
-              Dán code hoặc nạp file .cpp, chọn test rồi chạy thử hay chấm điểm.
-            </div>
+            <div id="runstatus" class="status" role="status" aria-live="polite"></div>
             <pre id="runoutput"></pre>
           </div>
+          <section class="run-rules" aria-labelledby="runRulesTitle">
+          <h3 id="runRulesTitle">Quy tắc chạy và chấm</h3>
           <p class="notice">
             Mỗi test có tối đa 1 giây thực thi. Các ca tải lớn kiểm tra hiệu
             năng. Chương trình vượt thời gian sẽ nhận TLE và mất điểm ở ca đó.
@@ -521,14 +518,10 @@
             mạng để đồng bộ; compiler khoảng 95 MB có thể dùng offline sau khi
             tải và cache đầy đủ.
           </p>
+          </section>
         </div>
       </section>
     </main>
-    <div class="foot">
-      Bộ bài tập dùng để tự luyện. Các test hiển thị là dữ liệu đối chiếu, không
-      thay thế việc tự suy nghĩ thêm trường hợp biên, dữ liệu bất thường hoặc
-      giới hạn đề bài.
-    </div>
     <div class="auth-overlay" id="authOverlay" hidden>
       <div
         class="auth-card"
@@ -910,14 +903,14 @@
                     type="button"
                     aria-label="Tháng trước"
                   >
-                    ‹</button
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m10 4-4 4 4 4"/></svg></button
                   ><span id="streakMonthLabel"></span
                   ><button
                     id="streakNextMonth"
                     type="button"
                     aria-label="Tháng sau"
                   >
-                    ›
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg>
                   </button>
                 </div>
               </div>

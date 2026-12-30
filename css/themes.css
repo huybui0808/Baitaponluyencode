@@ -49,19 +49,9 @@
   height: 11px;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  background: currentColor;
   content: "";
 }
-.theme-trigger-icon:has(svg)::before { content: none; }
-.theme-trigger-icon svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.theme-trigger-icon svg circle { fill: currentColor; stroke: none; }
 .theme-trigger .menu-chevron {
   display: block;
   flex: 0 0 7px;
@@ -188,16 +178,16 @@
 .theme-preview-a {
   --preview-accent: #1a6b6c;
   --preview-accent2: #246e9e;
-  --preview-card: #fcf9f2;
-  --preview-line: #d4c6ab;
-  background: #efe8d8;
+  --preview-card: #fffaf0;
+  --preview-line: #e1d4ba;
+  background: #f8f2e4;
 }
 .theme-preview-b {
   --preview-accent: #1a7351;
-  --preview-accent2: #176d78;
-  --preview-card: #f8fcf9;
-  --preview-line: #bdd4c6;
-  background: #e4efe8;
+  --preview-accent2: #256a44;
+  --preview-card: #f8fdf9;
+  --preview-line: #c6ddcd;
+  background: #edf7f0;
 }
 .theme-preview-c {
   --preview-accent: #2757b5;
@@ -651,7 +641,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  background: var(--accent);
 }
 .profile-level-section {
   margin-top: 24px;

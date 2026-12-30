@@ -123,6 +123,21 @@
 .streak-calendar-nav { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 15px; font-weight: 700; }
 .streak-calendar-nav button { width: 35px; height: 35px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); color: var(--text); font: inherit; font-size: 22px; cursor: pointer; }
 .streak-calendar-nav button:disabled { opacity: .4; cursor: default; }
+.streak-calendar-nav button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+}
+.streak-calendar-nav button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .streak-weekdays, .streak-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px; }
 .streak-weekdays { margin: 12px 0 8px; color: var(--muted); text-align: center; font-size: 13px; font-weight: 700; }
 .streak-calendar { min-height: 245px; }
@@ -156,13 +171,17 @@
 .streak-celebration strong { font-size: 17px; }
 .streak-celebration small { color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
-  .streak-celebration { background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gold) 38%, var(--panel-raised)), var(--panel-raised) 74%), radial-gradient(ellipse at 0 100%, color-mix(in srgb, var(--flame-outer) 16%, transparent), transparent 45%); animation: streak-pop 4s cubic-bezier(.2,.8,.2,1) both; }
+  .streak-celebration { background: var(--panel-raised); animation: streak-pop 4s cubic-bezier(.2,.8,.2,1) both; }
   .streak-celebration[data-milestone] { border-width: 2px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 22%, transparent), 0 0 28px color-mix(in srgb, var(--gold) 35%, transparent), 0 16px 48px #0005; }
   .streak-celebration > span { display: inline-block; animation: streak-spark 850ms ease-in-out 2 both; }
 }
 @keyframes streak-pop { 0% { opacity: 0; transform: translate(-50%, -18px) scale(.88); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 20%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); } }
 @keyframes streak-spark { 0%,100% { transform: rotate(-8deg) scale(.9); } 50% { transform: rotate(8deg) scale(1.16); } }
 @media (max-width: 760px) {
+  .streak-calendar-card .streak-card-head { flex-wrap: nowrap; gap: 6px; }
+  .streak-calendar-card .streak-card-head h3 { font-size: 16px; }
+  .streak-calendar-nav { gap: 3px; font-size: 12px; white-space: nowrap; }
+  .streak-calendar-nav button { width: 30px; height: 30px; }
   .streak-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .streak-page-inner { padding: 24px 16px 40px; }
   .streak-card { padding: 20px; border-radius: 15px; }

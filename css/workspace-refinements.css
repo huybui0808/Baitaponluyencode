@@ -2,7 +2,7 @@
 /* VI: Giữ bố cục; màu dịu mắt, navbar có màu tươi hài hòa và gọn trên điện thoại.
    EN: Preserve the layout; calm soft-tinted surfaces, colored navbar, and compact mobile controls. */
 :root {
-  --nav-solid: linear-gradient(95deg, #1a7351, #176d78);
+  --nav-solid: #1a7351;
   --nav-control: rgb(9 38 30 / 20%);
   --nav-control-hover: rgb(9 38 30 / 32%);
   --nav-border: rgb(255 255 255 / 26%);
@@ -10,14 +10,14 @@
   --nav-muted: #dff2e8;
   --nav-accent: #146a49;
   --nav-icon-bg: rgb(255 255 255 / 88%);
-  --side-solid: #eaf3ed;
-  --side-border: #bdd4c6;
-  --side-control: #dbeae0;
+  --side-solid: #eef8f0;
+  --side-border: #c6ddcd;
+  --side-control: #e1f0e5;
   --side-ink: #1e3b2b;
   --side-accent: #157c56;
 }
 :root[data-theme="a"] {
-  --nav-solid: linear-gradient(95deg, #1a6b6c, #226588);
+  --nav-solid: #1a6b6c;
   --nav-control: rgb(10 38 44 / 20%);
   --nav-control-hover: rgb(10 38 44 / 32%);
   --nav-border: rgb(255 255 255 / 26%);
@@ -25,14 +25,14 @@
   --nav-muted: #e0f1f1;
   --nav-accent: #166163;
   --nav-icon-bg: rgb(255 255 255 / 88%);
-  --side-solid: #f3ede0;
-  --side-border: #d4c6ab;
-  --side-control: #e8dfcb;
+  --side-solid: #faf3e5;
+  --side-border: #e1d4ba;
+  --side-control: #f1e8d6;
   --side-ink: #2c383b;
   --side-accent: #157875;
 }
 :root[data-theme="c"] {
-  --nav-solid: linear-gradient(95deg, #2757b5, #424fae);
+  --nav-solid: #2757b5;
   --nav-control: rgb(14 28 70 / 20%);
   --nav-control-hover: rgb(14 28 70 / 32%);
   --nav-border: rgb(255 255 255 / 26%);
@@ -47,7 +47,7 @@
   --side-accent: #285fd1;
 }
 :root[data-theme="d"] {
-  --nav-solid: linear-gradient(95deg, #1f3d4d, #1f3a54);
+  --nav-solid: #1f3d4d;
   --nav-control: rgb(255 255 255 / 11%);
   --nav-control-hover: rgb(255 255 255 / 19%);
   --nav-border: #55738c;
@@ -105,6 +105,7 @@ body > header .theme-options { background: var(--panel-raised); }
 .side .status-legend { background: var(--panel-raised); border-color: var(--side-border); }
 .side .taskbtn { border-color: var(--side-border); filter: none; }
 .side .taskbtn.status-todo { background: #f6faf7; color: #2d4455; border-left-color: #8fa4b4; }
+:root:is([data-theme="a"], [data-theme="b"]) .side .taskbtn.status-todo { background: var(--panel-raised); }
 .side .taskbtn.status-done { background: #d0eedc; color: #145334; border-left-color: #1c9460; }
 .side .taskbtn.status-doing { background: #f5e4b0; color: #5e3e08; border-left-color: #cf8e1c; }
 .side .taskbtn b { color: inherit; }
@@ -135,4 +136,180 @@ body > header .theme-options { background: var(--panel-raised); }
   .side .status-legend { padding: 7px 9px; gap: 5px 10px; margin-bottom: 10px; }
   .content { padding: 13px; border-radius: 14px; }
   .titleline .export-pdf { min-height: 36px; padding: 6px 12px; font-size: 12.5px; }
+}
+
+/* VI: Phản hồi nhẹ khi chuyển mục và mở menu.
+   EN: Gentle feedback for navigation controls and menus. */
+body > header {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--nav-solid) 88%, #ffffff), var(--nav-solid) 48%, color-mix(in srgb, var(--nav-solid) 90%, #10243b));
+}
+body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon) {
+  border-radius: 11px;
+  border: 1px solid var(--nav-border);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 2px 5px rgb(0 0 0 / 10%);
+}
+.side .filter button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%);
+}
+.side .filter button.active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 9px color-mix(in srgb, var(--side-accent) 24%, transparent);
+}
+.side .taskbtn {
+  border-radius: 11px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+}
+.side .taskbtn.active {
+  box-shadow: inset 0 0 0 1px var(--side-accent), 0 3px 10px color-mix(in srgb, var(--side-accent) 18%, transparent);
+}
+body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon):focus-visible {
+  outline: 2px solid var(--nav-ink);
+  outline-offset: 3px;
+}
+.side :is(.filter button, .taskbtn):focus-visible {
+  outline: 2px solid var(--side-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon),
+  .side :is(.filter button, .taskbtn) {
+    transition: transform 180ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease,
+      border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  }
+  .side .filter button.active { animation: nav-select-in 220ms cubic-bezier(.2,.75,.25,1); }
+  body > header .theme-options:not([hidden]),
+  body > header .user-dropdown:not([hidden]) {
+    transform-origin: top right;
+    animation: nav-panel-in 200ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon):not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 5px 12px rgb(0 0 0 / 18%);
+    }
+    .side .filter button:not(.active):hover { transform: translateY(-1px); }
+    .side .taskbtn:not(.active):hover { transform: translateX(2px); }
+  }
+  body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon):not(:disabled):active,
+  .side :is(.filter button, .taskbtn):not(:disabled):active { transform: scale(.97); }
+}
+@keyframes nav-select-in {
+  from { transform: scale(.96); }
+  to { transform: scale(1); }
+}
+@keyframes nav-panel-in {
+  from { opacity: 0; transform: translateY(-6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body > header .theme-options:not([hidden]), body > header .user-dropdown:not([hidden]),
+  .side .filter button.active { animation: none; }
+}
+
+/* Keep the chevron independent of text sizing and aligned in the button. */
+body > header :is(.theme-trigger, .menu-trigger) .menu-chevron {
+  display: inline-block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 0;
+  background: currentColor;
+  font-size: 0;
+  line-height: 0;
+  clip-path: polygon(15% 34%, 50% 65%, 85% 34%, 94% 44%, 50% 84%, 6% 44%);
+  transform: rotate(0);
+}
+body > header :is(.theme-trigger, .menu-trigger)[aria-expanded="true"] .menu-chevron {
+  margin: 0;
+  transform: rotate(180deg);
+}
+body > header .menu-trigger-icon {
+  display: inline-flex;
+  color: inherit;
+}
+body > header .menu-trigger-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+body > header .theme-trigger-icon::before { content: none; }
+body > header .theme-trigger-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none; }
+@media (max-width: 600px) {
+  body > header .theme-trigger .menu-chevron,
+  body > header .user-menu.unauthenticated .menu-chevron { display: none; }
+  body > header .user-label.auth-label { font-size: 12px; }
+  body > header .user-label.auth-label::after { content: none; }
+  body > header .user-menu.unauthenticated .menu-trigger-icon { display: inline-flex; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > header :is(.theme-trigger, .menu-trigger) .menu-chevron {
+    transition: transform 200ms cubic-bezier(.2,.75,.25,1);
+  }
+}
+@supports (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    body > header :is(.theme-options, .user-dropdown) {
+      opacity: 0;
+      transform: translateY(-5px) scale(.985);
+      transform-origin: top right;
+      transition: opacity 170ms ease, transform 200ms cubic-bezier(.2,.75,.25,1),
+        display 200ms allow-discrete;
+    }
+    body > header :is(.theme-options, .user-dropdown):not([hidden]) {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+    @starting-style {
+      body > header :is(.theme-options, .user-dropdown):not([hidden]) {
+        opacity: 0;
+        transform: translateY(-5px) scale(.985);
+      }
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; margin-block: 16px; gap: 20px; }
+  main :is(.side, .content, .editorbox) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .side { min-width: 0; max-height: none; overflow: visible; }
+  .side h3 { margin: 0 0 9px; }
+  .side .filter {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    margin: 8px 0;
+    padding-bottom: 2px;
+  }
+  .side .filter::-webkit-scrollbar { display: none; }
+  .side .filter button { flex: 0 0 auto; white-space: nowrap; }
+  .side .status-legend {
+    padding: 4px 0;
+    margin-bottom: 7px;
+    border: 0;
+    background: transparent;
+  }
+  .side .tasklist { max-height: min(45vh, 440px); max-height: clamp(300px, 45dvh, 440px); overflow-y: auto; }
+  .content .editorbox { margin-top: 20px; }
 }

@@ -6,18 +6,7 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(
-      ellipse at 15% -10%,
-      color-mix(in srgb, var(--accent) 6%, transparent) 0,
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse at 100% 0,
-      color-mix(in srgb, var(--accent2) 5%, transparent) 0,
-      transparent 35%
-    ),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   overflow: hidden;
 }
@@ -58,7 +47,7 @@ a {
   place-items: center;
   font-size: 16px;
   color: var(--on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  background: var(--accent);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .adm-tabs {
@@ -87,7 +76,7 @@ a {
 }
 .adm-tab.active {
   color: var(--on-accent);
-  background: linear-gradient(110deg, var(--accent), var(--accent2));
+  background: var(--accent);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .adm-spacer {
@@ -218,7 +207,7 @@ a {
 .adm-card {
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+  background: var(--panel);
   box-shadow: 0 14px 36px #0003;
   padding: 18px;
 }
@@ -285,7 +274,7 @@ a {
   border: 0;
   font-weight: 700;
   color: var(--on-accent);
-  background: linear-gradient(110deg, var(--accent), var(--accent2));
+  background: var(--accent);
 }
 .adm-btn.primary:hover {
   filter: brightness(1.1);
@@ -494,7 +483,7 @@ a {
   display: block;
   width: 100%;
   border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--accent), var(--accent2));
+  background: var(--accent);
   min-height: 2px;
 }
 .adm-bar b {
@@ -521,7 +510,7 @@ a {
 .adm-progress i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #36c27b, var(--accent2));
+  background: var(--accent);
 }
 
 /* Hộp thoại / ngăn bên */
@@ -545,7 +534,7 @@ a {
   overflow: auto;
   padding: 22px;
   border-left: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+  background: var(--panel);
   animation: adm-slide 0.2s ease;
 }
 .adm-modal.center .adm-panel {

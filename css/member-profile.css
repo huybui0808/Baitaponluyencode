@@ -121,10 +121,17 @@
   background: var(--syntax-bg);
   color: var(--syntax-fg);
   white-space: pre;
-  font: 15px/1.65 var(--mono);
+  font: 13px/1.55 var(--mono);
 }
 .profile-history-item pre code {
   font: inherit;
+}
+@media (max-width: 600px) {
+  .profile-history-item pre {
+    font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 500;
+  }
 }
 .profile-settings {
   display: grid;
