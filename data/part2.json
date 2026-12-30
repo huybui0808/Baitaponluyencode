@@ -328,33 +328,33 @@
       },
       {
         "no": 2,
+        "input": "1",
+        "output": "COMMON"
+      },
+      {
+        "no": 3,
         "input": "4",
         "output": "LEAP"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "100",
         "output": "COMMON"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "400",
         "output": "LEAP"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "1700",
         "output": "COMMON"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "1996",
         "output": "LEAP"
-      },
-      {
-        "no": 7,
-        "input": "1",
-        "output": "COMMON"
       },
       {
         "no": 8,
@@ -978,23 +978,23 @@
       },
       {
         "no": 2,
+        "input": "0",
+        "output": "0"
+      },
+      {
+        "no": 3,
         "input": "1",
         "output": "1000"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "49",
         "output": "49000"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "50",
         "output": "50000"
-      },
-      {
-        "no": 5,
-        "input": "0",
-        "output": "0"
       },
       {
         "no": 6,
@@ -1058,28 +1058,28 @@
       },
       {
         "no": 2,
-        "input": "5",
+        "input": "0",
         "output": "0"
       },
       {
         "no": 3,
+        "input": "5",
+        "output": "0"
+      },
+      {
+        "no": 4,
         "input": "6",
         "output": "30000"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "10",
         "output": "30000"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "17",
         "output": "30000"
-      },
-      {
-        "no": 6,
-        "input": "0",
-        "output": "0"
       },
       {
         "no": 7,
@@ -1218,43 +1218,43 @@
       },
       {
         "no": 2,
+        "input": "0 0",
+        "output": "ORIGIN"
+      },
+      {
+        "no": 3,
         "input": "0 2",
         "output": "Y_AXIS"
       },
       {
-        "no": 3,
+        "no": 4,
         "input": "0 -3",
         "output": "Y_AXIS"
       },
       {
-        "no": 4,
+        "no": 5,
         "input": "4 0",
         "output": "X_AXIS"
       },
       {
-        "no": 5,
+        "no": 6,
         "input": "-5 0",
         "output": "X_AXIS"
       },
       {
-        "no": 6,
+        "no": 7,
         "input": "1 1",
         "output": "Q1"
       },
       {
-        "no": 7,
+        "no": 8,
         "input": "-1 1",
         "output": "Q2"
       },
       {
-        "no": 8,
+        "no": 9,
         "input": "-2 -3",
         "output": "Q3"
-      },
-      {
-        "no": 9,
-        "input": "0 0",
-        "output": "ORIGIN"
       },
       {
         "no": 10,

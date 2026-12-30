@@ -25,6 +25,30 @@ function sameTokens(actual, expected) {
   return a.length === b.length && a.every((token, index) => token === b[index]);
 }
 
+// VI: So giá trị số trong dòng có cả nhãn hoặc chữ, giữ nguyên các từ còn lại.
+function joinsPreviouslySeparateTokens(actual, expected) {
+  const joined = /\d(?![eE][+-]?\d)[\p{L}_]|(?<!\d)[\p{L}_]\d|[\p{L}_][+-]\d|\d[+-]\d|\d[.,]\d+[.,]\d/gu;
+  const compactExpected = expected.replace(/\s/g, "");
+  return [...actual.matchAll(joined)].some(match => !expected.includes(match[0]) && compactExpected.includes(match[0]));
+}
+
+function sameNumericValuesInText(actual, expected, task) {
+  if (/\d[+-]\d/u.test(actual) || /\d[+-]\d/u.test(expected)) return false;
+  const pattern = /[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?|[\p{L}_]+|[^\s]/giu;
+  const a = actual.match(pattern) || [], b = expected.match(pattern) || [];
+  if (a.length !== b.length) return false;
+  const precision = String(task.output || "").match(/(\d+)\s+chữ số sau/i);
+  const places = precision ? Number(precision[1]) : undefined;
+  let changed = false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    const av = decimalKey(a[i], places), bv = decimalKey(b[i], places);
+    if (av === null || bv === null || av !== bv) return false;
+    changed = true;
+  }
+  return changed;
+}
+
 function sameNumbersWithLayout(actual, expected) {
   const pattern = /[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?/gi;
   const parts = value => {
@@ -78,7 +102,7 @@ function lineBreakReason(actual, expected) {
   if (actualBody === expectedBody && actualTail !== expectedTail)
     return `${actualTail > expectedTail ? "Thừa" : "Thiếu"} ${Math.abs(actualTail - expectedTail)} ký tự xuống dòng ở cuối output.`;
   if (actualBody.replace(/[ \t]/g, "") === expectedBody.replace(/[ \t]/g, "")) return "";
-  const joinsWords = value => /(?:[\p{L}\p{N}_]|\d[.,]|\d[eE][+-]?|[+-])\n+[\p{L}\p{N}_]/u.test(value);
+  const joinsWords = value => /(?:[\p{L}\p{N}_]|\d[.,]|\d[eE][+-]?|[+-])\n+[+-]?[\p{L}\p{N}_]/u.test(value);
   const noBreaks = value => value.replace(/\n/g, "");
   const spaced = value => value.replace(/[ \t]*\n[ \t\n]*/g, " ");
   const sameWithoutBreaks = noBreaks(actualBody) === noBreaks(expectedBody) &&
@@ -266,7 +290,10 @@ export function classifyTestResult(result, task, test, presentation) {
   presentation ??= taskPresentation(task, test.input);
   const actual = normalize(result.output);
   const expected = normalize(presentation.expectedProgramOutput(test.output));
-  if (actual === expected) return { status: "PASS", message: "ĐÚNG", penalty: 0 };
+  // VI: Chấp nhận cách in cũ và bảng đã căn cột theo ví dụ.
+  if (actual === expected || (presentation.displayProgramOutput &&
+      actual === normalize(presentation.displayProgramOutput(test.output))))
+    return { status: "PASS", message: "ĐÚNG", penalty: 0 };
   // VI: Lời nhắc suy ra từ ví dụ không bắt buộc. Quy tắc do tác giả khai báo vẫn được áp dụng.
   // EN: Inferred prompts are optional; explicit presentation rules remain enforceable.
   const candidates = [expected];
@@ -277,6 +304,17 @@ export function classifyTestResult(result, task, test, presentation) {
   }
   if (candidates.some(value => actual === value))
     return { status: "PASS", message: "ĐÚNG", penalty: 0 };
+  if (joinsPreviouslySeparateTokens(actual, expected))
+    return { status: "FAIL", message: "SAI", penalty: 0 };
+  // VI: Tách một hàng của hình thành nhiều hàng làm sai bố cục.
+  const rawShape = normalize(test.output);
+  const shapeStart = expected.lastIndexOf(rawShape);
+  if (hasStrictLayout(task, rawShape) && shapeStart >= 0 && actual.startsWith(expected.slice(0, shapeStart))) {
+    const actualShape = actual.slice(shapeStart);
+    const rows = value => value.split("\n").filter(line => line.trim()).length;
+    if (actualShape.replace(/\s/g, "") === rawShape.replace(/\s/g, "") && rows(actualShape) > rows(rawShape))
+      return { status: "FAIL", message: "SAI BỐ CỤC", penalty: 0 };
+  }
   const lineMatch = candidates.map(value => ({ value, reason: lineBreakReason(actual, value) }))
     .find(item => item.reason);
   if (lineMatch) return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
@@ -299,6 +337,9 @@ export function classifyTestResult(result, task, test, presentation) {
       }
     }
   }
+  if (!strict && candidates.some(value => sameNumericValuesInText(actual, value, task)))
+    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
+      penalty: presentationSeverity(actual, expected, presentation), detail: "Cách viết số khác mẫu, giá trị vẫn đúng." };
   if (!strict && candidates.some(value => sameTokens(actual, value)))
     return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
       penalty: presentationSeverity(actual, expected, presentation), detail: "Khoảng trắng hoặc chữ hoa, chữ thường khác mẫu." };

@@ -1,5 +1,6 @@
 import { classifyTestResult } from './checker.js';
 import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
+import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.js';
 import { initStreak, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
 import { shiftStudyDate, streakFlameSvg, streakTier, summarizeStreak } from './streak-core.js';
 import { bundledPartUrls } from './task-parts.js';
@@ -2051,7 +2052,7 @@ function renderFormatGuide(task) {
   const standard = presentation.expectedProgramOutput(task.tests[0].output).replace(/\r\n?/g, "\n");
   const finalBreaks = standard.match(/\n*$/)[0].length;
   const breakRule = `Output chuẩn của test mẫu có ${finalBreaks} ký tự xuống dòng ở cuối. Giữ đúng các dòng kết quả trong mẫu.`;
-  details.textContent = [inputRule, outputRule, breakRule, taskRule].filter(Boolean).join("\n");
+  details.textContent = [inputRule, outputRule, breakRule, taskRule, layoutGuide(task.id)].filter(Boolean).join("\n");
   guide.append(title, details);
 }
 
@@ -2090,6 +2091,7 @@ function selectTask(id) {
   const task = TASKS.find((t) => t.id === id);
   if (!task) return;
   current = task;
+  document.body.classList.toggle("has-preserved-layout", hasPreservedLayout(task.id));
   renderList();
   $("crumb").textContent = current.section;
   $("title").textContent =
@@ -2124,7 +2126,7 @@ function selectTask(id) {
   $("tests").innerHTML = practiceTests
     .map(
       (x, i) =>
-        `<div class="case ${i === 0 ? "selected" : ""}" data-index="${i}" role="button" tabindex="0" aria-label="B\u1ea5m \u0111\u1ec3 ch\u00e9p input TEST ${String(x.no).padStart(2, "0")} v\u00e0 n\u1ea1p v\u00e0o \u00f4 ch\u1ea1y th\u1eed"><div class="casehead"><b>TEST ${String(x.no).padStart(2, "0")}</b><span class="case-copy-hint">B\u1ea5m \u0111\u1ec3 ch\u00e9p input</span></div><div class="casegrid"><div><label>Input</label><pre>${escapeHTML(x.input)}</pre></div><div><label>Expected output</label><pre>${escapeHTML(taskPresentation(current, x.input).expected(x.output))}</pre></div></div></div>`,
+        `<div class="case ${i === 0 ? "selected" : ""}" data-index="${i}" role="button" tabindex="0" aria-label="B\u1ea5m \u0111\u1ec3 ch\u00e9p input TEST ${String(x.no).padStart(2, "0")} v\u00e0 n\u1ea1p v\u00e0o \u00f4 ch\u1ea1y th\u1eed"><div class="casehead"><b>TEST ${String(x.no).padStart(2, "0")}</b><span class="case-copy-hint">B\u1ea5m \u0111\u1ec3 ch\u00e9p input</span></div><div class="casegrid"><div><label>Input</label><pre>${escapeHTML(formatGridInput(current.id, x.input))}</pre></div><div><label>Expected output</label><pre>${escapeHTML(taskPresentation(current, x.input).expected(x.output))}</pre></div></div></div>`,
     )
     .join("");
   $("toggleTests").hidden = practiceTests.length <= 4;

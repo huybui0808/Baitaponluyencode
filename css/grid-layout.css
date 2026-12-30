@@ -1,0 +1,17 @@
+/* VI: Giữ nguyên hàng, cột và hình khi màn hình hẹp. */
+body.has-preserved-layout :is(.samplebox pre, .case pre, #runoutput) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+  font-variant-ligatures: none;
+  tab-size: 4;
+}
+
+body.has-preserved-layout .casegrid > * {
+  min-width: 0;
+}

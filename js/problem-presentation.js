@@ -1,3 +1,5 @@
+import { formatGridDisplay, formatGridInput, formatGridEcho } from "./grid-layout.js";
+
 const CONCEPT_NOTES = new Map([
   [4, "Kiến thức cần nhớ: π là hằng số xấp xỉ 3,14. Chu vi hình tròn C = 2πr; diện tích S = πr². Dùng đúng giá trị π và cách làm tròn đề bài yêu cầu."],
   [16, "Kiến thức cần nhớ: Năm nhuận là năm chia hết cho 400, hoặc chia hết cho 4 nhưng không chia hết cho 100."],
@@ -437,10 +439,12 @@ function taskPresentation(task, input = taskSample(task).input) {
     return null;
   };
   const expectedProgramOutput = (rawOutput) => promptText + formattedOutput(rawOutput);
+  const displayOutput = (rawOutput) => formatGridDisplay(task.id, formattedOutput(rawOutput));
+  const displayProgramOutput = (rawOutput) => promptText + displayOutput(rawOutput);
   const expected = (rawOutput, inputValue = input) => {
-    const values = inputEchoValues(inputValue);
-    if (!values) return expectedProgramOutput(rawOutput);
-    return prompts.map((prompt, index) => `${prompt}${values[index]}\n`).join("") + formattedOutput(rawOutput);
+    const values = inputEchoValues(formatGridInput(task.id, inputValue));
+    if (!values) return displayProgramOutput(rawOutput);
+    return formatGridEcho(task.id, prompts, values) + displayOutput(rawOutput);
   };
   const renderConsoleOutput = (rawOutput, inputValue = input) => {
     const values = inputEchoValues(inputValue);
@@ -473,6 +477,7 @@ function taskPresentation(task, input = taskSample(task).input) {
     lineLabels,
     expected,
     expectedProgramOutput,
+    displayProgramOutput,
     renderConsoleOutput,
     guide: hasSampleLabels ? [
       configured ? "Nhãn được lấy từ mục Yêu cầu trình bày đã cấu hình." : "Yêu cầu trình bày được lấy trực tiếp từ Sample output bên trên.",

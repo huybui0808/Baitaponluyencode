@@ -566,7 +566,7 @@
     "level": "Cơ bản",
     "statement": "Cho mảng A gồm n số nguyên. Sắp xếp các phần tử theo thứ tự không giảm và in mảng sau khi sắp xếp.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của mảng A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu trong A (n): ` → `Day A can sap xep: `.",
-    "output": "- In n phần tử sau khi sắp xếp tăng dần trên một dòng, cách nhau bởi một dấu cách.",
+    "output": "- In n phần tử sau khi sắp xếp tăng dần trên một dòng, cách nhau bởi một dấu cách.\n- Nhãn kết quả theo thứ tự: `Day A sau khi sap xep: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
     "sample_input": "1\n7",
     "sample_output": "7",
@@ -613,7 +613,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu trong A (n): \nDay A can sap xep: "
+    "presentation_rules": "[INPUT]\nSo phan tu trong A (n): \nDay A can sap xep: \n\n[OUTPUT]\nDay A sau khi sap xep: "
   },
   {
     "id": 262,
@@ -622,7 +622,7 @@
     "level": "Cơ bản",
     "statement": "Cho mảng A và số nguyên x. Tìm vị trí xuất hiện đầu tiên của x trong A. Vị trí được đánh số từ 1.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu n: ` → `Day A: ` → `Gia tri x can tim: `.",
-    "output": "- In vị trí đầu tiên của x; nếu x không có trong A, in 0.",
+    "output": "- In vị trí đầu tiên của x; nếu x không có trong A, in 0.\n- Nhãn kết quả theo thứ tự: `Vi tri dau tien cua x: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
     "sample_input": "1\n4\n4",
     "sample_output": "1",
@@ -669,7 +669,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \nGia tri x can tim: "
+    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \nGia tri x can tim: \n\n[OUTPUT]\nVi tri dau tien cua x: "
   },
   {
     "id": 263,
@@ -678,7 +678,7 @@
     "level": "Cơ bản",
     "statement": "Cho mảng A và số nguyên x. Tìm tất cả vị trí của x theo thứ tự từ trái sang phải. Vị trí được đánh số từ 1.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Do dai day A n: ` → `Cac phan tu cua A: ` → `Gia tri x can liet ke vi tri: `.",
-    "output": "- In trên một dòng: số lần xuất hiện k, sau đó là k vị trí. Nếu không có x, chỉ in 0.",
+    "output": "- In trên một dòng: số lần xuất hiện k, sau đó là k vị trí. Nếu không có x, chỉ in 0.\n- Nhãn kết quả theo thứ tự: `So luong va cac vi tri cua x: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
     "sample_input": "1\n5\n5",
     "sample_output": "1 1",
@@ -725,7 +725,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nDo dai day A n: \nCac phan tu cua A: \nGia tri x can liet ke vi tri: "
+    "presentation_rules": "[INPUT]\nDo dai day A n: \nCac phan tu cua A: \nGia tri x can liet ke vi tri: \n\n[OUTPUT]\nSo luong va cac vi tri cua x: "
   },
   {
     "id": 264,
@@ -734,7 +734,7 @@
     "level": "Cơ bản",
     "statement": "Cho ma trận A kích thước r × c. In ma trận chuyển vị Aᵀ, trong đó hàng i của A trở thành cột i của Aᵀ.",
     "input": "- Dòng 1: hai số nguyên r và c.\n- r dòng tiếp theo: mỗi dòng gồm c số nguyên của ma trận A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So dong r va so cot c: ` → `Hang {row:A} cua ma tran A: ` (các mẫu {row...} được thay bằng thứ tự hàng/tên tương ứng).",
-    "output": "- In c dòng, mỗi dòng gồm r số nguyên của ma trận chuyển vị.",
+    "output": "- In c dòng, mỗi dòng gồm r số nguyên của ma trận chuyển vị.\n- Nhãn kết quả theo thứ tự: `Ma tran chuyen vi: `.",
     "constraints": "1 ≤ r, c ≤ 100; |A[i][j]| ≤ 10⁶.",
     "sample_input": "1 1\n7",
     "sample_output": "7",
@@ -781,7 +781,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo dong r va so cot c: \nHang {row:A} cua ma tran A: "
+    "presentation_rules": "[INPUT]\nSo dong r va so cot c: \nHang {row:A} cua ma tran A: \n\n[OUTPUT]\nMa tran chuyen vi: "
   },
   {
     "id": 265,
@@ -790,7 +790,7 @@
     "level": "Cơ bản",
     "statement": "Cho ma trận A kích thước r × c và số nguyên x. Đếm các phần tử bằng x, in vị trí từng phần tử theo thứ tự hàng rồi cột, sau đó tính tổng các giá trị lớn nhất của từng hàng.",
     "input": "- Dòng 1: r và c.\n- r dòng tiếp theo: c số nguyên mỗi dòng của A.\n- Dòng cuối: số nguyên x.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Kich thuoc ma tran (r c): ` → `Hang {row:A} cua A: ` → `Gia tri x can dem: ` (các mẫu {row...} được thay bằng thứ tự hàng/tên tương ứng).",
-    "output": "- Dòng 1: số lần xuất hiện k của x.\n- k dòng tiếp theo: mỗi dòng là vị trí hàng và cột (đánh số từ 1) của một x.\n- Dòng cuối: tổng các giá trị lớn nhất của r hàng.",
+    "output": "- Dòng 1: số lần xuất hiện k của x.\n- k dòng tiếp theo: mỗi dòng là vị trí hàng và cột (đánh số từ 1) của một x.\n- Dòng cuối: tổng các giá trị lớn nhất của r hàng.\n- Nhãn kết quả theo thứ tự: `So lan xuat hien cua x: `.",
     "constraints": "1 ≤ r, c ≤ 100; |A[i][j]|, |x| ≤ 10⁶.",
     "sample_input": "1 1\n2\n2",
     "sample_output": "1\n1 1\n2",
@@ -837,7 +837,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nKich thuoc ma tran (r c): \nHang {row:A} cua A: \nGia tri x can dem: "
+    "presentation_rules": "[INPUT]\nKich thuoc ma tran (r c): \nHang {row:A} cua A: \nGia tri x can dem: \n\n[OUTPUT]\nSo lan xuat hien cua x: "
   },
   {
     "id": 266,
@@ -846,7 +846,7 @@
     "level": "Trung bình",
     "statement": "Cho đa thức f(x) = a₀ + a₁x + ... + aₙxⁿ và đoạn [a, b]. Dùng phương pháp chia đôi để tìm nghiệm trong đoạn. Chỉ xét nghiệm được kẹp bởi hai đầu mút: f(a) = 0, f(b) = 0 hoặc f(a), f(b) trái dấu.",
     "input": "- Dòng 1: bậc n của đa thức.\n- Dòng 2: n + 1 hệ số a₀, a₁, ..., aₙ.\n- Dòng 3: hai số thực a và b, với a < b.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Bac da thuc n: ` → `He so a0 den an: ` → `Khoang tim kiem (a b): `.",
-    "output": "- Nếu một đầu mút là nghiệm, in đầu mút đó.\n- Nếu f(a) và f(b) trái dấu, in nghiệm gần đúng với 6 chữ số sau dấu thập phân.\n- Nếu không có nghiệm được kẹp theo quy tắc trên, in NO_ROOT.",
+    "output": "- Nếu một đầu mút là nghiệm, in đầu mút đó.\n- Nếu f(a) và f(b) trái dấu, in nghiệm gần đúng với 6 chữ số sau dấu thập phân.\n- Nếu không có nghiệm được kẹp theo quy tắc trên, in NO_ROOT.\n- Nhãn kết quả theo thứ tự: `Ket qua tim nghiem: `.",
     "constraints": "1 ≤ n ≤ 10; |aᵢ| ≤ 10³; -10³ ≤ a < b ≤ 10³; dữ liệu có nhiều nhất một nghiệm đơn được kẹp trong [a, b].",
     "sample_input": "2\n3 -4 1\n0.5 1.7",
     "sample_output": "1.000000",
@@ -893,7 +893,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nBac da thuc n: \nHe so a0 den an: \nKhoang tim kiem (a b): "
+    "presentation_rules": "[INPUT]\nBac da thuc n: \nHe so a0 den an: \nKhoang tim kiem (a b): \n\n[OUTPUT]\nKet qua tim nghiem: "
   },
   {
     "id": 267,
@@ -902,7 +902,7 @@
     "level": "Cơ bản",
     "statement": "Cho hai mảng biểu diễn hai tập hợp số nguyên. Phần tử lặp trong cùng một mảng chỉ giữ lần xuất hiện đầu tiên. Hãy in giao của hai tập hợp theo thứ tự xuất hiện trong A.",
     "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Kich thuoc hai tap (n m): ` → `Phan tu cua tap A: ` → `Phan tu cua tap B: `.",
-    "output": "- In một dòng gồm số phần tử giao, sau đó là các phần tử giao theo thứ tự của A. Nếu giao rỗng, chỉ in 0.",
+    "output": "- In một dòng gồm số phần tử giao, sau đó là các phần tử giao theo thứ tự của A. Nếu giao rỗng, chỉ in 0.\n- Nhãn kết quả theo thứ tự: `So luong va cac phan tu giao: `.",
     "constraints": "0 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
     "sample_input": "1 1\n7\n7",
     "sample_output": "1 7",
@@ -949,7 +949,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nKich thuoc hai tap (n m): \nPhan tu cua tap A: \nPhan tu cua tap B: "
+    "presentation_rules": "[INPUT]\nKich thuoc hai tap (n m): \nPhan tu cua tap A: \nPhan tu cua tap B: \n\n[OUTPUT]\nSo luong va cac phan tu giao: "
   },
   {
     "id": 268,
@@ -958,7 +958,7 @@
     "level": "Trung bình",
     "statement": "Cho mảng A gồm n số nguyên và số m. Xét mọi dãy con gồm đúng m phần tử liên tiếp; tìm dãy có tổng lớn nhất. Nếu nhiều dãy cùng tổng, chọn dãy bắt đầu sớm nhất.",
     "input": "- Dòng 1: hai số nguyên n và m.\n- Dòng 2: n số nguyên của A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Do dai day n va do dai doan m: ` → `Day A: `.",
-    "output": "- Dòng 1: tổng lớn nhất.\n- Dòng 2: vị trí bắt đầu (đánh số từ 1).\n- Dòng 3: m phần tử của dãy được chọn.",
+    "output": "- Dòng 1: tổng lớn nhất.\n- Dòng 2: vị trí bắt đầu (đánh số từ 1).\n- Dòng 3: m phần tử của dãy được chọn.\n- Nhãn kết quả theo thứ tự: `Tong lon nhat: `.\n- Nhãn kết quả theo thứ tự: `Vi tri bat dau: `.\n- Nhãn kết quả theo thứ tự: `Day con duoc chon: `.",
     "constraints": "1 ≤ m ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
     "sample_input": "1 1\n-5",
     "sample_output": "-5\n1\n-5",
@@ -1005,7 +1005,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nDo dai day n va do dai doan m: \nDay A: "
+    "presentation_rules": "[INPUT]\nDo dai day n va do dai doan m: \nDay A: \n\n[OUTPUT]\nTong lon nhat: \nVi tri bat dau: \nDay con duoc chon: "
   },
   {
     "id": 269,
@@ -1014,7 +1014,7 @@
     "level": "Cơ bản",
     "statement": "Cho số nguyên n. In các hàng của tam giác Pascal từ hàng 0 đến hàng n. Hai đầu mỗi hàng bằng 1; mỗi phần tử ở giữa bằng tổng hai phần tử ngay phía trên.",
     "input": "- Dòng 1: số nguyên n, là chỉ số hàng cuối cùng.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Hang cuoi cung n: `.",
-    "output": "- In n + 1 dòng. Dòng i chứa các hệ số của hàng i, bắt đầu từ hàng 0.",
+    "output": "- In n + 1 dòng. Dòng i chứa các hệ số của hàng i, bắt đầu từ hàng 0.\n- Nhãn kết quả theo thứ tự: `Tam giac Pascal: `.",
     "constraints": "0 ≤ n ≤ 20.",
     "sample_input": "0",
     "sample_output": "1",
@@ -1061,7 +1061,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nHang cuoi cung n: "
+    "presentation_rules": "[INPUT]\nHang cuoi cung n: \n\n[OUTPUT]\nTam giac Pascal: "
   },
   {
     "id": 270,
@@ -1070,7 +1070,7 @@
     "level": "Cơ bản",
     "statement": "Cho mảng số nguyên A. In vị trí của các số nguyên tố và tính trung bình cộng các giá trị nguyên tố. Số nguyên tố là số nguyên lớn hơn 1 chỉ có hai ước dương.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu n: ` → `Day A: `.",
-    "output": "- Dòng 1: số lượng số nguyên tố k.\n- Dòng 2: k vị trí theo thứ tự tăng dần; nếu k = 0, in dấu gạch ngang -.\n- Dòng 3: trung bình cộng của các số nguyên tố, làm tròn đến 2 chữ số; nếu k = 0, in 0.00.",
+    "output": "- Dòng 1: số lượng số nguyên tố k.\n- Dòng 2: k vị trí theo thứ tự tăng dần; nếu k = 0, in dấu gạch ngang -.\n- Dòng 3: trung bình cộng của các số nguyên tố, làm tròn đến 2 chữ số; nếu k = 0, in 0.00.\n- Nhãn kết quả theo thứ tự: `So luong so nguyen to: `.\n- Nhãn kết quả theo thứ tự: `Cac vi tri so nguyen to: `.\n- Nhãn kết quả theo thứ tự: `Trung binh cac so nguyen to: `.",
     "constraints": "1 ≤ n ≤ 200000; -10⁹ ≤ A[i] ≤ 10⁹.",
     "sample_input": "1\n2",
     "sample_output": "1\n1\n2.00",
@@ -1117,7 +1117,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: "
+    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \n\n[OUTPUT]\nSo luong so nguyen to: \nCac vi tri so nguyen to: \nTrung binh cac so nguyen to: "
   },
   {
     "id": 271,
@@ -1126,7 +1126,7 @@
     "level": "Trung bình",
     "statement": "Từ mảng A, lấy các số nguyên không âm có biểu diễn thập phân đối xứng (đọc xuôi và ngược giống nhau), giữ cả phần tử lặp và sắp xếp giảm dần. Sau đó chèn x vào mảng mới để mảng vẫn giảm dần; nếu bằng nhau, đặt x sau các giá trị bằng nó.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: số nguyên x cần chèn.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu n: ` → `Day A: ` → `Gia tri x can chen: `.",
-    "output": "- Dòng 1: số lượng và các số đối xứng sau khi sắp xếp giảm dần.\n- Dòng 2: số lượng và các phần tử sau khi chèn x.",
+    "output": "- Dòng 1: số lượng và các số đối xứng sau khi sắp xếp giảm dần.\n- Dòng 2: số lượng và các phần tử sau khi chèn x.\n- Nhãn kết quả theo thứ tự: `Cac so doi xung giam dan: `.\n- Nhãn kết quả theo thứ tự: `Day sau khi chen x: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]|, |x| ≤ 10⁹.",
     "sample_input": "1\n121\n11",
     "sample_output": "1 121\n2 121 11",
@@ -1173,7 +1173,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \nGia tri x can chen: "
+    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \nGia tri x can chen: \n\n[OUTPUT]\nCac so doi xung giam dan: \nDay sau khi chen x: "
   },
   {
     "id": 272,
@@ -1182,7 +1182,7 @@
     "level": "Cơ bản",
     "statement": "Cho hai mảng A và B. Sắp xếp từng mảng giảm dần rồi trộn thành mảng C giảm dần, không sắp xếp lại C sau khi trộn. Các giá trị trùng nhau được giữ đủ số lần xuất hiện.",
     "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu A va B (n m): ` → `Day A: ` → `Day B: `.",
-    "output": "- Dòng 1: A đã sắp xếp giảm dần.\n- Dòng 2: B đã sắp xếp giảm dần.\n- Dòng 3: mảng C sau khi trộn giảm dần.",
+    "output": "- Dòng 1: A đã sắp xếp giảm dần.\n- Dòng 2: B đã sắp xếp giảm dần.\n- Dòng 3: mảng C sau khi trộn giảm dần.\n- Nhãn kết quả theo thứ tự: `Day A giam dan: `.\n- Nhãn kết quả theo thứ tự: `Day B giam dan: `.\n- Nhãn kết quả theo thứ tự: `Day C sau khi tron: `.",
     "constraints": "1 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
     "sample_input": "1 1\n2\n1",
     "sample_output": "2\n1\n2 1",
@@ -1229,7 +1229,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu A va B (n m): \nDay A: \nDay B: "
+    "presentation_rules": "[INPUT]\nSo phan tu A va B (n m): \nDay A: \nDay B: \n\n[OUTPUT]\nDay A giam dan: \nDay B giam dan: \nDay C sau khi tron: "
   },
   {
     "id": 273,
@@ -1238,7 +1238,7 @@
     "level": "Trung bình",
     "statement": "Cho hai ma trận vuông A và B cùng cấp n. Tính ma trận tổng A + B và ma trận tích A × B.",
     "input": "- Dòng 1: cấp n.\n- n dòng tiếp theo: ma trận A.\n- n dòng tiếp theo: ma trận B.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Cap ma tran vuong n: ` → `Hang {row:A} cua A: ` → `Hang {row:B} cua B: ` (các mẫu {row...} được thay bằng thứ tự hàng/tên tương ứng).",
-    "output": "- In n dòng của A + B trước.\n- Tiếp theo in n dòng của A × B. Không cần dòng trống phân cách.",
+    "output": "- In n dòng của A + B trước.\n- Tiếp theo in n dòng của A × B. Không cần dòng trống phân cách.\n- Nhãn kết quả theo thứ tự: `Ket qua A + B va A x B: `.",
     "constraints": "1 ≤ n ≤ 30; |A[i][j]|, |B[i][j]| ≤ 1000.",
     "sample_input": "1\n2\n3",
     "sample_output": "5\n6",
@@ -1285,7 +1285,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nCap ma tran vuong n: \nHang {row:A} cua A: \nHang {row:B} cua B: "
+    "presentation_rules": "[INPUT]\nCap ma tran vuong n: \nHang {row:A} cua A: \nHang {row:B} cua B: \n\n[OUTPUT]\nKet qua A + B va A x B: "
   },
   {
     "id": 274,
@@ -1294,7 +1294,7 @@
     "level": "Trung bình",
     "statement": "Cho hai dãy số nguyên A và B. Kiểm tra B có phải là dãy con của A hay không: các phần tử của B phải xuất hiện trong A theo đúng thứ tự, nhưng không bắt buộc đứng liền nhau.",
     "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu A va B (n m): ` → `Day A: ` → `Day B: `.",
-    "output": "- In YES nếu B là dãy con của A; ngược lại in NO.",
+    "output": "- In YES nếu B là dãy con của A; ngược lại in NO.\n- Nhãn kết quả theo thứ tự: `Ket qua kiem tra day con: `.",
     "constraints": "1 ≤ m ≤ n ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
     "sample_input": "1 1\n5\n5",
     "sample_output": "YES",
@@ -1341,7 +1341,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu A va B (n m): \nDay A: \nDay B: "
+    "presentation_rules": "[INPUT]\nSo phan tu A va B (n m): \nDay A: \nDay B: \n\n[OUTPUT]\nKet qua kiem tra day con: "
   },
   {
     "id": 275,
@@ -1350,7 +1350,7 @@
     "level": "Trung bình",
     "statement": "Cho dãy số nguyên A. Tìm một dãy con tăng nghiêm ngặt có nhiều phần tử nhất; các phần tử được giữ nguyên thứ tự nhưng không cần liền nhau. Nếu có nhiều đáp án, chọn dãy có dãy chỉ số nguồn nhỏ nhất theo thứ tự từ điển.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu A (n): ` → `Day A theo thu tu: `.",
-    "output": "- Dòng 1: độ dài L của dãy con.\n- Dòng 2: L giá trị của dãy con được chọn.",
+    "output": "- Dòng 1: độ dài L của dãy con.\n- Dòng 2: L giá trị của dãy con được chọn.\n- Nhãn kết quả theo thứ tự: `Do dai day con tang: `.\n- Nhãn kết quả theo thứ tự: `Day con tang dai nhat: `.",
     "constraints": "1 ≤ n ≤ 2000; |A[i]| ≤ 10⁹.",
     "sample_input": "1\n5",
     "sample_output": "1\n5",
@@ -1397,7 +1397,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu A (n): \nDay A theo thu tu: "
+    "presentation_rules": "[INPUT]\nSo phan tu A (n): \nDay A theo thu tu: \n\n[OUTPUT]\nDo dai day con tang: \nDay con tang dai nhat: "
   },
   {
     "id": 276,
@@ -1406,7 +1406,7 @@
     "level": "Trung bình",
     "statement": "Cho ma trận A kích thước r × c. Sắp xếp các phần tử trong mỗi hàng theo thứ tự giảm dần, sau đó sắp xếp các hàng theo tổng tăng dần. Nếu hai hàng có cùng tổng, giữ hàng xuất hiện trước ở trước.",
     "input": "- Dòng 1: r và c.\n- r dòng tiếp theo: c số nguyên mỗi dòng của A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So hang r va so cot c: ` → `Hang {row:A} cua A: ` (các mẫu {row...} được thay bằng thứ tự hàng/tên tương ứng).",
-    "output": "- In ma trận sau hai bước sắp xếp.",
+    "output": "- In ma trận sau hai bước sắp xếp.\n- Nhãn kết quả theo thứ tự: `Ma tran sau khi sap xep: `.",
     "constraints": "1 ≤ r, c ≤ 100; |A[i][j]| ≤ 10⁶.",
     "sample_input": "1 1\n3",
     "sample_output": "3",
@@ -1453,7 +1453,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo hang r va so cot c: \nHang {row:A} cua A: "
+    "presentation_rules": "[INPUT]\nSo hang r va so cot c: \nHang {row:A} cua A: \n\n[OUTPUT]\nMa tran sau khi sap xep: "
   },
   {
     "id": 277,
@@ -1462,7 +1462,7 @@
     "level": "Cơ bản",
     "statement": "Cho dãy số nguyên A. Kiểm tra dãy có không giảm hay không, một lần bằng hàm đệ quy và một lần bằng vòng lặp. Hai phương pháp dùng cùng quy tắc: phần tử sau không nhỏ hơn phần tử trước.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu n: ` → `Day A: `.",
-    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.",
+    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.\n- Nhãn kết quả theo thứ tự: `Kiem tra bang de quy: `.\n- Nhãn kết quả theo thứ tự: `Kiem tra bang vong lap: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
     "sample_input": "1\n5",
     "sample_output": "YES\nYES",
@@ -1509,7 +1509,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: "
+    "presentation_rules": "[INPUT]\nSo phan tu n: \nDay A: \n\n[OUTPUT]\nKiem tra bang de quy: \nKiem tra bang vong lap: "
   },
   {
     "id": 278,
@@ -1518,7 +1518,7 @@
     "level": "Cơ bản",
     "statement": "Cho hai mảng biểu diễn hai tập hợp số nguyên. Nếu một giá trị lặp trong cùng mảng, chỉ giữ lần xuất hiện đầu tiên. Hãy tìm hợp A ∪ B, giao A ∩ B và hiệu A \\ B.",
     "input": "- Dòng 1: số phần tử n của A và m của B.\n- Dòng 2: n số nguyên của A.\n- Dòng 3: m số nguyên của B.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu tap A va tap B (n m): ` → `Tap A: ` → `Tap B: `.",
-    "output": "- In ba dòng theo thứ tự: hợp, giao, hiệu A \\ B.\n- Mỗi dòng gồm số phần tử rồi đến các giá trị.\n- Thứ tự hợp: các giá trị của A trước, sau đó là giá trị mới của B; giao và hiệu giữ thứ tự A.",
+    "output": "- In ba dòng theo thứ tự: hợp, giao, hiệu A \\ B.\n- Mỗi dòng gồm số phần tử rồi đến các giá trị.\n- Thứ tự hợp: các giá trị của A trước, sau đó là giá trị mới của B; giao và hiệu giữ thứ tự A.\n- Nhãn kết quả theo thứ tự: `Hop A va B: `.\n- Nhãn kết quả theo thứ tự: `Giao A va B: `.\n- Nhãn kết quả theo thứ tự: `Hieu A tru B: `.",
     "constraints": "0 ≤ n, m ≤ 200000; |A[i]|, |B[j]| ≤ 10⁹.",
     "sample_input": "1 1\n1\n2",
     "sample_output": "2 1 2\n0\n1 1",
@@ -1565,7 +1565,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu tap A va tap B (n m): \nTap A: \nTap B: "
+    "presentation_rules": "[INPUT]\nSo phan tu tap A va tap B (n m): \nTap A: \nTap B: \n\n[OUTPUT]\nHop A va B: \nGiao A va B: \nHieu A tru B: "
   },
   {
     "id": 279,
@@ -1574,7 +1574,7 @@
     "level": "Trung bình",
     "statement": "Cho hai đa thức f(x) và g(x) qua bậc cùng các hệ số. Tính h(x) = f(x) + g(x). Hệ số được nhập từ bậc 0 trở lên; bỏ các hệ số 0 ở bậc cao nhất, trừ khi h là đa thức 0.",
     "input": "- Dòng 1: bậc n của f và bậc m của g.\n- Dòng 2: n + 1 hệ số của f, từ hệ số tự do đến hệ số bậc n.\n- Dòng 3: m + 1 hệ số của g theo cùng thứ tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Bac cua hai da thuc (n m): ` → `He so cua f (a0 den an): ` → `He so cua g (b0 den bm): `.",
-    "output": "- Dòng 1: bậc của h sau khi rút gọn.\n- Dòng 2: các hệ số của h từ bậc 0 đến bậc cao nhất.",
+    "output": "- Dòng 1: bậc của h sau khi rút gọn.\n- Dòng 2: các hệ số của h từ bậc 0 đến bậc cao nhất.\n- Nhãn kết quả theo thứ tự: `Bac cua h: `.\n- Nhãn kết quả theo thứ tự: `He so cua h tu bac 0: `.",
     "constraints": "0 ≤ n, m ≤ 1000; |hệ số| ≤ 10⁹.",
     "sample_input": "0 0\n2\n3",
     "sample_output": "0\n5",
@@ -1621,7 +1621,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nBac cua hai da thuc (n m): \nHe so cua f (a0 den an): \nHe so cua g (b0 den bm): "
+    "presentation_rules": "[INPUT]\nBac cua hai da thuc (n m): \nHe so cua f (a0 den an): \nHe so cua g (b0 den bm): \n\n[OUTPUT]\nBac cua h: \nHe so cua h tu bac 0: "
   },
   {
     "id": 280,
@@ -1630,7 +1630,7 @@
     "level": "Trung bình",
     "statement": "Cho số nguyên n. Điền các số từ 1 đến n² vào ma trận theo đường xoắn ốc theo chiều kim đồng hồ, bắt đầu ở góc trên bên trái, đi sang phải trước.",
     "input": "- Dòng 1: số nguyên n.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Cap ma tran vuong n: `.",
-    "output": "- In ma trận n × n theo thứ tự hàng.",
+    "output": "- In ma trận n × n theo thứ tự hàng.\n- Nhãn kết quả theo thứ tự: `Ma tran xoan oc: `.",
     "constraints": "1 ≤ n ≤ 100.",
     "sample_input": "1",
     "sample_output": "1",
@@ -1677,7 +1677,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nCap ma tran vuong n: "
+    "presentation_rules": "[INPUT]\nCap ma tran vuong n: \n\n[OUTPUT]\nMa tran xoan oc: "
   },
   {
     "id": 281,
@@ -1686,7 +1686,7 @@
     "level": "Cơ bản",
     "statement": "Cho hai chuỗi st1 và st2. Tìm vị trí bắt đầu xuất hiện đầu tiên của st2 trong st1. Chỉ số ký tự tính từ 0.",
     "input": "- Dòng 1: chuỗi st1.\n- Dòng 2: chuỗi st2.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st1: ` → `Chuoi st2 can tim: `.",
-    "output": "- In chỉ số bắt đầu đầu tiên; nếu st2 không xuất hiện trong st1, in -1. Chuỗi rỗng được xem là xuất hiện tại vị trí 0.",
+    "output": "- In chỉ số bắt đầu đầu tiên; nếu st2 không xuất hiện trong st1, in -1. Chuỗi rỗng được xem là xuất hiện tại vị trí 0.\n- Nhãn kết quả theo thứ tự: `Vi tri xuat hien dau tien: `.",
     "constraints": "Mỗi chuỗi dài không quá 10000 ký tự ASCII.",
     "sample_input": "Hom nay troi nang chang chang\nnay tr",
     "sample_output": "4",
@@ -1733,7 +1733,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st1: \nChuoi st2 can tim: "
+    "presentation_rules": "[INPUT]\nChuoi st1: \nChuoi st2 can tim: \n\n[OUTPUT]\nVi tri xuat hien dau tien: "
   },
   {
     "id": 282,
@@ -1742,7 +1742,7 @@
     "level": "Cơ bản",
     "statement": "Cho một chuỗi. Chuyển chuỗi thành số nguyên có dấu 32 bit nếu toàn bộ chuỗi khớp dạng số thập phân có dấu tùy chọn và ít nhất một chữ số. Ký tự thừa, khoảng trắng hoặc tràn miền đều được xem là chuyển đổi thất bại.",
     "input": "- Dòng 1: chuỗi cần chuyển đổi.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi so can chuyen doi: `.",
-    "output": "- In giá trị số nguyên nếu chuyển đổi thành công; nếu thất bại, in -1.",
+    "output": "- In giá trị số nguyên nếu chuyển đổi thành công; nếu thất bại, in -1.\n- Nhãn kết quả theo thứ tự: `Ket qua chuyen doi: `.",
     "constraints": "Chuỗi dài từ 1 đến 100 ký tự; giá trị hợp lệ thuộc [-2147483648, 2147483647].",
     "sample_input": "0",
     "sample_output": "0",
@@ -1789,7 +1789,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi so can chuyen doi: "
+    "presentation_rules": "[INPUT]\nChuoi so can chuyen doi: \n\n[OUTPUT]\nKet qua chuyen doi: "
   },
   {
     "id": 283,
@@ -1798,7 +1798,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng ký tự ASCII. Đổi các chữ cái thường a-z thành chữ hoa; giữ nguyên chữ hoa, chữ số, dấu câu và khoảng trắng.",
     "input": "- Dòng 1: chuỗi ký tự cần đổi.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can doi sang chu hoa: `.",
-    "output": "- In chuỗi sau khi đổi.",
+    "output": "- In chuỗi sau khi đổi.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi doi sang chu hoa: `.",
     "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
     "sample_input": "abcdAbcD",
     "sample_output": "ABCDABCD",
@@ -1845,7 +1845,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can doi sang chu hoa: "
+    "presentation_rules": "[INPUT]\nChuoi can doi sang chu hoa: \n\n[OUTPUT]\nChuoi sau khi doi sang chu hoa: "
   },
   {
     "id": 284,
@@ -1854,7 +1854,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng ký tự ASCII. Đổi các chữ cái hoa A-Z thành chữ thường; giữ nguyên chữ thường, chữ số, dấu câu và khoảng trắng.",
     "input": "- Dòng 1: chuỗi ký tự cần đổi.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can doi sang chu thuong: `.",
-    "output": "- In chuỗi sau khi đổi.",
+    "output": "- In chuỗi sau khi đổi.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi doi sang chu thuong: `.",
     "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
     "sample_input": "ABCDaBcD",
     "sample_output": "abcdabcd",
@@ -1901,7 +1901,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can doi sang chu thuong: "
+    "presentation_rules": "[INPUT]\nChuoi can doi sang chu thuong: \n\n[OUTPUT]\nChuoi sau khi doi sang chu thuong: "
   },
   {
     "id": 285,
@@ -1910,7 +1910,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng ký tự. Đếm số ký tự là chữ số thập phân ASCII từ 0 đến 9.",
     "input": "- Dòng 1: chuỗi ký tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can dem chu so: `.",
-    "output": "- In số lượng chữ số.",
+    "output": "- In số lượng chữ số.\n- Nhãn kết quả theo thứ tự: `So luong chu so: `.",
     "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
     "sample_input": "abc123",
     "sample_output": "3",
@@ -1957,7 +1957,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can dem chu so: "
+    "presentation_rules": "[INPUT]\nChuoi can dem chu so: \n\n[OUTPUT]\nSo luong chu so: "
   },
   {
     "id": 286,
@@ -1966,7 +1966,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng ký tự. Xóa khoảng trắng ngang ở đầu và cuối, đồng thời thay mỗi dãy gồm dấu cách hoặc tab liên tiếp bằng đúng một dấu cách.",
     "input": "- Dòng 1: chuỗi ký tự, có thể chứa dấu cách và tab.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Van ban can chuan hoa khoang trang: `.",
-    "output": "- In chuỗi sau khi chuẩn hóa.",
+    "output": "- In chuỗi sau khi chuẩn hóa.\n- Nhãn kết quả theo thứ tự: `Van ban sau khi chuan hoa: `.",
     "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII; chuỗi có ít nhất một ký tự không phải khoảng trắng.",
     "sample_input": "  Xin\tchao   ban  ",
     "sample_output": "Xin chao ban",
@@ -2013,7 +2013,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nVan ban can chuan hoa khoang trang: "
+    "presentation_rules": "[INPUT]\nVan ban can chuan hoa khoang trang: \n\n[OUTPUT]\nVan ban sau khi chuan hoa: "
   },
   {
     "id": 287,
@@ -2022,7 +2022,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng ký tự gồm các từ phân cách bởi một hoặc nhiều dấu cách hoặc tab. Dấu câu gắn với từ được giữ nguyên.",
     "input": "- Dòng 1: chuỗi ký tự cần tách.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Dong van ban can tach tu: `.",
-    "output": "- Dòng 1: số từ.\n- Các dòng sau: mỗi từ trên một dòng, theo đúng thứ tự ban đầu.",
+    "output": "- Dòng 1: số từ.\n- Các dòng sau: mỗi từ trên một dòng, theo đúng thứ tự ban đầu.\n- Nhãn kết quả theo thứ tự: `So luong tu: `.",
     "constraints": "Chuỗi dài từ 1 đến 10000 ký tự ASCII.",
     "sample_input": "lap trinh C++ rat vui",
     "sample_output": "5\nlap\ntrinh\nC++\nrat\nvui",
@@ -2069,7 +2069,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nDong van ban can tach tu: "
+    "presentation_rules": "[INPUT]\nDong van ban can tach tu: \n\n[OUTPUT]\nSo luong tu: "
   },
   {
     "id": 288,
@@ -2078,7 +2078,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st, vị trí pos và độ dài n. Sao chép tối đa n ký tự bắt đầu tại pos, với chỉ số bắt đầu từ 0. Nếu pos + n vượt cuối chuỗi, chỉ lấy phần còn lại.",
     "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: số nguyên pos.\n- Dòng 3: số nguyên n.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `Vi tri pos (bat dau tu 0): ` → `So ky tu toi da can sao chep (n): `.",
-    "output": "- In chuỗi con. Nếu chuỗi con rỗng, in RONG.",
+    "output": "- In chuỗi con. Nếu chuỗi con rỗng, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi con: `.",
     "constraints": "0 ≤ |st| ≤ 10000; 0 ≤ pos ≤ |st|; 0 ≤ n ≤ 10000.",
     "sample_input": "abcdefgh\n2\n3",
     "sample_output": "cde",
@@ -2125,7 +2125,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nVi tri pos (bat dau tu 0): \nSo ky tu toi da can sao chep (n): "
+    "presentation_rules": "[INPUT]\nChuoi st: \nVi tri pos (bat dau tu 0): \nSo ky tu toi da can sao chep (n): \n\n[OUTPUT]\nChuoi con: "
   },
   {
     "id": 289,
@@ -2134,7 +2134,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st, chuỗi s cần chèn và vị trí pos. Chèn s vào trước ký tự ở chỉ số pos của st; chỉ số bắt đầu từ 0.",
     "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: chuỗi s cần chèn; dòng này có thể rỗng.\n- Dòng 3: vị trí pos.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `Chuoi s can chen: ` → `Vi tri pos can chen: `.",
-    "output": "- In chuỗi sau khi chèn.",
+    "output": "- In chuỗi sau khi chèn.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi chen: `.",
     "constraints": "0 ≤ |st|, |s| ≤ 10000; 0 ≤ pos ≤ |st|; ký tự thuộc ASCII.",
     "sample_input": "abcdef\nXY\n3",
     "sample_output": "abcXYdef",
@@ -2181,7 +2181,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nChuoi s can chen: \nVi tri pos can chen: "
+    "presentation_rules": "[INPUT]\nChuoi st: \nChuoi s can chen: \nVi tri pos can chen: \n\n[OUTPUT]\nChuoi sau khi chen: "
   },
   {
     "id": 290,
@@ -2190,7 +2190,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st, vị trí pos và số ký tự n cần xóa. Xóa tối đa n ký tự bắt đầu tại pos; nếu phần xóa vượt cuối chuỗi, xóa đến hết.",
     "input": "- Dòng 1: chuỗi st; dòng này có thể rỗng.\n- Dòng 2: vị trí pos, chỉ số từ 0.\n- Dòng 3: số ký tự n cần xóa.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `Vi tri pos bat dau xoa (tu 0): ` → `So ky tu can xoa (n): `.",
-    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.",
+    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi xoa: `.",
     "constraints": "0 ≤ |st| ≤ 10000; 0 ≤ pos ≤ |st|; 0 ≤ n ≤ 10000.",
     "sample_input": "abcdef\n2\n2",
     "sample_output": "abef",
@@ -2237,7 +2237,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nVi tri pos bat dau xoa (tu 0): \nSo ky tu can xoa (n): "
+    "presentation_rules": "[INPUT]\nChuoi st: \nVi tri pos bat dau xoa (tu 0): \nSo ky tu can xoa (n): \n\n[OUTPUT]\nChuoi sau khi xoa: "
   },
   {
     "id": 291,
@@ -2246,7 +2246,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st và số nguyên n. Lấy n ký tự đầu tiên của chuỗi.",
     "input": "- Dòng 1: chuỗi st.\n- Dòng 2: số nguyên n.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `So ky tu ben trai can lay (n): `.",
-    "output": "- In n ký tự bên trái; nếu n = 0, in RONG.",
+    "output": "- In n ký tự bên trái; nếu n = 0, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi ben trai: `.",
     "constraints": "1 ≤ |st| ≤ 10000; 0 ≤ n ≤ |st|.",
     "sample_input": "abcdef\n3",
     "sample_output": "abc",
@@ -2293,7 +2293,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nSo ky tu ben trai can lay (n): "
+    "presentation_rules": "[INPUT]\nChuoi st: \nSo ky tu ben trai can lay (n): \n\n[OUTPUT]\nChuoi ben trai: "
   },
   {
     "id": 292,
@@ -2302,7 +2302,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st và số nguyên n. Lấy n ký tự cuối cùng của chuỗi.",
     "input": "- Dòng 1: chuỗi st.\n- Dòng 2: số nguyên n.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `So ky tu ben phai can lay (n): `.",
-    "output": "- In n ký tự bên phải; nếu n = 0, in RONG.",
+    "output": "- In n ký tự bên phải; nếu n = 0, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi ben phai: `.",
     "constraints": "1 ≤ |st| ≤ 10000; 0 ≤ n ≤ |st|.",
     "sample_input": "abcdef\n3",
     "sample_output": "def",
@@ -2349,7 +2349,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nSo ky tu ben phai can lay (n): "
+    "presentation_rules": "[INPUT]\nChuoi st: \nSo ky tu ben phai can lay (n): \n\n[OUTPUT]\nChuoi ben phai: "
   },
   {
     "id": 293,
@@ -2358,7 +2358,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi ký tự ASCII. Tạo chuỗi đảo ngược một lần bằng cách lặp và một lần bằng đệ quy.",
     "input": "- Dòng 1: chuỗi ký tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can dao nguoc: `.",
-    "output": "- Dòng 1: chuỗi đảo bằng cách lặp.\n- Dòng 2: chuỗi đảo bằng đệ quy.",
+    "output": "- Dòng 1: chuỗi đảo bằng cách lặp.\n- Dòng 2: chuỗi đảo bằng đệ quy.\n- Nhãn kết quả theo thứ tự: `Chuoi dao bang vong lap: `.\n- Nhãn kết quả theo thứ tự: `Chuoi dao bang de quy: `.",
     "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
     "sample_input": "abc",
     "sample_output": "cba\ncba",
@@ -2405,7 +2405,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can dao nguoc: "
+    "presentation_rules": "[INPUT]\nChuoi can dao nguoc: \n\n[OUTPUT]\nChuoi dao bang vong lap: \nChuoi dao bang de quy: "
   },
   {
     "id": 294,
@@ -2414,7 +2414,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi ASCII. Đếm các chữ cái a-z không phân biệt chữ hoa và chữ thường; bỏ qua chữ số, dấu câu và khoảng trắng.",
     "input": "- Dòng 1: chuỗi ký tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can thong ke chu cai: `.",
-    "output": "- Dòng 1: số chữ cái khác nhau có xuất hiện.\n- Tiếp theo, mỗi dòng ghi một chữ cái viết hoa và số lần xuất hiện, theo thứ tự A-Z.",
+    "output": "- Dòng 1: số chữ cái khác nhau có xuất hiện.\n- Tiếp theo, mỗi dòng ghi một chữ cái viết hoa và số lần xuất hiện, theo thứ tự A-Z.\n- Nhãn kết quả theo thứ tự: `So chu cai khac nhau: `.",
     "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
     "sample_input": "aAaBb!",
     "sample_output": "2\nA 3\nB 2",
@@ -2461,7 +2461,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can thong ke chu cai: "
+    "presentation_rules": "[INPUT]\nChuoi can thong ke chu cai: \n\n[OUTPUT]\nSo chu cai khac nhau: "
   },
   {
     "id": 295,
@@ -2470,7 +2470,7 @@
     "level": "Cơ bản",
     "statement": "Cho một chuỗi ký tự. Xóa toàn bộ ký tự là chữ số ASCII 0-9 và giữ nguyên thứ tự các ký tự còn lại.",
     "input": "- Dòng 1: chuỗi ký tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can xoa chu so: `.",
-    "output": "- In chuỗi sau khi xóa; nếu không còn ký tự nào, in RONG.",
+    "output": "- In chuỗi sau khi xóa; nếu không còn ký tự nào, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi xoa chu so: `.",
     "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
     "sample_input": "abc123",
     "sample_output": "abc",
@@ -2517,7 +2517,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can xoa chu so: "
+    "presentation_rules": "[INPUT]\nChuoi can xoa chu so: \n\n[OUTPUT]\nChuoi sau khi xoa chu so: "
   },
   {
     "id": 296,
@@ -2526,7 +2526,7 @@
     "level": "Trung bình",
     "statement": "Cho chuỗi ASCII in được. Mã hóa từng byte bằng cách đảo cả 8 bit (byte mới bằng 255 trừ byte cũ), rồi giải mã bằng phép đảo bit lần nữa.",
     "input": "- Dòng 1: chuỗi ASCII in được, có thể chứa dấu cách.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi ASCII can dao bit va giai ma: `.",
-    "output": "- Dòng 1: các byte đã mã hóa viết dưới dạng hệ 16 in hoa, mỗi byte gồm 2 chữ số và cách nhau bởi dấu cách.\n- Dòng 2: chuỗi giải mã, phải khôi phục đúng chuỗi ban đầu.",
+    "output": "- Dòng 1: các byte đã mã hóa viết dưới dạng hệ 16 in hoa, mỗi byte gồm 2 chữ số và cách nhau bởi dấu cách.\n- Dòng 2: chuỗi giải mã, phải khôi phục đúng chuỗi ban đầu.\n- Nhãn kết quả theo thứ tự: `Chuoi da dao bit: `.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi giai ma: `.",
     "constraints": "1 ≤ |st| ≤ 1000; mọi ký tự có mã ASCII từ 32 đến 126.",
     "sample_input": "A",
     "sample_output": "BE\nA",
@@ -2573,7 +2573,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi ASCII can dao bit va giai ma: "
+    "presentation_rules": "[INPUT]\nChuoi ASCII can dao bit va giai ma: \n\n[OUTPUT]\nChuoi da dao bit: \nChuoi sau khi giai ma: "
   },
   {
     "id": 297,
@@ -2582,7 +2582,7 @@
     "level": "Trung bình",
     "statement": "Cho hai số tự nhiên rất lớn dưới dạng chuỗi thập phân. Tính tổng mà không chuyển toàn bộ số sang kiểu số nguyên có giới hạn chữ số.",
     "input": "- Dòng 1: số tự nhiên thứ nhất.\n- Dòng 2: số tự nhiên thứ hai.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So tu nhien thu nhat: ` → `So tu nhien thu hai: `.",
-    "output": "- In tổng ở dạng thập phân chuẩn, không có số 0 thừa ở đầu; số 0 được in là 0.",
+    "output": "- In tổng ở dạng thập phân chuẩn, không có số 0 thừa ở đầu; số 0 được in là 0.\n- Nhãn kết quả theo thứ tự: `Tong hai so: `.",
     "constraints": "Mỗi số có từ 1 đến 255 chữ số; chỉ gồm các chữ số 0-9.",
     "sample_input": "9\n1",
     "sample_output": "10",
@@ -2629,7 +2629,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo tu nhien thu nhat: \nSo tu nhien thu hai: "
+    "presentation_rules": "[INPUT]\nSo tu nhien thu nhat: \nSo tu nhien thu hai: \n\n[OUTPUT]\nTong hai so: "
   },
   {
     "id": 298,
@@ -2638,7 +2638,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng văn bản gồm các từ phân cách bởi khoảng trắng. Tìm token có nhiều ký tự nhất; nếu hòa, chọn token xuất hiện trước.",
     "input": "- Dòng 1: văn bản gồm ít nhất một từ.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Van ban can tim tu dai nhat: `.",
-    "output": "- In từ dài nhất. Dấu câu gắn với token được tính là một phần của token.",
+    "output": "- In từ dài nhất. Dấu câu gắn với token được tính là một phần của token.\n- Nhãn kết quả theo thứ tự: `Tu dai nhat: `.",
     "constraints": "Dòng dài không quá 10000 ký tự ASCII.",
     "sample_input": "The quick brown fox",
     "sample_output": "quick",
@@ -2685,7 +2685,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nVan ban can tim tu dai nhat: "
+    "presentation_rules": "[INPUT]\nVan ban can tim tu dai nhat: \n\n[OUTPUT]\nTu dai nhat: "
   },
   {
     "id": 299,
@@ -2694,7 +2694,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi st và một ký tự ASCII in được ch không phải khoảng trắng. Xóa mọi lần xuất hiện chính xác của ch trong st.",
     "input": "- Dòng 1: chuỗi st.\n- Dòng 2: một ký tự ch.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi st: ` → `Ky tu ch can xoa: `.",
-    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.",
+    "output": "- In chuỗi sau khi xóa; nếu rỗng, in RONG.\n- Nhãn kết quả theo thứ tự: `Chuoi sau khi xoa ky tu: `.",
     "constraints": "1 ≤ |st| ≤ 10000; ch là một ký tự ASCII in được, không phải dấu cách hoặc tab.",
     "sample_input": "banana\na",
     "sample_output": "bnn",
@@ -2741,7 +2741,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi st: \nKy tu ch can xoa: "
+    "presentation_rules": "[INPUT]\nChuoi st: \nKy tu ch can xoa: \n\n[OUTPUT]\nChuoi sau khi xoa ky tu: "
   },
   {
     "id": 300,
@@ -2750,7 +2750,7 @@
     "level": "Cơ bản",
     "statement": "Cho chuỗi ASCII. Kiểm tra chuỗi có đối xứng hay không theo cách đệ quy và cách lặp. So sánh chính xác từng ký tự; chữ hoa, chữ thường, dấu câu và dấu cách được phân biệt.",
     "input": "- Dòng 1: chuỗi ký tự.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Chuoi can kiem tra doi xung: `.",
-    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.",
+    "output": "- Dòng 1: YES hoặc NO theo cách đệ quy.\n- Dòng 2: YES hoặc NO theo cách lặp.\n- Nhãn kết quả theo thứ tự: `Kiem tra doi xung bang de quy: `.\n- Nhãn kết quả theo thứ tự: `Kiem tra doi xung bang vong lap: `.",
     "constraints": "1 ≤ |st| ≤ 10000; ký tự thuộc ASCII.",
     "sample_input": "abba",
     "sample_output": "YES\nYES",
@@ -2797,7 +2797,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChuoi can kiem tra doi xung: "
+    "presentation_rules": "[INPUT]\nChuoi can kiem tra doi xung: \n\n[OUTPUT]\nKiem tra doi xung bang de quy: \nKiem tra doi xung bang vong lap: "
   },
   {
     "id": 301,
@@ -2806,7 +2806,7 @@
     "level": "Cơ bản",
     "statement": "Cho một dòng văn bản gồm các từ phân cách bởi dấu cách hoặc tab. Đảo thứ tự các từ, giữ nguyên ký tự bên trong từng từ và nối kết quả bằng đúng một dấu cách.",
     "input": "- Dòng 1: văn bản gồm ít nhất một từ.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Van ban can dao thu tu tu: `.",
-    "output": "- In các từ theo thứ tự ngược lại, cách nhau bởi một dấu cách.",
+    "output": "- In các từ theo thứ tự ngược lại, cách nhau bởi một dấu cách.\n- Nhãn kết quả theo thứ tự: `Thu tu tu dao nguoc: `.",
     "constraints": "Dòng dài không quá 10000 ký tự ASCII.",
     "sample_input": "Nguyen Van An",
     "sample_output": "An Van Nguyen",
@@ -2853,7 +2853,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nVan ban can dao thu tu tu: "
+    "presentation_rules": "[INPUT]\nVan ban can dao thu tu tu: \n\n[OUTPUT]\nThu tu tu dao nguoc: "
   },
   {
     "id": 302,
@@ -2862,7 +2862,7 @@
     "level": "Trung bình",
     "statement": "Cho một dòng văn bản ASCII. Chuẩn hóa khoảng trắng; không để khoảng trắng trước dấu câu , . ; : ! ?; đặt đúng một dấu cách sau mỗi dấu câu nếu phía sau còn ký tự; viết hoa chữ cái đầu tiên của văn bản và chữ cái đầu tiên sau . ! ?.",
     "input": "- Dòng 1: văn bản cần định dạng.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Van ban can chuan hoa va dinh dang: `.",
-    "output": "- In văn bản sau khi chuẩn hóa theo các quy tắc đã nêu. Các dấu phẩy, chấm phẩy và hai chấm không bắt đầu câu mới.",
+    "output": "- In văn bản sau khi chuẩn hóa theo các quy tắc đã nêu. Các dấu phẩy, chấm phẩy và hai chấm không bắt đầu câu mới.\n- Nhãn kết quả theo thứ tự: `Van ban sau khi dinh dang: `.",
     "constraints": "Dòng dài không quá 10000 ký tự ASCII; dấu cách và tab được xem là khoảng trắng.",
     "sample_input": "  hello ,world!how are you?fine. ",
     "sample_output": "Hello, world! How are you? Fine.",
@@ -2909,7 +2909,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nVan ban can chuan hoa va dinh dang: "
+    "presentation_rules": "[INPUT]\nVan ban can chuan hoa va dinh dang: \n\n[OUTPUT]\nVan ban sau khi dinh dang: "
   },
   {
     "id": 303,
@@ -2918,7 +2918,7 @@
     "level": "Trung bình",
     "statement": "Thực hiện nén hoặc giải nén theo mã hóa độ dài dãy. Khi nén, một ký tự xuất hiện một lần được giữ nguyên; dãy lặp từ 2 ký tự trở lên được viết bằng số lần lặp rồi đến ký tự. Chuỗi chỉ gồm A-Z để chữ số trong mã không bị nhầm với dữ liệu.",
     "input": "- Dòng 1: E để nén hoặc D để giải nén.\n- Dòng 2: chuỗi cần xử lý; khi giải nén, một số nguyên dương đứng trước chữ cái biểu thị số lần lặp.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `Che do E (nen) hoac D (giai nen): ` → `Chuoi can xu ly: `.",
-    "output": "- In chuỗi đã nén hoặc giải nén tương ứng.",
+    "output": "- In chuỗi đã nén hoặc giải nén tương ứng.\n- Nhãn kết quả theo thứ tự: `Ket qua xu ly chuoi: `.",
     "constraints": "Chuỗi đầu vào dài từ 1 đến 10000 ký tự; chỉ gồm A-Z và các chữ số trong chuỗi mã hóa; kết quả giải nén dài không quá 100000 ký tự.",
     "sample_input": "E\nAAAABBBCDDDDDDDEEF",
     "sample_output": "4A3BC7D2EF",
@@ -2965,7 +2965,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nChe do E (nen) hoac D (giai nen): \nChuoi can xu ly: "
+    "presentation_rules": "[INPUT]\nChe do E (nen) hoac D (giai nen): \nChuoi can xu ly: \n\n[OUTPUT]\nKet qua xu ly chuoi: "
   },
   {
     "id": 304,
@@ -2974,7 +2974,7 @@
     "level": "Trung bình",
     "statement": "Cho danh sách họ tên ASCII, mỗi tên gồm ít nhất họ và tên; tên đệm có thể gồm nhiều từ. Sắp xếp tăng dần theo tên (từ cuối), rồi tên đệm, rồi họ (từ đầu). So sánh không phân biệt hoa thường; nếu toàn bộ khóa bằng nhau, giữ thứ tự nhập.",
     "input": "- Dòng 1: số nguyên n.\n- n dòng tiếp theo: mỗi dòng là một họ tên.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So ho ten n: ` → `Ho ten thu {row}: ` (các mẫu {row...} được thay bằng thứ tự hàng/tên tương ứng).",
-    "output": "- In n họ tên sau khi sắp xếp, mỗi tên trên một dòng và giữ nguyên cách viết ban đầu.",
+    "output": "- In n họ tên sau khi sắp xếp, mỗi tên trên một dòng và giữ nguyên cách viết ban đầu.\n- Nhãn kết quả theo thứ tự: `Danh sach ho ten sau khi sap xep: `.",
     "constraints": "1 ≤ n ≤ 50; mỗi họ tên dài không quá 100 ký tự, chỉ gồm chữ cái ASCII và dấu cách.",
     "sample_input": "4\nNguyen Van An\nTran Minh Bao\nLe An\nPham Quoc An",
     "sample_output": "Le An\nPham Quoc An\nNguyen Van An\nTran Minh Bao",
@@ -3021,6 +3021,6 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo ho ten n: \nHo ten thu {row}: "
+    "presentation_rules": "[INPUT]\nSo ho ten n: \nHo ten thu {row}: \n\n[OUTPUT]\nDanh sach ho ten sau khi sap xep: "
   }
 ]
