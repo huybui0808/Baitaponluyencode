@@ -148,3 +148,66 @@
     max-height: min(72dvh, 560px);
   }
 }
+
+/* VI: Giữ chữ dễ đọc trên điện thoại, kể cả các nhãn có cỡ chữ riêng.
+   EN: Improve small-screen text without changing desktop typography. */
+@media (max-width: 768px) {
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.6;
+    -webkit-font-smoothing: auto;
+    text-rendering: auto;
+  }
+  body :is(.statement, .info-copy, .problem-copy, .concept-note, .format-guide, .welcome-lead) {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+  body :is(.notice, .auth-sub, .profile-subtle, .code-keyboard-help, .foot,
+    .welcome-features small, .welcome-actions small, .taskbtn .taskbtn-text small,
+    .samplebox b, .secthead span, .test-toggle-row .hint, #progressSummary, #scoreSummary) {
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 1;
+  }
+  body :is(.welcome-features b, .info h3, .side .filter button, .user-dropdown button,
+    .user-dropdown a, .editor-actions .btn, .runrow .toolbar .btn, .titleline .export-pdf) {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  body .taskbtn .taskbtn-text small { line-height: 1.45; }
+  body :is(.samplebox pre, .case pre, #runoutput, #codeEditor .cm-scroller, #codeEditor > #code) {
+    font-weight: 500;
+  }
+  body :is(.samplebox pre, .case pre) { font-size: 15px; }
+  body :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { font-size: 16px; }
+  /* Release animation transforms after the entrance so text stays at its natural size. */
+  body :is(.welcome-top, .welcome-card, .welcome-eyebrow, .welcome-card h1,
+    .welcome-lead, .welcome-features article, .welcome-actions) { animation-fill-mode: backwards; }
+  body .code-tools .code-font-input { width: 52px; height: 30px; line-height: 1.2; }
+  body .code-quickbar button { min-width: 32px; height: 34px; min-height: 34px; padding: 0 8px; font-size: 13px; font-weight: 700; }
+  body :is(.code-statusbar, .file-load-status, .code-font-label, .code-font-unit) {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+/* Keep sample and test data readable on small screens, including Vietnamese
+   characters and aligned whitespace. */
+@media (max-width: 768px) {
+  body :is(.samplebox pre, .case pre, #runoutput) {
+    font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  body :is(.samplebox pre, #runoutput) { font-size: 15px; }
+  body .case pre { font-size: 14px; }
+  body :is(.samplebox b, .case label, .casehead b, .case-copy-hint) {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+}

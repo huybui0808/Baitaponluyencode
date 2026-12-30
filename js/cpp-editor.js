@@ -18,7 +18,7 @@ export function createCppEditor({ textarea, host, shell }) {
   const clampFont = value => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(value)));
   let fontSize = Number.isFinite(Number(settings.fontSize)) && Number(settings.fontSize) > 0
     ? clampFont(Number(settings.fontSize))
-    : 16;
+    : matchMedia('(max-width: 768px)').matches ? 13 : 16;
   wrapping = typeof settings.wrapping === 'boolean' ? settings.wrapping : matchMedia('(max-width: 600px)').matches;
   const saveSettings = () => {
     try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping, editorHeight })); } catch {}

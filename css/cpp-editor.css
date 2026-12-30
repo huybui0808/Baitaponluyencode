@@ -228,3 +228,22 @@
 @media (prefers-reduced-motion: reduce) {
   .code-font-hint { animation: none; }
 }
+
+/* Use the bundled coding font on phones, where it is rarely installed. */
+@font-face {
+  font-family: "Onluyen Code";
+  src: url("../vendor/fonts/CascadiaCode.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: swap;
+}
+@media (max-width: 768px) {
+  #codeEditor .cm-scroller, #codeEditor > #code {
+    font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+    font-weight: 500;
+    font-variant-ligatures: none;
+    -webkit-font-smoothing: auto;
+    text-rendering: auto;
+    text-shadow: none;
+  }
+}

@@ -7,6 +7,8 @@ import { renderCppHighlight } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
+import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
+initPasswordVisibility(document);
 // Logic giao dien, chay code, cham diem va luu tien do.
 // VI: Lấy bài đã xuất bản từ Supabase; dùng bản đã đồng bộ hoặc JSON khi offline.
 // EN: Load published tasks from Supabase, then cached tasks or bundled JSON offline.
@@ -508,6 +510,7 @@ function openOverlay(id) {
   document.body.classList.add("no-scroll");
 }
 function closeOverlay(id) {
+  resetPasswordVisibility($(id));
   $(id).hidden = true;
   if (!document.querySelector(".auth-overlay:not([hidden])"))
     document.body.classList.remove("no-scroll");
@@ -542,6 +545,7 @@ function clearPendingSignup(email = "") {
   updateResendConfirmationVisibility();
 }
 function setAuthMode(mode) {
+  resetPasswordVisibility($("authForm"));
   authMode = mode;
   const isLogin = mode === "login";
   const isRegister = mode === "register";
@@ -553,6 +557,7 @@ function setAuthMode(mode) {
   $("authPasswordConfirmRow").hidden = mode !== "recovery";
   $("authPasswordLabel").hidden = mode === "forgot";
   $("authPassword").hidden = mode === "forgot";
+  $("authPassword").parentElement.hidden = mode === "forgot";
   $("forgotPasswordLink").hidden = !isLogin;
   $("authBackToLogin").hidden = mode !== "forgot";
   $("authTitle").textContent = mode === "forgot"
@@ -1381,6 +1386,7 @@ async function openProfile(userId) {
         }</div>
       </section>
       ${accountSettings}`;
+    initPasswordVisibility(content);
     bindAvatarImages(content);
   } catch (error) {
     content.innerHTML = `<h2 id="profileTitle">Không tải được hồ sơ</h2><p class="profile-subtle">${escapeHTML(error.message || String(error))}</p>`;
@@ -1646,11 +1652,16 @@ document.querySelectorAll(".auth-overlay").forEach((o) =>
   }),
 );
 document.addEventListener("keydown", (e) => {
+  if ($("privacyDialog").open) return;
   if (e.key === "Escape")
     document
       .querySelectorAll(".auth-overlay:not([hidden])")
       .forEach((o) => closeOverlay(o.id));
 });
+document.querySelectorAll("[data-open-privacy]").forEach((button) => {
+  button.addEventListener("click", () => $("privacyDialog").showModal());
+});
+$("closePrivacy").addEventListener("click", () => $("privacyDialog").close());
 // [NAVBAR] Bấm ra ngoài thì đóng menu tài khoản
 document.addEventListener("click", (e) => {
   if (e.target.closest(".user-menu")) return;
@@ -2642,10 +2653,12 @@ $("runone").onclick = async () => {
           : "partial";
     if (target) await saveRunSubmission(job, null, target.no, singleRunOutcome);
     job.state = "completed";
+    const transcript = taskPresentation(task, stdin).renderConsoleOutput(result.output, stdin);
+    const stdout = result.output || "";
     const text = result.timeLimitExceeded
       ? "Kết quả: TIME LIMIT EXCEEDED (TLE)\nChương trình vượt giới hạn thực thi 1,0 giây."
-      : "Kết quả chạy:\n" +
-        (taskPresentation(task, stdin).renderConsoleOutput(result.output, stdin) || "(không có output)") +
+      : "Kết quả chạy:\n" + (transcript || "(không có output)") +
+        (transcript !== stdout ? "\n\nOutput thực (stdout, chưa ghép input):\n" + (stdout || "(không có output)") : "") +
         (result.stderr ? "\n\nStandard error:\n" + result.stderr : "") +
         (result.runtimeError ? "\n\nRuntime error:\n" + result.runtimeError : "") +
         (target

@@ -792,3 +792,58 @@ a {
   .adm-btn:not(:disabled):active, .adm-iconbtn:active { transform: translateY(1px) scale(.98); }
   .adm-table tbody tr:hover { transform: translateX(2px); }
 }
+
+/* Mobile form text uses the system font for Vietnamese prose. Test values keep
+   a fixed-width font so spaces and line breaks remain easy to inspect. */
+@media (max-width: 768px) {
+  .adm-root, .adm-modal {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    -webkit-font-smoothing: auto;
+  }
+  .adm-modal, .adm-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .adm-modal .adm-panel {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .adm-modal .adm-panel .adm-field > span,
+  .adm-modal .adm-panel .adm-tc .top b,
+  .adm-modal .adm-panel .adm-note {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .adm-modal .adm-panel :is(input.adm-input, select.adm-select, textarea.adm-textarea) {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .adm-modal .adm-panel :is(#fSin, #fSout, #tPasteBox, textarea[data-f]) {
+    font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.65;
+    font-variant-ligatures: none;
+  }
+  .adm-modal .adm-panel :is(input.adm-input, textarea.adm-textarea)::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .adm-modal .adm-panel :is(.adm-subtab, .adm-btn, .adm-btn.sm) {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .adm-modal .adm-panel .adm-code-view {
+    font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 500;
+  }
+}
