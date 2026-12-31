@@ -93,42 +93,20 @@ function reorderedLabels(actual, expected, presentation) {
 }
 
 // Only line breaks that preserve the result tokens count as formatting.
-function lineBreakReason(actual, expected) {
-  if (actual === expected || (!actual.includes("\n") && !expected.includes("\n"))) return "";
+function hasLineBreakDifference(actual, expected) {
+  if (actual === expected || (!actual.includes("\n") && !expected.includes("\n"))) return false;
   const tail = value => value.match(/\n*$/)[0].length;
   const actualTail = tail(actual), expectedTail = tail(expected);
   const actualBody = actual.slice(0, actual.length - actualTail);
   const expectedBody = expected.slice(0, expected.length - expectedTail);
-  if (actualBody === expectedBody && actualTail !== expectedTail)
-    return `${actualTail > expectedTail ? "Thừa" : "Thiếu"} ${Math.abs(actualTail - expectedTail)} ký tự xuống dòng ở cuối output.`;
-  if (actualBody.replace(/[ \t]/g, "") === expectedBody.replace(/[ \t]/g, "")) return "";
+  if (actualBody === expectedBody && actualTail !== expectedTail) return true;
+  if (actualBody.replace(/[ \t]/g, "") === expectedBody.replace(/[ \t]/g, "")) return false;
   const joinsWords = value => /(?:[\p{L}\p{N}_]|\d[.,]|\d[eE][+-]?|[+-])\n+[+-]?[\p{L}\p{N}_]/u.test(value);
   const noBreaks = value => value.replace(/\n/g, "");
   const spaced = value => value.replace(/[ \t]*\n[ \t\n]*/g, " ");
   const sameWithoutBreaks = noBreaks(actualBody) === noBreaks(expectedBody) &&
     !joinsWords(actualBody) && !joinsWords(expectedBody);
-  if (sameWithoutBreaks || spaced(actualBody) === spaced(expectedBody)) {
-    const count = value => (value.match(/\n/g) || []).length;
-    const difference = count(actual) - count(expected);
-    return difference ? `${difference > 0 ? "Thừa" : "Thiếu"} ${Math.abs(difference)} ký tự xuống dòng so với mẫu.`
-      : "Vị trí xuống dòng khác mẫu.";
-  }
-  return "";
-}
-
-function presentationReason(actual, expected, presentation) {
-  const lineReason = lineBreakReason(actual, expected);
-  if (lineReason) return lineReason;
-  if (stripOutputTailWhitespace(actual) === stripOutputTailWhitespace(expected))
-    return "Có khoảng trắng hoặc dòng trống ở cuối dòng.";
-  const folded = foldLabel(actual);
-  const missingPrompts = presentation.prompts.filter(label => !folded.includes(foldLabel(label).trim()));
-  const labels = presentation.lineLabels || (presentation.resultLabel ? [presentation.resultLabel] : []);
-  const missingLabels = labels.filter(label => !folded.includes(foldLabel(label).trim()));
-  if (missingPrompts.length && missingLabels.length) return "Thiếu hoặc khác lời nhắc nhập và nhãn kết quả.";
-  if (missingPrompts.length) return "Thiếu hoặc khác lời nhắc nhập theo mẫu.";
-  if (missingLabels.length) return "Thiếu hoặc khác nhãn kết quả theo mẫu.";
-  return "Giá trị đúng; kiểm tra chữ hoa, dấu câu, thứ tự và định dạng dòng.";
+  return sameWithoutBreaks || spaced(actualBody) === spaced(expectedBody);
 }
 
 function labelPattern(presentation) {
@@ -290,7 +268,8 @@ export function classifyTestResult(result, task, test, presentation) {
   presentation ??= taskPresentation(task, test.input);
   const actual = normalize(result.output);
   const expected = normalize(presentation.expectedProgramOutput(test.output));
-  // VI: Chấp nhận cách in cũ và bảng đã căn cột theo ví dụ.
+  // VI: Chấp nhận cả cách in cũ và bảng đã căn cột theo ví dụ.
+  // EN: Accept the original output and the aligned matrix display.
   if (actual === expected || (presentation.displayProgramOutput &&
       actual === normalize(presentation.displayProgramOutput(test.output))))
     return { status: "PASS", message: "ĐÚNG", penalty: 0 };
@@ -315,15 +294,16 @@ export function classifyTestResult(result, task, test, presentation) {
     if (actualShape.replace(/\s/g, "") === rawShape.replace(/\s/g, "") && rows(actualShape) > rows(rawShape))
       return { status: "FAIL", message: "SAI BỐ CỤC", penalty: 0 };
   }
-  const lineMatch = candidates.map(value => ({ value, reason: lineBreakReason(actual, value) }))
-    .find(item => item.reason);
-  if (lineMatch) return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-    penalty: presentationSeverity(actual, lineMatch.value, presentation), detail: lineMatch.reason };
+  const lineMatch = candidates.find(value => hasLineBreakDifference(actual, value));
+  const presentationResult = value => ({
+    status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY (PE)",
+    penalty: presentationSeverity(actual, value, presentation)
+  });
+  if (lineMatch !== undefined) return presentationResult(lineMatch);
   const strict = hasStrictLayout(task, normalize(test.output));
   if (strict) {
     const numericMatch = candidates.find(value => sameNumbersWithLayout(actual, value));
-    if (numericMatch) return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, numericMatch, presentation), detail: "Cách viết số khác mẫu, giá trị vẫn đúng." };
+    if (numericMatch !== undefined) return presentationResult(numericMatch);
     // A heading may differ while the only change to the drawing is a line break.
     const raw = normalize(test.output), first = raw.match(/\S+/)?.[0];
     if (first) {
@@ -331,32 +311,16 @@ export function classifyTestResult(result, task, test, presentation) {
       for (let at = actual.indexOf(first); at > 0; at = actual.indexOf(first, at + 1)) {
         const prefix = actual.slice(0, at);
         if (!prefix.trim() || removeHeadings(prefix, pattern, task).trim()) continue;
-        const reason = lineBreakReason(actual.slice(at), raw);
-        if (reason) return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-          penalty: presentationSeverity(actual, expected, presentation), detail: reason + " Kiểm tra cả nhãn theo mẫu." };
+        if (hasLineBreakDifference(actual.slice(at), raw)) return presentationResult(expected);
       }
     }
   }
-  if (!strict && candidates.some(value => sameNumericValuesInText(actual, value, task)))
-    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, expected, presentation), detail: "Cách viết số khác mẫu, giá trị vẫn đúng." };
-  if (!strict && candidates.some(value => sameTokens(actual, value)))
-    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, expected, presentation), detail: "Khoảng trắng hoặc chữ hoa, chữ thường khác mẫu." };
+  if (!strict && candidates.some(value => sameNumericValuesInText(actual, value, task))) return presentationResult(expected);
+  if (!strict && candidates.some(value => sameTokens(actual, value))) return presentationResult(expected);
   if (!strict && (changedLabel(actual, expected, presentation) || reorderedLabels(actual, expected, presentation) ||
       (presentation.promptText && expected.startsWith(presentation.promptText) && actual === expected.slice(presentation.promptText.length)) ||
-      actual === normalize(test.output)))
-    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, expected, presentation), detail: presentationReason(actual, expected, presentation) };
-  if (stripOutputTailWhitespace(actual) === stripOutputTailWhitespace(expected)) {
-    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, expected, presentation),
-      detail: presentationReason(actual, expected, presentation) };
-  }
-  if (semanticMatch(actual, normalize(test.output), task, presentation)) {
-    return { status: "PRESENTATION", message: "ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY",
-      penalty: presentationSeverity(actual, expected, presentation),
-      detail: presentationReason(actual, expected, presentation) };
-  }
+      actual === normalize(test.output))) return presentationResult(expected);
+  if (stripOutputTailWhitespace(actual) === stripOutputTailWhitespace(expected)) return presentationResult(expected);
+  if (semanticMatch(actual, normalize(test.output), task, presentation)) return presentationResult(expected);
   return { status: "FAIL", message: "SAI", penalty: 0 };
 }

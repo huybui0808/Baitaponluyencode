@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Trình soạn thảo C++20 | Ôn luyện C++</title>
+  <script src="./js/theme.js"></script>
+  <link rel="stylesheet" href="./css/Style.css">
+  <link rel="stylesheet" href="./css/playground.css">
+</head>
+<body class="playground-page">
+  <header class="playground-header">
+    <a id="backToPractice" href="./index.html">Bài tập C++</a>
+    <div class="playground-header-actions"><div class="theme-picker" id="themePicker">
+            <button
+              class="theme-trigger"
+              id="themeTrigger"
+              type="button"
+              aria-label="Chọn màu giao diện"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="themeOptions"
+            >
+              <span class="theme-trigger-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5a7.5 7.5 0 1 0 0 15h1.1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7h1a2.7 2.7 0 0 0 2.7-2.7A7.5 7.5 0 0 0 10 2.5Z"/><circle cx="6.3" cy="9" r=".8"/><circle cx="8.5" cy="6" r=".8"/><circle cx="12" cy="6.2" r=".8"/></svg></span
+              ><span class="theme-trigger-label">Sage</span
+              ><span class="menu-chevron" aria-hidden="true"></span>
+            </button>
+            <div
+              class="theme-options"
+              id="themeOptions"
+              role="group"
+              aria-label="Chọn màu giao diện"
+              hidden
+            >
+              <div class="theme-menu-head">
+                <b>Giao diện</b><span>Chọn tông màu bạn thấy dễ nhìn</span>
+              </div>
+              <button
+                class="theme-choice"
+                type="button"
+                data-theme-choice="a"
+                aria-pressed="false"
+              >
+                <span
+                  class="theme-card-preview theme-preview-a"
+                  aria-hidden="true"
+                  ><i></i><b></b><em></em></span
+                ><span class="theme-choice-copy"
+                  ><b>A · Kem ấm</b><small>Nền dịu, nhấn xanh teal</small></span
+                ><span class="theme-choice-check" aria-hidden="true"></span>
+              </button>
+              <button
+                class="theme-choice"
+                type="button"
+                data-theme-choice="b"
+                aria-pressed="false"
+              >
+                <span
+                  class="theme-card-preview theme-preview-b"
+                  aria-hidden="true"
+                  ><i></i><b></b><em></em></span
+                ><span class="theme-choice-copy"
+                  ><b>B · Sage</b><small>Nền xanh nhạt, nhấn rừng</small></span
+                ><span class="theme-choice-check" aria-hidden="true"></span>
+              </button>
+              <button
+                class="theme-choice"
+                type="button"
+                data-theme-choice="c"
+                aria-pressed="false"
+              >
+                <span
+                  class="theme-card-preview theme-preview-c"
+                  aria-hidden="true"
+                  ><i></i><b></b><em></em></span
+                ><span class="theme-choice-copy"
+                  ><b>C · Xanh xám</b
+                  ><small>Nền mát, nhấn xanh lam</small></span
+                ><span class="theme-choice-check" aria-hidden="true"></span>
+              </button>
+              <button
+                class="theme-choice"
+                type="button"
+                data-theme-choice="d"
+                aria-pressed="false"
+              >
+                <span
+                  class="theme-card-preview theme-preview-d"
+                  aria-hidden="true"
+                  ><i></i><b></b><em></em></span
+                ><span class="theme-choice-copy"
+                  ><b>D · Tối dịu</b
+                  ><small>Nền tối than, nhấn bạc hà</small></span
+                ><span class="theme-choice-check" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div></div>
+  </header>
+  <main class="playground-main">
+    <div class="playground-heading">
+      <h1>Trình soạn thảo C++</h1>
+    </div>
+    <div class="playground-workspace">
+    <div class="editorbox">
+
+          <div class="playground-filebar">
+            <div id="fileTabs" class="playground-tabs" role="group" aria-label="Các tệp đang mở"></div>
+            <details class="playground-more">
+              <summary> Tệp </summary>
+              <div class="playground-more-menu">
+                <button class="btn" type="button" id="newFile">Tệp mới</button>
+                <button class="btn" type="button" id="loadCppFile">Mở tệp</button>
+                <input id="cppFileInput" type="file" accept=".cpp,text/x-c++src,text/plain" hidden />
+                <button class="btn" type="button" id="saveFile">Tải .cpp</button>
+                <button class="btn" type="button" id="renameFile">Đổi tên</button>
+              </div>
+            </details>
+          <details class="playground-settings">
+          <summary>Cài đặt</summary>
+          <div class="playground-settings-panel">
+          <div class="code-tools" id="codeTools" role="group" aria-label="Cài đặt trình soạn code" hidden>
+            <label class="code-font-label" for="codeFontSize">
+              <span class="code-font-mark" aria-hidden="true">Aa</span>
+              <input
+                id="codeFontSize"
+                class="code-font-input"
+                type="number"
+                inputmode="numeric"
+                min="12"
+                max="28"
+                step="1"
+                value="16"
+                aria-label="Cỡ chữ code (từ 12 đến 28 px)"
+                aria-describedby="codeFontHint"
+              />
+            </label>
+            <div class="code-setting">
+              <span>Màu</span>
+              <button type="button" id="codeThemeTrigger" class="code-theme-trigger" aria-haspopup="dialog" aria-controls="codeThemeDialog" hidden>
+                <span class="code-palette-preview" aria-hidden="true"></span>
+                <span id="codeThemeName">Dark+</span><svg class="code-trigger-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+              <select id="codeTheme" aria-label="Màu giao diện trình soạn code">
+                <optgroup label="Theme tối">
+                  <option value="dark-plus">Dark+</option>
+                  <option value="dark-modern">Dark Modern</option>
+                  <option value="monokai">Monokai</option>
+                  <option value="dracula">Dracula</option>
+                  <option value="one-dark">One Dark</option>
+                  <option value="solarized-dark">Solarized Dark</option>
+                  <option value="tokyo-night">Tokyo Night</option>
+                  <option value="tokyo-storm">Tokyo Night Storm</option>
+                  <option value="tokyo-moon">Tokyo Night Moon</option>
+                  <option value="catppuccin-mocha">Catppuccin Mocha</option>
+                  <option value="catppuccin-macchiato">Catppuccin Macchiato</option>
+                  <option value="catppuccin-frappe">Catppuccin Frappé</option>
+                  <option value="nord">Nord</option>
+                  <option value="gruvbox-dark">Gruvbox Dark</option>
+                  <option value="github-dark">GitHub Dark</option>
+                  <option value="github-dimmed">GitHub Dark Dimmed</option>
+                  <option value="night-owl">Night Owl</option>
+                  <option value="rose-pine">Rosé Pine</option>
+                  <option value="rose-pine-moon">Rosé Pine Moon</option>
+                  <option value="everforest-dark">Everforest Dark</option>
+                  <option value="kanagawa-wave">Kanagawa Wave</option>
+                  <option value="ayu-dark">Ayu Dark</option>
+                  <option value="ayu-mirage">Ayu Mirage</option>
+                </optgroup>
+                <optgroup label="Theme sáng">
+                  <option value="light-plus">Light+</option>
+                  <option value="light-modern">Light Modern</option>
+                  <option value="solarized-light">Solarized Light</option>
+                  <option value="catppuccin-latte">Catppuccin Latte</option>
+                  <option value="tokyo-day">Tokyo Night Day</option>
+                  <option value="gruvbox-light">Gruvbox Light</option>
+                  <option value="github-light">GitHub Light</option>
+                  <option value="rose-pine-dawn">Rosé Pine Dawn</option>
+                  <option value="ayu-light">Ayu Light</option>
+                </optgroup>
+              </select>
+            </div>
+            <label class="code-setting" for="codeMode">
+              Kiểu
+              <select id="codeMode" aria-label="Kiểu soạn code">
+                <option value="vs">VS Code</option>
+                <option value="dev">Dev-C++</option>
+              </select>
+            </label>
+            <label class="code-setting code-wrap-setting" for="codeWrap">
+              <input id="codeWrap" type="checkbox"> Xuống dòng dài
+            </label>
+            <span class="code-font-hint" id="codeFontHint" role="status" aria-live="polite" hidden></span>
+          </div>
+          <div class="playground-run-settings">
+            <button class="btn" type="button" id="compileOnly">Chỉ biên dịch</button>
+            <label class="playground-limit" for="runLimit">Giới hạn chạy
+              <select id="runLimit">
+                <option value="1">1 giây</option><option value="5">5 giây</option>
+                <option value="10" selected>10 giây</option><option value="30">30 giây</option>
+              </select>
+            </label>
+          </div>
+          </div>
+          </details>
+          <div class="playground-run-actions" role="group" aria-label="Chạy chương trình">
+            <button class="btn primary" type="button" id="runone">Chạy</button>
+            <button class="btn cancel-run" type="button" id="cancelrun" hidden>Dừng</button>
+          </div>
+          </div>
+          <p id="fileLoadStatus" class="file-load-status" aria-live="polite"></p>
+          <dialog id="codeThemeDialog" class="code-theme-dialog" aria-labelledby="codeThemeTitle">
+            <div class="code-theme-heading">
+              <div><h2 id="codeThemeTitle">Chọn theme code</h2></div>
+              <button type="button" class="code-theme-close" aria-label="Đóng bộ chọn theme">×</button>
+            </div>
+            <div class="code-theme-filters">
+              <input type="search" class="code-theme-search" placeholder="Tìm theme..." aria-label="Tìm theme code" />
+              <div class="code-theme-tabs" role="group" aria-label="Lọc theme">
+                <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+                <button type="button" data-filter="dark" aria-pressed="false">Tối</button>
+                <button type="button" data-filter="light" aria-pressed="false">Sáng</button>
+              </div>
+            </div>
+            <div class="code-theme-grid"></div>
+            <p class="code-theme-empty" hidden>Không tìm thấy theme phù hợp.</p>
+          </dialog>
+          <div class="code-quickbar" id="codeQuickbar" role="group" aria-label="Phím hỗ trợ viết code" hidden>
+            <div class="code-command-keys">
+              <button type="button" data-editor-command="completion" aria-label="Mở gợi ý C++">Gợi ý</button>
+              <button type="button" data-editor-command="indent" aria-label="Thụt lề">Tab</button>
+              <button type="button" data-editor-command="outdent" aria-label="Lùi thụt lề">Shift Tab</button>
+            </div>
+            <div class="code-quickbar-scroll">
+            <button type="button" data-insert="{" data-pair="}" aria-label="Chèn cặp ngoặc nhọn">{ }</button>
+            <button type="button" data-insert="(" data-pair=")" aria-label="Chèn cặp ngoặc tròn">( )</button>
+            <button type="button" data-insert="[" data-pair="]" aria-label="Chèn cặp ngoặc vuông">[ ]</button>
+            <button type="button" data-insert="&quot;" data-pair="&quot;" aria-label="Chèn cặp dấu nháy kép">&quot; &quot;</button>
+            <button type="button" data-insert="'" data-pair="'" aria-label="Chèn cặp dấu nháy đơn">' '</button>
+            <button type="button" data-insert=";" aria-label="Chèn dấu chấm phẩy">;</button>
+            <button type="button" data-insert="," aria-label="Chèn dấu phẩy">,</button>
+            <button type="button" data-insert=":" aria-label="Chèn dấu hai chấm">:</button>
+            <button type="button" data-insert="::" aria-label="Chèn toán tử phạm vi">::</button>
+            <button type="button" data-insert="&lt;" aria-label="Chèn dấu nhỏ hơn">&lt;</button>
+            <button type="button" data-insert="&gt;" aria-label="Chèn dấu lớn hơn">&gt;</button>
+            <button type="button" data-insert="&lt;&lt;" aria-label="Chèn toán tử xuất hai dấu nhỏ hơn">&lt;&lt;</button>
+            <button type="button" data-insert="&gt;&gt;" aria-label="Chèn toán tử nhập hai dấu lớn hơn">&gt;&gt;</button>
+            <button type="button" data-insert="=" aria-label="Chèn dấu bằng">=</button>
+            <button type="button" data-insert="#" aria-label="Chèn dấu thăng">#</button>
+            <button type="button" data-insert="+" aria-label="Chèn dấu cộng">+</button>
+            <button type="button" data-insert="-" aria-label="Chèn dấu trừ">−</button>
+            <button type="button" data-insert="*" aria-label="Chèn dấu nhân">*</button>
+            <button type="button" data-insert="/" aria-label="Chèn dấu chia">/</button>
+            <button type="button" data-insert="%" aria-label="Chèn dấu chia lấy dư">%</button>
+            <button type="button" data-insert="&amp;" aria-label="Chèn dấu và">&amp;</button>
+            <button type="button" data-insert="|" aria-label="Chèn dấu hoặc">|</button>
+            <button type="button" data-insert="!" aria-label="Chèn dấu chấm than">!</button>
+            </div>
+          </div>
+          <div class="code-editor" id="codeEditor">
+          <textarea
+            id="code"
+            spellcheck="false"
+            autocapitalize="off"
+            autocorrect="off"
+            aria-label="Trình soạn thảo mã C++ cơ bản"
+          ></textarea>
+          </div>
+          <div class="playground-editor-footer">
+          <div class="editor-resize" id="editorResize" role="separator" aria-label="Kéo để đổi chiều cao khung code" aria-orientation="horizontal" aria-controls="codeEditor" tabindex="0" title="Kéo để đổi chiều cao; dùng phím mũi tên lên xuống khi chọn"></div>
+          <div class="code-statusbar"><span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span><span id="codePosition">C++20</span></div>
+          </div>
+          <p class="code-keyboard-help" id="codeKeyboardHelp">Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>
+
+          </div>
+    <section class="playground-console-panel" id="consolePanel" tabindex="-1" aria-label="Nhập và xuất chương trình">
+      <div class="playground-console">
+            <div class="playground-input"><label for="stdin">Dữ liệu nhập <span>stdin</span></label>
+              <textarea id="stdin" spellcheck="false" placeholder="Nhập dữ liệu cho chương trình..."></textarea>
+              <div id="mobileRunSlot"></div>
+            </div>
+            <div class="runresult playground-result">
+              <div class="playground-output-head"><b>Kết quả</b></div>
+              <div id="runstatus" class="status" role="status" aria-live="polite" tabindex="-1"></div>
+              <div id="outputViews" class="playground-output-views" role="group" aria-label="Cách xem kết quả" hidden>
+                <button type="button" id="viewConsole" aria-pressed="true">Kèm input</button>
+                <button type="button" id="viewStdout" aria-pressed="false">stdout</button>
+              </div>
+              <p id="previewHint" class="playground-preview-hint" hidden>Xem trước ghép input theo lời nhắc. Chọn stdout để xem nguyên văn.</p>
+              <pre id="consolePreview" aria-label="Xem trước kèm input" hidden></pre>
+              <pre id="runoutput" aria-label="Stdout nguyên văn"></pre>
+              <div id="errorSection" hidden><b>Thông báo lỗi</b><pre id="runerror"></pre></div>
+            </div>
+          </div>
+
+          <p class="playground-note">Mỗi tệp chạy riêng. Bản nháp lưu trên trình duyệt này.</p>
+        </section>
+    </div>
+  </main>
+  <script type="module" src="./js/playground.js"></script>
+</body>
+</html>

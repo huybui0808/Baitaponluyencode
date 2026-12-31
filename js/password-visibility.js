@@ -121,7 +121,7 @@ function drawWave(input, wave, time) {
   const opacity = Math.abs(Math.cos(Math.PI * smooth));
   const strength = Math.sin(Math.PI * smooth);
   wave.alpha.setAttribute("slope", opacity.toFixed(4));
-  wave.displacement.setAttribute("scale", (16 * strength).toFixed(3));
+  wave.displacement.setAttribute("scale", (8 * strength).toFixed(3));
   wave.offset.setAttribute("dx", (64 * smooth).toFixed(3));
   if (progress === .5 || old === .5) {
     setInputType(input, progress === .5 ? (wave.target ? "text" : "password") : (progress > .5 ? "text" : "password"));

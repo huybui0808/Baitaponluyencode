@@ -566,8 +566,7 @@ main {
   background: var(--syntax-bg);
   resize: vertical;
 }
-.code-editor > #code,
-.code-editor > #codeHighlight {
+.code-editor > #code {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
@@ -582,19 +581,12 @@ main {
   white-space: pre;
   overflow: auto;
 }
-.code-editor > #codeHighlight {
-  pointer-events: none;
-  display: block;
-  background: var(--syntax-bg);
-  color: var(--syntax-fg);
-  overflow: hidden;
-}
 textarea#code { resize: none; }
 textarea#code {
   width: 100%;
   height: 300px;
-  background: transparent;
-  color: transparent;
+  background: var(--syntax-bg);
+  color: var(--syntax-fg);
   border: 1px solid transparent;
   border-radius: 12px;
   font: 16px/1.65 var(--mono);
@@ -616,14 +608,7 @@ textarea#code {
   --syntax-operator: #67dfff;
   --syntax-caret: #8ac5ff;
 }
-.code-editor:focus-within {
-  border-color: var(--syntax-function);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--syntax-function) 20%, transparent);
-}
-textarea#code::selection {
-  background: rgb(97 175 239 / 30%);
-  color: transparent;
-}
+.code-editor:focus-within { border-color: var(--syntax-function); }
 .cpp-comment { color: var(--syntax-comment); font-style: italic; }
 .cpp-keyword { color: var(--syntax-keyword); }
 .cpp-type { color: var(--syntax-type); }

@@ -113,6 +113,18 @@ export function summarizeStreak(rawDays, today) {
   };
 }
 
+// VI: Gộp ngày đã xác nhận với dấu mốc lưu trên máy, mỗi ngày chỉ tính một lần.
+// EN: Count durable local marks immediately, without duplicating confirmed days.
+export function effectiveStreakDays(confirmed, pending) {
+  const days = new Map(confirmed.map((day) => [day.study_date, day]));
+  for (const entry of pending) {
+    if (!entry.rejected && !days.has(entry.studyDate)) {
+      days.set(entry.studyDate, { study_date: entry.studyDate, problem_id: entry.problemId, local: true });
+    }
+  }
+  return [...days.values()];
+}
+
 export function calendarCells(year, month) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12)
     throw new RangeError("Invalid calendar month");

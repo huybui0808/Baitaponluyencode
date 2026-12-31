@@ -643,22 +643,49 @@
 .editor-resize:hover, .editor-resize:focus-visible { background: var(--ed-picked); }
 #codeEditor:not(.is-ready) { border-radius: 10px; }
 #codeEditor > #code {
-  position: static; display: block; height: 100%; width: 100%; border: 0; border-radius: 0;
+  position: static; display: block; height: 100%; width: 100%; border: 0; border-radius: inherit;
   padding: 12px; margin: 0; background: var(--ed-bg); color: var(--ed-fg); caret-color: var(--ed-cursor);
   font: var(--editor-font-size, 16px)/1.65 var(--mono); white-space: pre; resize: none;
 }
-#codeEditor > #code::selection { color: inherit; background: var(--ed-selection); }
-#codeEditor .cm-editor { height: 100%; font-size: var(--editor-font-size, 16px); background: var(--ed-bg); color: var(--ed-fg); }
+#codeEditor > #code::selection { color: var(--ed-selection-fg); background: var(--ed-selection-visible); }
+#codeEditor .cm-editor { height: 100%; border-radius: inherit; font-size: var(--editor-font-size, 16px); background: var(--ed-bg); color: var(--ed-fg); }
 #codeEditor .cm-editor.cm-focused { outline: 2px solid var(--ed-cursor); outline-offset: -2px; }
-#codeEditor .cm-scroller { overflow: auto; font-family: var(--mono); line-height: 1.65; font-variant-ligatures: none; }
+#codeEditor .cm-scroller { overflow: auto; border-radius: inherit; font-family: var(--mono); line-height: 1.65; font-variant-ligatures: none; }
 #codeEditor .cm-content { padding: 10px 0; caret-color: var(--ed-cursor); }
 #codeEditor .cm-line { padding: 0 12px 0 6px; }
 #codeEditor .cm-gutters { background: var(--ed-gutter); color: var(--ed-muted); border-right: 1px solid var(--ed-border); }
 #codeEditor .cm-activeLineGutter { background: var(--ed-selection); color: var(--ed-fg); }
 #codeEditor .cm-activeLine { background: var(--ed-line); }
-#codeEditor .cm-cursor { border-left-color: var(--ed-cursor); }
-#codeEditor .cm-selectionBackground, #codeEditor .cm-focused .cm-selectionBackground,
-#codeEditor .cm-content ::selection { background: var(--ed-selection); }
+/* VI: Số dòng và đường thụt lề theo bảng màu editor. EN: Theme-aware code guides. */
+#codeEditor {
+  --ed-indent-guide: color-mix(in srgb, var(--ed-muted) 35%, var(--ed-bg));
+  --ed-selection-visible: #365f86;
+  --ed-selection-fg: #ffffff;
+}
+.editorbox:is([data-editor-theme="light-plus"], [data-editor-theme="light-modern"],
+  [data-editor-theme="solarized-light"], [data-editor-theme="catppuccin-latte"],
+  [data-editor-theme="tokyo-day"], [data-editor-theme="gruvbox-light"],
+  [data-editor-theme="github-light"], [data-editor-theme="rose-pine-dawn"],
+  [data-editor-theme="ayu-light"]) #codeEditor {
+  --ed-selection-visible: #a8c9f0;
+  --ed-selection-fg: #17283f;
+}
+#codeEditor .cm-lineNumbers .cm-gutterElement { padding: 0 7px 0 9px; }
+#codeEditor .cm-foldGutter .cm-gutterElement { padding: 0 3px; }
+#codeEditor .cm-indent-guide {
+  border-inline-start: 1px solid var(--ed-indent-guide);
+  margin-inline-start: -1px;
+}
+/* VI: Dùng vùng chọn gốc của trình duyệt trên nội dung đang sửa.
+   EN: Select the actual text using the browser's native selection. */
+#codeEditor .cm-content::selection, #codeEditor .cm-content ::selection {
+  background: var(--ed-selection-visible);
+  color: var(--ed-selection-fg);
+}
+@media (forced-colors: active) {
+  #codeEditor > #code::selection, #codeEditor .cm-content::selection,
+  #codeEditor .cm-content ::selection { background: Highlight; color: HighlightText; }
+}
 #codeEditor .cm-matchingBracket, #codeEditor .cm-searchMatch {
   background: var(--ed-selection); outline: 1px solid var(--ed-cursor); color: var(--ed-fg);
 }
@@ -886,6 +913,11 @@
   text-shadow: none;
 }
 .code-theme-preview :is(b, i, em, strong) { font-weight: 600; }
+.code-wrap-setting { white-space: nowrap; }
+.code-wrap-setting input { margin: 0; accent-color: var(--accent); }
+@media (max-width: 600px) {
+  body .code-tools .code-wrap-setting { font-size: 12px; padding: 2px 5px; }
+}
 @media (max-width: 600px) {
   .code-theme-dialog { width: calc(100vw - 24px); min-width: 0; }
   .code-theme-grid, .code-theme-card { min-width: 0; }

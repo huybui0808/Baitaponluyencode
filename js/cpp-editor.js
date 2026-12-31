@@ -1,9 +1,12 @@
 import { createCppCompletion } from './cpp-completion.js';
 import { setupCodeThemePicker } from './code-theme-picker.js';
+import { cppIndentGuides } from './cpp-indent-guides.js';
 
 // VI: Editor chuyên dụng; textarea giữ vai trò cầu nối với bộ chấm hiện có.
 // EN: A real editor, with the existing textarea as the grading/draft bridge.
-export function createCppEditor({ textarea, host, shell }) {
+export function createCppEditor({ textarea, host, shell,
+  runCommand = () => document.getElementById('runone').click(),
+  gradeCommand = () => document.getElementById('runall').click() }) {
   const status = document.getElementById('codeSaveStatus');
   const position = document.getElementById('codePosition');
   const tools = document.getElementById('codeTools');
@@ -12,6 +15,7 @@ export function createCppEditor({ textarea, host, shell }) {
   const fontHint = document.getElementById('codeFontHint');
   const themeInput = document.getElementById('codeTheme');
   const modeInput = document.getElementById('codeMode');
+  const wrapInput = document.getElementById('codeWrap');
   const help = document.getElementById('codeKeyboardHelp');
   const suggestButton = quickbar?.querySelector('[data-editor-command="completion"]');
   const resizeHandle = document.getElementById('editorResize');
@@ -52,7 +56,7 @@ export function createCppEditor({ textarea, host, shell }) {
     }
   };
   applyTheme();
-  setupCodeThemePicker(themeInput);
+  const syncThemePicker = setupCodeThemePicker(themeInput);
   applyMode();
   themeInput?.addEventListener('change', () => {
     editorTheme = editorThemes.has(themeInput.value) ? themeInput.value : 'dark-plus';
@@ -132,13 +136,40 @@ export function createCppEditor({ textarea, host, shell }) {
     position.textContent = `Dòng ${line.number}, cột ${cursor - line.from + 1}`;
   };
   const applyWrap = () => {
+    if (wrapInput) wrapInput.checked = wrapping;
     if (view) view.dispatch({ effects: wrapConfig.reconfigure(wrapping ? cm.EditorView.lineWrapping : []) });
   };
+  if (wrapInput) {
+    wrapInput.checked = wrapping;
+    wrapInput.addEventListener('change', () => {
+      wrapping = wrapInput.checked;
+      applyWrap();
+      saveSettings();
+    });
+  }
   const applyFont = () => {
     host.style.setProperty('--editor-font-size', `${fontSize}px`);
     if (fontInput) fontInput.value = String(fontSize);
     view?.requestMeasure();
   };
+  const restoreSettings = () => {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem('onluyencpp_editor_settings') || '{}'); } catch { return; }
+    if (editorThemes.has(saved.editorTheme)) editorTheme = saved.editorTheme;
+    if (Number.isFinite(Number(saved.fontSize)) && Number(saved.fontSize) > 0) fontSize = clampFont(Number(saved.fontSize));
+    if (typeof saved.wrapping === 'boolean') wrapping = saved.wrapping;
+    editorMode = saved.editorMode === 'dev' ? 'dev' : 'vs';
+    applyTheme();
+    syncThemePicker?.();
+    applyMode();
+    applyFont();
+    applyWrap();
+    if (Number.isFinite(Number(saved.editorHeight)) && Number(saved.editorHeight) >= 200) setHeight(Number(saved.editorHeight));
+  };
+  window.addEventListener('pageshow', event => { if (event.persisted) restoreSettings(); });
+  window.addEventListener('storage', event => {
+    if (event.key === 'onluyencpp_editor_settings') restoreSettings();
+  });
   const commitFontSize = (raw, { showFeedback = true } = {}) => {
     if (inputTimer) { window.clearTimeout(inputTimer); inputTimer = 0; }
     const text = String(raw ?? '').trim();
@@ -247,7 +278,7 @@ export function createCppEditor({ textarea, host, shell }) {
   };
   attachFontControls();
   void viewport;
-  const ready = import('../vendor/codemirror/codemirror-6.0.2-r3.js').then(module => {
+  const ready = import('../vendor/codemirror/codemirror-6.0.2-r5.js').then(module => {
     cm = module;
     wrapConfig = new cm.Compartment();
     modeConfig = new cm.Compartment();
@@ -263,19 +294,35 @@ export function createCppEditor({ textarea, host, shell }) {
       { tag: [t.operator, t.operatorKeyword], color: 'var(--ed-operator)' },
       { tag: t.comment, color: 'var(--ed-comment)' },
     ]);
-    extensions = [cm.basicSetup, cm.cpp(), cm.syntaxHighlighting(highlighting),
+    extensions = [cm.editorSetup, cm.cpp(), cm.syntaxHighlighting(highlighting), cppIndentGuides(cm),
       cm.EditorState.tabSize.of(4), cm.indentUnit.of('    '),
       modeConfig.of(modeExtension()),
       cm.Prec.high(cm.keymap.of([{ key: 'Tab', run: cm.acceptCompletion }])),
-      cm.keymap.of([cm.indentWithTab,
-        { key: 'Mod-Enter', run: () => { document.getElementById('runone').click(); return true; } },
-        { key: 'Mod-Shift-Enter', run: () => { document.getElementById('runall').click(); return true; } }]),
+      cm.Prec.highest(cm.keymap.of([
+        { key: 'Mod-Enter', run: () => { runCommand(); return true; } },
+        { key: 'Mod-Shift-Enter', run: () => { gradeCommand(); return true; } },
+      ])),
+      cm.keymap.of([cm.indentWithTab]),
       wrapConfig.of(wrapping ? cm.EditorView.lineWrapping : []),
       cm.EditorView.contentAttributes.of({ 'aria-label': 'Trình soạn thảo mã C++',
         'aria-describedby': 'codeKeyboardHelp', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' }),
       cm.EditorView.updateListener.of(update => {
         if (update.docChanged) publish();
         if (update.docChanged || update.selectionSet) updateStatus();
+        if (editorMode === 'vs' && update.docChanged &&
+            update.transactions.some(tr => tr.isUserEvent('input.type'))) {
+          const { head } = update.state.selection.main;
+          const line = update.state.doc.lineAt(head);
+          const before = line.text.slice(0, head - line.from);
+          if (/(?:\.|->|::|#\s*include\s*[<"])$/.test(before)) {
+            // VI: Mở gợi ý sau dấu truy cập thành viên hoặc dấu mở thư viện.
+            const current = update.state;
+            queueMicrotask(() => {
+              if (editorMode === 'vs' && update.view.hasFocus && update.view.state === current)
+                cm.startCompletion(update.view);
+            });
+          }
+        }
       }),
     ];
     view = new cm.EditorView({ parent: host, state: cm.EditorState.create({ doc: normalize(textarea.value), extensions }) });
@@ -320,5 +367,6 @@ export function createCppEditor({ textarea, host, shell }) {
     status.textContent = 'Chế độ nhập cơ bản — tải lại trang để bật editor nâng cao';
     return false;
   });
-  return { ready, setTask, replaceSource, syncFromTextarea, setSaved };
+  return { ready, setTask, replaceSource, syncFromTextarea, setSaved,
+    focus: () => view ? view.focus() : textarea.focus() };
 }

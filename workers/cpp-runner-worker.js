@@ -46,10 +46,12 @@ self.onmessage = async (event) => {
       wasi_snapshot_preview1: wasi.wasiImport,
     });
     self.postMessage({ type: "started" });
-    wasi.start(instance);
+    // VI: WASI.start trả mã thoát, kể cả khi chương trình gọi proc_exit.
+    // EN: The WASI wrapper catches proc_exit and returns its exit code.
+    const exitCode = wasi.start(instance);
     stdout += stdoutDecoder.decode();
     stderr += stderrDecoder.decode();
-    self.postMessage({ type: "finished", stdout, stderr, exitCode: 0 });
+    self.postMessage({ type: "finished", stdout, stderr, exitCode });
   } catch (error) {
     stdout += stdoutDecoder.decode();
     stderr += stderrDecoder.decode();

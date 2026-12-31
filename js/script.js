@@ -1,13 +1,14 @@
 import { classifyTestResult } from './checker.js';
 import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
 import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.js';
-import { initStreak, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
+import { initStreak, localStreakView, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
 import { shiftStudyDate, streakFlameSvg, streakTier, summarizeStreak } from './streak-core.js';
 import { bundledPartUrls } from './task-parts.js';
 import { renderCppHighlight } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
+import { compileCode, compileRun } from './cpp-runtime.js';
 import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
 initPasswordVisibility(document);
 // Logic giao dien, chay code, cham diem va luu tien do.
@@ -305,7 +306,6 @@ const LEGACY_LATEST_SCORE_KEY = "tlu_cpp_latest_scores_v1";
 const PROBLEM_RESET_VERSION_KEY = "tlu_cpp_problem_reset_versions_v1";
 const SCORE_PRECISION = 1_000_000;
 const TEST_TIME_LIMIT_MS = 1000;
-const COMPILER_TIMEOUT_MS = 90_000;
 const activeRuns = new Map(); // Một bài có tối đa một phiên chạy tại một thời điểm.
 const runViews = new Map(); // Kết quả/progress được giữ riêng theo ID bài khi chuyển bài.
 let nextRunId = 1;
@@ -489,7 +489,7 @@ function renderAuthBox() {
   const roleText = { student: "Học viên", admin: "Admin", super_admin: "Super Admin" }[myRole] || myRole;
   const accountHead = currentUser
     ? `<div class="ud-head"><b>${escapeHTML(userDisplayName())}</b><small>${escapeHTML(currentUser.email || "")}</small><span class="ud-role ${isAdm ? "adm" : ""}">${roleText}</span></div>`
-    : '<div class="ud-head"><b>Điều hướng</b><small>Chọn khu vực bạn muốn mở</small></div>';
+    : '<div class="ud-head"><b>Điều hướng</b></div>';
   const accountActions = currentUser
     ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
     : supabase
@@ -500,7 +500,7 @@ function renderAuthBox() {
     : '<span class="menu-trigger-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></span>';
   const accountLabel = currentUser ? escapeHTML(userDisplayName())
     : '<span class="auth-full-label">Điều hướng</span><span class="auth-mobile-label">Menu</span>';
-  box.innerHTML = `<div class="user-menu ${currentUser ? "" : "unauthenticated"}"><button class="user-chip menu-trigger" data-auth="menu" type="button" aria-label="${currentUser ? `Tài khoản ${escapeHTML(userDisplayName())}` : "Mở menu đăng nhập và điều hướng"}" aria-haspopup="true" aria-expanded="false">${avatar}<span class="user-label ${currentUser ? "" : "auth-label"}">${accountLabel}</span><span class="menu-chevron" aria-hidden="true">▾</span></button><div class="user-dropdown" hidden>${accountHead}<div class="menu-section-label">Học tập & cộng đồng</div><a href="https://mo-phong-code.buitrunghuy20082.workers.dev/" target="_blank" rel="noopener noreferrer">▣ Mô phỏng</a><button data-auth="streak" type="button">🔥 Chuỗi ngày học</button><button data-auth="rank" type="button">🏆 Bảng xếp hạng</button><button data-auth="members" type="button">♙ Thành viên</button><button data-auth="submissions" type="button">▤ Bài đã nộp</button><button data-auth="info" type="button">ⓘ Thông tin</button>${currentUser ? '<div class="menu-separator"></div>' : ""}${accountActions}</div></div>`;
+  box.innerHTML = `<div class="user-menu ${currentUser ? "" : "unauthenticated"}"><button class="user-chip menu-trigger" data-auth="menu" type="button" aria-label="${currentUser ? `Tài khoản ${escapeHTML(userDisplayName())}` : "Mở menu đăng nhập và điều hướng"}" aria-haspopup="true" aria-expanded="false">${avatar}<span class="user-label ${currentUser ? "" : "auth-label"}">${accountLabel}</span><span class="menu-chevron" aria-hidden="true">▾</span></button><div class="user-dropdown" hidden>${accountHead}<div class="menu-section-label">Học tập & cộng đồng</div><a href="./editor.html" target="_blank" rel="noopener" aria-label="Trình soạn thảo C++ (mở trong thẻ mới)">⌘ Trình soạn thảo C++</a><a href="https://mo-phong-code.buitrunghuy20082.workers.dev/" target="_blank" rel="noopener noreferrer">▣ Mô phỏng</a><button data-auth="streak" type="button">🔥 Chuỗi ngày học</button><button data-auth="rank" type="button">🏆 Bảng xếp hạng</button><button data-auth="members" type="button">♙ Thành viên</button><button data-auth="submissions" type="button">▤ Bài đã nộp</button><button data-auth="info" type="button">ⓘ Thông tin</button>${currentUser ? '<div class="menu-separator"></div>' : ""}${accountActions}</div></div>`;
   bindAvatarImages(box);
 }
 // ----- Cửa sổ (overlay) -----
@@ -1425,7 +1425,11 @@ function formatLocalDate(value) {
 function canManagePassword(user) {
   return (user?.identities || []).some((identity) => identity.provider === "email");
 }
-function memberStreakMarkup(result) {
+function memberStreakMarkup(result, localView = null) {
+  if (localView) {
+    const remoteDays = Array.isArray(result.data?.days) ? result.data.days : [];
+    result = { data: { today: localView.today, days: [...remoteDays, ...localView.days] } };
+  }
   if (result.error || !result.data?.today)
     return '<section class="profile-streak profile-section"><h3>Chuỗi ngày học</h3><p class="profile-subtle">Chưa tải được chuỗi ngày học. Hãy thử mở lại hồ sơ khi có mạng hoặc sau khi cập nhật SQL.</p></section>';
   const today = String(result.data.today);
@@ -1508,7 +1512,7 @@ async function openProfile(userId) {
         <div class="profile-stat"><b>${Number(profile.total_correct || 0)}</b><span>Test đúng</span></div>
         <div class="profile-stat"><b>${Number(profile.total_points || 0).toFixed(2)}</b><span>Tổng điểm</span></div>
       </div>
-      ${memberStreakMarkup(streakResult)}
+      ${memberStreakMarkup(streakResult, ownProfile ? localStreakView(currentUser.id) : null)}
       <section class="profile-section profile-level-section" aria-label="Tiến độ cấp bậc">
         <h3>Tiến độ cấp bậc</h3>
         <div class="profile-level-track"><span style="width:${level.percent}%"></span></div>
@@ -1744,6 +1748,12 @@ $("renameConfirmButton").addEventListener("click", async () => {
 });
 // ----- Gắn sự kiện -----
 $("authBox").addEventListener("click", async (e) => {
+  if (e.target.closest('a[href="./editor.html"]')) {
+    const menu = $("authBox").querySelector(".user-dropdown");
+    if (menu) menu.hidden = true;
+    $("authBox").querySelector('[data-auth="menu"]')?.setAttribute("aria-expanded", "false");
+    return;
+  }
   const btn = e.target.closest("[data-auth]");
   if (!btn) return;
   const action = btn.dataset.auth;
@@ -2182,7 +2192,7 @@ function renderRunOutput(text) {
               : "test-result-fail";
       row.textContent = line;
       output.append(row);
-    } else if (line.includes("Điểm lượt này: ")) {
+    } else if (line.startsWith("Điểm lượt này: ")) {
       const summary = document.createElement("span");
       summary.className = "test-score-summary";
       summary.textContent = line;
@@ -2388,24 +2398,6 @@ function finishRun(job) {
   renderList();
   if (current.id === job.taskId) renderRunViewForCurrentTask();
 }
-function wait(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted)
-      return reject(new DOMException("Đã hủy phiên chấm.", "AbortError"));
-    const timer = setTimeout(done, ms);
-    function done() {
-      signal.removeEventListener("abort", cancel);
-      resolve();
-    }
-    function cancel() {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", cancel);
-      reject(new DOMException("Đã hủy phiên chấm.", "AbortError"));
-    }
-    signal.addEventListener("abort", cancel, { once: true });
-  });
-}
-
 function exportCurrentTaskPdf() {
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
@@ -2502,137 +2494,6 @@ $("resetcode").onclick = () => {
 $("clearcode").onclick = () => {
   codeEditor.replaceSource("");
 };
-
-function workerRequest(
-  workerUrl,
-  message,
-  { signal, timeoutMs, timeoutOnStartMessage = false, onStarted } = {},
-) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted)
-      return reject(new DOMException("Đã hủy phiên chấm.", "AbortError"));
-
-    const worker = new Worker(workerUrl, { type: "module" });
-    let settled = false;
-    let timer = null;
-    const cleanup = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      worker.terminate();
-    };
-    const finish = (callback, value) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      callback(value);
-    };
-    const onAbort = () =>
-      finish(
-        reject,
-        new DOMException("Đã hủy phiên chấm.", "AbortError"),
-      );
-    const startTimeout = () => {
-      if (timeoutMs && !timer)
-        timer = setTimeout(() => finish(resolve, { timedOut: true }), timeoutMs);
-    };
-    if (timeoutMs && !timeoutOnStartMessage) startTimeout();
-
-    signal?.addEventListener("abort", onAbort, { once: true });
-    worker.onmessage = (event) => {
-      if (event.data?.type === "started" && timeoutMs) {
-        startTimeout();
-        onStarted?.();
-        return;
-      }
-      finish(resolve, event.data);
-    };
-    worker.onerror = (event) =>
-      finish(reject, new Error(event.message || "Web Worker gặp lỗi."));
-    worker.postMessage(message);
-  });
-}
-
-async function waitForOfflineCache(signal) {
-  const serviceWorker = navigator.serviceWorker;
-  if (
-    !serviceWorker ||
-    location.protocol === "file:" ||
-    serviceWorker.controller ||
-    navigator.onLine
-  )
-    return;
-
-  // If this device has no active worker yet, waiting for `ready` can only add
-  // the old fixed delay; it cannot make offline compiler assets available.
-  const registration = await serviceWorker.getRegistration().catch(() => null);
-  if (signal?.aborted)
-    throw new DOMException("Đã hủy phiên chấm.", "AbortError");
-  if (!registration?.active) return;
-
-  await Promise.race([
-    serviceWorker.ready.catch(() => null),
-    wait(1000, signal).catch((error) => {
-      if (signal?.aborted) throw error;
-    }),
-  ]);
-  if (signal?.aborted)
-    throw new DOMException("Đã hủy phiên chấm.", "AbortError");
-}
-
-async function compileCode(code, signal, onStarted) {
-  if (!code.trim()) throw new Error("Bạn chưa dán mã nguồn C++.");
-  await waitForOfflineCache(signal);
-  const result = await workerRequest(
-    new URL("../workers/cpp-compiler-worker.js", import.meta.url),
-    { type: "compile", source: code },
-    {
-      signal,
-      timeoutMs: COMPILER_TIMEOUT_MS,
-      onStarted,
-    },
-  );
-  if (result.timedOut) {
-    const error = new Error(
-      "Compiler C++20 không phản hồi trong 90 giây. Worker đã được dừng; lượt này không chấm điểm. Hãy thử lại khi tài nguyên đã tải xong hoặc kiểm tra kết nối.",
-    );
-    error.code = "COMPILER_TIMEOUT";
-    throw error;
-  }
-  if (result.type === "compile-error") {
-    const error = new Error(result.message || "Biên dịch thất bại.");
-    error.code = "COMPILE_ERROR";
-    throw error;
-  }
-  if (result.type !== "compiled" || !result.module)
-    throw new Error("Compiler không trả về chương trình đã biên dịch.");
-  return result.module;
-}
-
-async function runCompiled(module, stdin, signal) {
-  const result = await workerRequest(
-    new URL("../workers/cpp-runner-worker.js", import.meta.url),
-    { type: "run", module, input: stdin },
-    {
-      signal,
-      timeoutMs: TEST_TIME_LIMIT_MS,
-      timeoutOnStartMessage: true,
-    },
-  );
-  if (result.timedOut)
-    return {
-      output: "",
-      stderr: "",
-      timeLimitExceeded: true,
-      exitCode: "TLE",
-    };
-  return {
-    output: String(result.stdout || "").replace(/\r\n?/g, "\n"),
-    stderr: String(result.stderr || "").trimEnd(),
-    runtimeError: result.runtimeError || "",
-    timeLimitExceeded: false,
-    exitCode: String(result.exitCode ?? 1),
-  };
-}
 
 function createRunnerSession(module, signal) {
   const worker = new Worker(
@@ -2756,14 +2617,8 @@ async function* runCompiledBatch(module, tests, signal) {
   }
 }
 
-async function compileRun(stdin, code, signal, onCompileStarted) {
-  const module = await compileCode(code, signal, onCompileStarted);
-  return runCompiled(module, stdin, signal);
-}
 function normalize(s) {
-  return String(s ?? "")
-    .replace(/\r/g, "")
-    .trimEnd();
+  return String(s ?? "").replace(/\r\n?/g, "\n");
 }
 function scoreStatusClass(passed, total) {
   const ratio = total ? passed / total : 0;
@@ -2816,11 +2671,15 @@ $("runone").onclick = async () => {
           : "partial";
     if (target) await saveRunSubmission(job, null, target.no, singleRunOutcome);
     job.state = "completed";
-    const transcript = taskPresentation(task, stdin).renderConsoleOutput(result.output, stdin);
     const stdout = result.output || "";
+    // VI: Input tự nhập không thuộc một test cụ thể, chỉ hiển thị stdout thực.
+    const transcript = target
+      ? taskPresentation(task, stdin).renderConsoleOutput(stdout, stdin)
+      : stdout;
     const text = result.timeLimitExceeded
       ? "Kết quả: TIME LIMIT EXCEEDED (TLE)\nChương trình vượt giới hạn thực thi 1,0 giây."
-      : "Kết quả chạy:\n" + (transcript || "(không có output)") +
+      : (grade.status === "PRESENTATION" ? "Kết quả: ĐÚNG THUẬT TOÁN · LỖI TRÌNH BÀY (PE).\n" : "") +
+        "Kết quả chạy:\n" + (transcript || "(không có output)") +
         (transcript !== stdout ? "\n\nOutput thực (stdout, chưa ghép input):\n" + (stdout || "(không có output)") : "") +
         (result.stderr ? "\n\nStandard error:\n" + result.stderr : "") +
         (result.runtimeError ? "\n\nRuntime error:\n" + result.runtimeError : "") +
@@ -2831,10 +2690,12 @@ $("runone").onclick = async () => {
       job,
       result.timeLimitExceeded
         ? "QUÁ THỜI GIAN (TLE) · Vượt giới hạn 1,0 giây."
+        : !target && result.exitCode !== "0"
+        ? "LỖI THỰC THI · Mã thoát " + result.exitCode + "."
         : grade.message,
       ok
         ? "ok"
-        : grade.status === "CUSTOM"
+        : grade.status === "CUSTOM" && result.exitCode === "0"
           ? ""
         : grade.status === "PRESENTATION"
           ? "warn"
@@ -2995,6 +2856,10 @@ $("runall").onclick = async () => {
     const summary = suspendedForRun
       ? `\n\nHoàn tất: ${job.pass}/${job.total} test đúng thuật toán; ${job.formatErrors} test lỗi trình bày. Tài khoản đang bị đình chỉ nên lượt này không được tính điểm.\nĐiểm cao nhất đã lưu trước đó: ${best.toFixed(2)}/10.${cloudNote}`
       : `\n\nHoàn tất: ${job.pass}/${job.total} test đúng thuật toán; ${job.formatErrors} test lỗi trình bày.\nTrừ ${appliedPenalty.toFixed(2)} điểm do trình bày. Điểm lượt này: ${score.toFixed(2)}/10.\nĐiểm cao nhất được lưu: ${best.toFixed(2)}/10${improved ? " (đã cập nhật)" : " (giữ nguyên, không bị giảm)"}.${cloudNote}`;
+    // Keep save failures visible without adding lines to the score summary.
+    const notices = [cloudNote, historyNote].map(note => note.trim())
+      .filter(note => /Chưa |cần kết nối|đình chỉ/i.test(note));
+    if (notices.length) showAppToast("Bài " + job.taskId + " · " + notices.join(" · "), "error");
     updateJobView(
       job,
       `Đã chấm xong bài ${job.taskId}: ${job.pass}/${job.total} test đúng · Điểm cao nhất ${best.toFixed(2)}/10.`,

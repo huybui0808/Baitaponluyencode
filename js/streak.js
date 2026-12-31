@@ -1,6 +1,6 @@
 import {
   DEFAULT_STREAK_TIME_ZONE, STREAK_MILESTONES, calendarCells,
-  streakFlameSvg, streakTier, studyDateAt, summarizeStreak,
+  effectiveStreakDays, streakFlameSvg, streakTier, studyDateAt, summarizeStreak,
 } from "./streak-core.js";
 import { pendingStreakDays } from "./streak-sync.js";
 
@@ -11,11 +11,12 @@ const snapshotKey = (userId) => `onluyencpp_streak_snapshot_${userId}`;
 const knownUserKey = "onluyencpp_streak_known_user";
 const state = {
   userId: null, timezone: DEFAULT_STREAK_TIME_ZONE, pendingTimezone: null,
-  pendingEffectiveAt: null, days: [], pending: [], error: "", serverOffset: 0,
+  pendingEffectiveAt: null, days: [], pending: [], error: "", syncError: "", serverOffset: 0,
   calendarYear: 0, calendarMonth: 0, loading: false,
 };
 let options = null;
 let refreshToken = 0;
+let pendingReadToken = 0;
 let celebrationTimer = 0;
 const flushingUsers = new Set();
 const retryAfterFlush = new Set();
@@ -47,6 +48,7 @@ function activeUserId() {
 
 function currentInstant() { return Date.now() + state.serverOffset; }
 function currentStudyDate() { return studyDateAt(currentInstant(), state.timezone); }
+function countedDays() { return effectiveStreakDays(state.days, state.pending); }
 
 function loadSnapshot(userId) {
   try {
@@ -80,7 +82,7 @@ function paintRecent() {
   const root = byId("streakRecent");
   root.replaceChildren();
   if (!state.userId) { root.textContent = "Đăng nhập để xem lịch sử ngày học."; return; }
-  const recent = [...state.days].sort((a, b) => b.study_date.localeCompare(a.study_date)).slice(0, 3);
+  const recent = countedDays().sort((a, b) => b.study_date.localeCompare(a.study_date)).slice(0, 3);
   if (!recent.length) { root.textContent = "Chưa có ngày học nào được lưu."; return; }
   for (const entry of recent) {
     const item = document.createElement("div");
@@ -107,8 +109,9 @@ function paintCalendar(today) {
   byId("streakMonthLabel").textContent = `Tháng ${month}/${year}`;
   const todayMonth = today.slice(0, 7);
   byId("streakNextMonth").disabled = `${year}-${String(month).padStart(2, "0")}` >= todayMonth;
-  const confirmed = new Set(state.days.map((entry) => entry.study_date));
-  const pending = new Set(state.pending.map((entry) => entry.studyDate));
+  const confirmed = new Set(countedDays().map((entry) => entry.study_date));
+  const pending = new Set(state.pending.filter(entry => !entry.rejected).map(entry => entry.studyDate));
+  const synced = new Set(state.days.map(entry => entry.study_date));
   for (const date of calendarCells(year, month)) {
     const cell = document.createElement("span");
     cell.className = "streak-day";
@@ -116,10 +119,10 @@ function paintCalendar(today) {
     if (date) {
       cell.textContent = String(Number(date.slice(8)));
       cell.classList.toggle("done", confirmed.has(date));
-      cell.classList.toggle("pending", !confirmed.has(date) && pending.has(date));
+      cell.classList.toggle("pending", pending.has(date) && !synced.has(date));
       cell.classList.toggle("today", date === today);
       cell.classList.toggle("future", date > today);
-      cell.setAttribute("aria-label", `${date.split("-").reverse().join("/")}: ${confirmed.has(date) ? "Đã học" : pending.has(date) ? "Chờ đồng bộ" : date > today ? "Chưa tới" : "Chưa học"}`);
+      cell.setAttribute("aria-label", `${date.split("-").reverse().join("/")}: ${pending.has(date) && !synced.has(date) ? "Chờ đồng bộ" : confirmed.has(date) ? "Đã học" : date > today ? "Chưa tới" : "Chưa học"}`);
     } else cell.setAttribute("aria-hidden", "true");
     root.append(cell);
   }
@@ -129,34 +132,39 @@ function paint() {
   if (!options) return;
   const today = currentStudyDate();
   if (!state.calendarYear) setMonthFromToday();
-  // VI: Chỉ hiển thị số ngày Supabase đã xác nhận; lượt cục bộ có trạng thái riêng.
-  // EN: Count only server-confirmed days; keep local pending marks separate.
-  const summary = summarizeStreak(state.days, today);
-  const confirmedToday = state.days.some((entry) => entry.study_date === today);
-  const pendingToday = state.pending.some((entry) => entry.studyDate === today);
+  // VI: Dấu mốc đã lưu trên máy được tính ngay, kể cả khi chưa đồng bộ.
+  // EN: Count locally saved marks immediately, including while offline.
+  const summary = summarizeStreak(countedDays(), today);
+  const rejected = state.pending.filter((entry) => entry.rejected);
+  const pending = state.pending.filter((entry) => !entry.rejected);
+  const rejectionNote = rejected.some((entry) => /Suspended accounts/i.test(entry.rejected))
+    ? "Tài khoản đang bị đình chỉ; ngày học bị từ chối không được tính."
+    : rejected.some((entry) => /Offline study time/i.test(entry.rejected))
+      ? "Có ngày học quá hạn xác minh; hãy thử đồng bộ lại."
+      : "Có bài chưa được máy chủ chấp nhận; hãy thử đồng bộ lại.";
   const count = state.userId ? summary.current : 0;
   const tier = streakTier(count);
   const badge = byId("streakNav");
   badge.dataset.tier = String(tier);
   badge.querySelector(".streak-flame-frame").innerHTML = streakFlameSvg(tier, "navbar");
-  badge.dataset.pending = state.pending.length ? "true" : "false";
-  badge.title = state.pending.length ? "Chuỗi đã xác nhận; có lượt học đang chờ đồng bộ" : "Mở chuỗi ngày học";
-  badge.setAttribute("aria-label", state.userId ? `Chuỗi ngày học: ${count} ngày${state.pending.length ? ", đang chờ đồng bộ" : ""}. Mở chi tiết` : "Đăng nhập để xem chuỗi ngày học");
+  badge.dataset.pending = pending.length ? "true" : "false";
+  badge.title = pending.length ? "Có ngày học đang chờ đồng bộ" : "Mở chuỗi ngày học";
+  badge.setAttribute("aria-label", state.userId ? `Chuỗi ngày học: ${count} ngày${pending.length ? ", đang chờ đồng bộ" : ""}. Mở chi tiết` : "Đăng nhập để xem chuỗi ngày học");
   byId("streakNavCount").textContent = state.userId ? String(count) : "—";
   const page = byId("streakOverlay").querySelector(".streak-page");
   page.dataset.tier = String(tier);
   page.querySelector(".streak-number .streak-flame").outerHTML = streakFlameSvg(tier, "streak-page");
   byId("streakCurrent").textContent = String(count);
   byId("streakLongest").textContent = `${state.userId ? summary.longest : 0} ngày`;
-  byId("streakToday").textContent = !state.userId ? "Đăng nhập" : confirmedToday ? "Đã học" : pendingToday ? "Chờ đồng bộ" : "Chưa học";
+  byId("streakToday").textContent = !state.userId ? "Đăng nhập" : summary.completedToday ? "Đã học" : "Chưa học";
   byId("streakTodayNote").textContent = !state.userId
     ? "Đăng nhập để lưu chuỗi học của bạn."
-    : confirmedToday ? "Ngày học này đã được xác nhận."
-      : pendingToday ? "Lượt nộp đã lưu trên thiết bị, đang chờ xác nhận."
+    : summary.completedToday ? "Đã lưu ngày học hôm nay."
         : summary.pendingToday ? "Chuỗi hôm qua còn nguyên; hãy nộp một bài hôm nay."
           : "Nộp và chấm xong một bài để bắt đầu chuỗi.";
   byId("streakSyncStatus").textContent = !state.userId ? "Đăng nhập để đồng bộ trên các thiết bị."
-    : state.error || (state.pending.length ? `${state.pending.length} ngày học đang chờ đồng bộ.`
+    : rejected.length ? rejectionNote
+      : state.syncError || state.error || (pending.length ? "Đã lưu trên thiết bị; đang đồng bộ với tài khoản."
       : navigator.onLine ? "Đã đồng bộ với tài khoản." : "Đang offline; hiển thị dữ liệu đã lưu trên thiết bị.");
   byId("streakRetry").hidden = !state.pending.length;
   byId("streakRetry").disabled = !navigator.onLine || !options.getUser();
@@ -198,8 +206,14 @@ async function checkCelebration(day, userId) {
 }
 
 async function readPending(userId) {
-  try { state.pending = await pendingStreakDays.list(userId); }
-  catch (_) { state.pending = []; state.error = "Trình duyệt không lưu được ngày học offline."; }
+  const token = ++pendingReadToken;
+  try {
+    const entries = await pendingStreakDays.list(userId);
+    if (token === pendingReadToken && state.userId === userId) state.pending = entries;
+  } catch (_) {
+    if (token === pendingReadToken && state.userId === userId)
+      state.error = "Trình duyệt không đọc được ngày học đã lưu trên thiết bị.";
+  }
 }
 
 async function flushPending(userId) {
@@ -210,29 +224,33 @@ async function flushPending(userId) {
   try {
    for (const entry of [...state.pending]) {
     if (activeUserId() !== userId) return;
+    if (entry.rejected) continue;
     let data;
     let error;
     try {
       ({ data, error } = await streakRpc(client, "claim_streak_day", {
         p_event_id: entry.eventId, p_problem_id: entry.problemId,
-        p_completed_at: entry.completedAt, p_offline: entry.offline,
+        p_completed_at: entry.completedAt,
+        p_offline: entry.offline || currentInstant() - Date.parse(entry.completedAt) > 60_000,
       }));
     } catch (_) {
       error = { message: "timeout" };
     }
     if (activeUserId() !== userId) return;
     if (error) {
+      if (/This problem is unavailable|Suspended accounts|Offline study time/i.test(error.message || "")) {
+        entry.rejected = String(error.message).slice(0, 180);
+        ++pendingReadToken;
+        try { await pendingStreakDays.put(entry); } catch (_) {}
+        if (activeUserId() !== userId) return;
+        paint();
+        continue;
+      }
       if (!entry.offline && error.code !== "PGRST202") {
         entry.offline = true;
         try { await pendingStreakDays.put(entry); } catch (_) {}
       }
-      state.error = /Offline study time/i.test(error.message || "")
-        ? "Ngày học offline cần xác minh thời điểm; dấu mốc vẫn được giữ trên thiết bị."
-        : error.code === "PGRST202" ? "Chức năng chuỗi cần áp dụng SQL 20261205 trên Supabase."
-          : /This problem is unavailable/i.test(error.message || "")
-            ? "Bài này chưa được xuất bản trong Supabase nên chưa thể lưu chuỗi."
-            : /Suspended accounts/i.test(error.message || "")
-              ? "Tài khoản đang bị đình chỉ nên lượt này không được tính vào chuỗi."
+      state.syncError = error.code === "PGRST202" ? "Chức năng chuỗi cần áp dụng SQL 20261205 trên Supabase."
           : /timeout/i.test(error.message || "")
             ? "Supabase chưa phản hồi trong 10 giây. Lượt học vẫn nằm trên thiết bị và sẽ được gửi lại."
             : `Supabase chưa lưu ngày học: ${String(error.message || error.code || "lỗi kết nối").slice(0, 180)}`;
@@ -241,7 +259,7 @@ async function flushPending(userId) {
     }
     if (!/^(recorded|already_counted)$/.test(data?.status || "")
         || !/^\d{4}-\d{2}-\d{2}$/.test(data?.study_date || "")) {
-      state.error = "Supabase trả dữ liệu chuỗi không hợp lệ; lượt học vẫn được giữ để thử lại.";
+      state.syncError = "Supabase trả dữ liệu chuỗi không hợp lệ; lượt học vẫn được giữ để thử lại.";
       paint();
       return;
     }
@@ -249,11 +267,17 @@ async function flushPending(userId) {
       state.days.push({ study_date: data.study_date, problem_id: entry.problemId, celebrated_at: null });
       saveSnapshot();
     }
-    try { await pendingStreakDays.delete(entry.key); } catch (_) { /* The server still deduplicates by event ID. */ }
+    try { await pendingStreakDays.delete(entry.key, userId); } catch (_) {
+      state.syncError = "Đã lưu với tài khoản nhưng chưa dọn được dấu mốc trên thiết bị.";
+      paint();
+      return;
+    }
+    if (activeUserId() !== userId) return;
+    ++pendingReadToken;
     state.pending = state.pending.filter((item) => item.key !== entry.key);
-    state.error = "";
+    state.syncError = "";
     paint();
-    await loadRemote(userId, false);
+    await loadRemote(userId);
     if (data?.status === "recorded") await checkCelebration(data.study_date, userId);
    }
   } finally {
@@ -263,7 +287,7 @@ async function flushPending(userId) {
   }
 }
 
-async function loadRemote(userId, flush = true) {
+async function loadRemote(userId) {
   const client = options?.getSupabase();
   if (!client || !navigator.onLine || options.getUser()?.id !== userId) return;
   let data;
@@ -292,7 +316,6 @@ async function loadRemote(userId, flush = true) {
   state.pendingEffectiveAt = data?.pending_effective_at || null;
   state.serverOffset = data?.server_time ? new Date(data.server_time).getTime() - Date.now() : 0;
   saveSnapshot();
-  if (flush) await flushPending(userId);
   setMonthFromToday();
   paint();
   if (!state.pending.length) await checkCelebration(currentStudyDate(), userId);
@@ -302,19 +325,24 @@ export async function refreshStreak() {
   if (!options) return;
   const userId = activeUserId();
   const token = ++refreshToken;
-  if (!userId) { state.userId = null; state.days = []; state.pending = []; state.error = ""; paint(); return; }
+  if (!userId) { state.userId = null; state.days = []; state.pending = []; state.error = ""; state.syncError = ""; paint(); return; }
   if (state.userId !== userId) {
     state.userId = userId;
     state.days = [];
     state.pending = [];
     state.timezone = DEFAULT_STREAK_TIME_ZONE;
+    state.pendingTimezone = null;
+    state.pendingEffectiveAt = null;
+    state.serverOffset = 0;
+    state.error = "";
+    state.syncError = "";
     state.calendarYear = 0;
     loadSnapshot(userId);
   }
   await readPending(userId);
   if (token !== refreshToken || state.userId !== userId) return;
   paint();
-  await loadRemote(userId);
+  await Promise.all([loadRemote(userId), flushPending(userId)]);
 }
 
 export function setStreakSession(user) {
@@ -323,6 +351,12 @@ export function setStreakSession(user) {
     state.userId = user.id;
     state.days = [];
     state.pending = [];
+    state.timezone = DEFAULT_STREAK_TIME_ZONE;
+    state.pendingTimezone = null;
+    state.pendingEffectiveAt = null;
+    state.serverOffset = 0;
+    state.error = "";
+    state.syncError = "";
     state.calendarYear = 0;
     loadSnapshot(user.id);
   } else {
@@ -336,6 +370,11 @@ export function setStreakSession(user) {
 
 export function streakUserId() { return activeUserId(); }
 
+export function localStreakView(userId) {
+  if (!userId || state.userId !== userId) return null;
+  return { today: currentStudyDate(), days: countedDays() };
+}
+
 export async function recordCompletedBatch({ problemId, userIdAtStart, suspended }) {
   const userId = activeUserId();
   if (!userId || userId !== userIdAtStart || suspended) return;
@@ -348,12 +387,16 @@ export async function recordCompletedBatch({ problemId, userIdAtStart, suspended
   const completedAt = new Date(currentInstant()).toISOString();
   const studyDate = studyDateAt(completedAt, state.timezone);
   if (state.days.some((day) => day.study_date === studyDate)
-      || state.pending.some((entry) => entry.studyDate === studyDate)) return;
+      || state.pending.some((entry) => entry.studyDate === studyDate && !entry.rejected)) return;
   const entry = { key: `${userId}:${studyDate}`, eventId: crypto.randomUUID(), userId,
     problemId: Number(problemId), completedAt, studyDate, offline: !navigator.onLine };
   try {
     await pendingStreakDays.put(entry);
-    await readPending(userId);
+    if (activeUserId() !== userId || state.userId !== userId) return;
+    ++pendingReadToken;
+    state.pending = [...state.pending.filter((item) => item.key !== entry.key), entry];
+    state.error = "";
+    state.syncError = "";
     paint();
     if (navigator.onLine && options.getUser()?.id === userId) void flushPending(userId).catch((error) => {
       console.warn("Chưa đồng bộ được ngày học:", error);
@@ -361,7 +404,7 @@ export async function recordCompletedBatch({ problemId, userIdAtStart, suspended
       paint();
     });
   } catch (_) {
-    state.error = "Không lưu được ngày học chờ đồng bộ trên thiết bị này.";
+    state.error = "Không lưu được ngày học trên thiết bị này. Hãy kiểm tra quyền lưu trữ của trình duyệt.";
     paint();
   }
 }
@@ -388,7 +431,15 @@ export function initStreak(config) {
     list.append(option);
   }
   byId("streakNav").addEventListener("click", openStreak);
-  byId("streakRetry").addEventListener("click", () => { void refreshStreak(); });
+  byId("streakRetry").addEventListener("click", async () => {
+    const userId = activeUserId();
+    if (!userId) return;
+    for (const entry of state.pending.filter((item) => item.rejected)) {
+      const retry = { ...entry, rejected: null, offline: true };
+      try { await pendingStreakDays.put(retry); } catch (_) { continue; }
+    }
+    if (activeUserId() === userId) await refreshStreak();
+  });
   byId("streakContinue").addEventListener("click", () => {
     byId("streakOverlay").hidden = true;
     if (!document.querySelector(".auth-overlay:not([hidden])")) document.body.classList.remove("no-scroll");
@@ -425,6 +476,9 @@ export function initStreak(config) {
     await refreshStreak();
   });
   window.addEventListener("online", () => { void refreshStreak(); });
+  window.addEventListener("storage", (event) => {
+    if (event.key?.startsWith("onluyencpp_streak_pending_v2:")) void refreshStreak();
+  });
   window.addEventListener("focus", () => { void refreshStreak(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void refreshStreak(); });
   setInterval(() => {

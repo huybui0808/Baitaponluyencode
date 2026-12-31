@@ -52,6 +52,17 @@
     if (!picker || !trigger || !options) return;
 
     syncButtons();
+    const restoreTheme = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!allowedThemes.has(saved)) return;
+        selectedTheme = saved;
+        document.documentElement.dataset.theme = saved;
+        syncButtons();
+      } catch {}
+    };
+    window.addEventListener("pageshow", event => { if (event.persisted) restoreTheme(); });
+    window.addEventListener("storage", event => { if (event.key === STORAGE_KEY) restoreTheme(); });
     trigger.addEventListener("click", () => {
       const open = options.hidden;
       options.hidden = !open;
@@ -69,7 +80,7 @@
       root.style.setProperty("--theme-ripple-y", `${((bounds.top + bounds.height / 2) / innerHeight) * 100}%`);
       const applyTheme = () => { root.dataset.theme = theme; syncButtons(); };
       const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (document.startViewTransition && !reducedMotion) {
+      if (document.startViewTransition && !reducedMotion && !document.body.classList.contains("playground-page")) {
         const transition = document.startViewTransition(applyTheme);
         const clearRipple = () => {
           root.style.removeProperty("--theme-ripple-x");
