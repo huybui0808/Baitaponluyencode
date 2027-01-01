@@ -1,6 +1,6 @@
 // VI: Cập nhật giao diện và tái sử dụng compiler đã cache, tránh tải lại khoảng 95 MB. EN: Refresh the app shell while reusing cached compiler assets to avoid another ~95 MB download.
 // Bump the patch for static UI/cache revisions; minor/major for app-level changes.
-const CACHE_NAME = "onluyencpp-offline-v2.1.88";
+const CACHE_NAME = "onluyencpp-offline-v2.1.91";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const APP_FILES = [
   "./js/playground.js",
   "./js/console-preview.js",
   "./js/cpp-runtime.js",
+  "./js/grade-persistence.js",
   "./css/Style.css",
   "./css/base.css",
   "./css/accounts.css",

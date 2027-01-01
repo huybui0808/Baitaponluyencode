@@ -20,20 +20,11 @@ function fieldChanged(existing, incoming, field) {
   return comparableText(existing?.[field]) !== comparableText(incoming?.[field]);
 }
 
+export function isProblemReplacement(existing, incoming) {
+  return Boolean(existing && incoming && fieldChanged(existing, incoming, "title") &&
+    fieldChanged(existing, incoming, "statement"));
+}
+
 export function findReplacedProblems(tasks, existingById) {
-  return tasks.filter((task) => {
-    const existing = existingById.get(task.id);
-    if (!existing) return false;
-
-    const titleChanged = fieldChanged(existing, task, "title");
-    const statementChanged = fieldChanged(existing, task, "statement");
-    const inputChanged = fieldChanged(existing, task, "input");
-    const outputChanged = fieldChanged(existing, task, "output");
-
-    // A title plus statement change identifies the replacement in this project.
-    // If the title stays the same, require the statement and both I/O descriptions
-    // to change. Test data, sample values and constraints alone never reset progress.
-    return (titleChanged && statementChanged) ||
-      (statementChanged && inputChanged && outputChanged);
-  });
+  return tasks.filter((task) => isProblemReplacement(existingById.get(task.id), task));
 }

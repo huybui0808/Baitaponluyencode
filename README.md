@@ -10,6 +10,13 @@ ONLUYENC++ là website luyện lập trình C++20, hướng đến người họ
 - Test mẫu giúp người học tự kiểm tra. Vì chương trình và dữ liệu chấm chạy phía trình duyệt, đây là công cụ luyện tập; không nên dùng làm hệ thống thi có test bí mật.
 - Supabase phục vụ tài khoản, tiến độ, lịch sử nộp và danh mục bài đã xuất bản. Quyền đọc mã nguồn bài nộp cần được bảo vệ bằng chính sách/RPC phía cơ sở dữ liệu.
 
+## Triển khai Cloudflare Workers
+
+- Trong Workers Builds, kết nối repository và chọn nhánh `main`, thư mục gốc là `/`, lệnh deploy là `npx wrangler deploy`. `wrangler.jsonc` tự chạy `node cloudflare-build.mjs` trước khi triển khai.
+- Script tạo `cloudflare-assets/` từ tài nguyên web và kiểm tra các import, tệp cache offline, manifest trước khi tải lên. Có thể chạy riêng bằng `node cloudflare-build.mjs` để kiểm tra.
+- Hai tệp compiler lớn được Worker chuyển tiếp từ GitHub Pages. Cần bật GitHub Pages cho repository và giữ các tệp compiler tương ứng tại địa chỉ đã cấu hình trong `cloudflare-worker.js`.
+- Sau khi deploy, kiểm tra trang chủ và `/editor.html`, đăng nhập rồi chấm đủ một bài để xác nhận lịch sử và điểm được lưu trên Supabase.
+
 ## Thành phần chính
 
 - `index.html`, `css/`, `js/`: giao diện, điều hướng, trình soạn thảo và logic ứng dụng.

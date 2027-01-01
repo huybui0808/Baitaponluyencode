@@ -19,9 +19,14 @@ export default {
     }
 
     const upstreamUrl = new URL(url.pathname.slice(1), GITHUB_PAGES_ORIGIN);
-    const upstream = await fetch(upstreamUrl, { method: request.method });
+    let upstream;
+    try {
+      upstream = await fetch(upstreamUrl, { method: request.method });
+    } catch {
+      return new Response("Compiler asset unavailable", { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
     const headers = new Headers(upstream.headers);
-    headers.set("Cache-Control", "public, max-age=86400");
+    headers.set("Cache-Control", upstream.ok ? "public, max-age=86400" : "no-store");
 
     return new Response(upstream.body, {
       status: upstream.status,

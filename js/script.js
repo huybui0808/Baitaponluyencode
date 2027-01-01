@@ -9,6 +9,7 @@ import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
+import { persistCompletedGrade } from './grade-persistence.js';
 import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
 initPasswordVisibility(document);
 // Logic giao dien, chay code, cham diem va luu tien do.
@@ -355,45 +356,50 @@ function scoreStoreKey(key, userId = currentUser?.id) {
 }
 async function reconcileProblemLearningResets() {
   if (!supabase || !navigator.onLine) return false;
-  const { data, error } = await supabase.rpc("get_problem_learning_reset_versions");
-  if (error) {
-    console.warn("Could not sync task reset markers:", error.message);
+  try {
+    const { data, error } = await supabase.rpc("get_problem_learning_reset_versions");
+    if (error) {
+      console.warn("Could not sync task reset markers:", error.message);
+      return false;
+    }
+    const seen = readStore(PROBLEM_RESET_VERSION_KEY);
+    let changed = false;
+    for (const marker of data || []) {
+      const id = String(marker.problem_id);
+      const version = Number(marker.reset_version);
+      if (!Number.isInteger(version) || version <= Number(seen[id] || 0)) continue;
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key === SCORE_KEY || key === SCORE_META_KEY || key === LEGACY_LATEST_SCORE_KEY ||
+            key?.startsWith(`${SCORE_KEY}:`) || key?.startsWith(`${SCORE_META_KEY}:`)) keys.push(key);
+      }
+      for (const key of keys) {
+        const values = readStore(key);
+        if (Object.hasOwn(values, id)) {
+          delete values[id];
+          localStorage.setItem(key, JSON.stringify(values));
+        }
+      }
+      localStorage.removeItem(`cppcode_v2_${id}`);
+      const history = readStore(SCORE_HISTORY_KEY);
+      for (const key of Object.keys(history)) {
+        if (key.startsWith(`${id}:`)) delete history[key];
+      }
+      localStorage.setItem(SCORE_HISTORY_KEY, JSON.stringify(history));
+      seen[id] = version;
+      changed = true;
+    }
+    if (changed) {
+      localStorage.setItem(PROBLEM_RESET_VERSION_KEY, JSON.stringify(seen));
+      bestScores = readStore(scoreStoreKey(SCORE_KEY));
+      bestScoreMeta = readStore(scoreStoreKey(SCORE_META_KEY));
+    }
+    return changed;
+  } catch (error) {
+    console.warn("Không đồng bộ được dấu đặt lại tiến độ:", error);
     return false;
   }
-  const seen = readStore(PROBLEM_RESET_VERSION_KEY);
-  let changed = false;
-  for (const marker of data || []) {
-    const id = String(marker.problem_id);
-    const version = Number(marker.reset_version);
-    if (!Number.isInteger(version) || version <= Number(seen[id] || 0)) continue;
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key === SCORE_KEY || key === SCORE_META_KEY || key === LEGACY_LATEST_SCORE_KEY ||
-          key?.startsWith(`${SCORE_KEY}:`) || key?.startsWith(`${SCORE_META_KEY}:`)) keys.push(key);
-    }
-    for (const key of keys) {
-      const values = readStore(key);
-      if (Object.hasOwn(values, id)) {
-        delete values[id];
-        localStorage.setItem(key, JSON.stringify(values));
-      }
-    }
-    localStorage.removeItem(`cppcode_v2_${id}`);
-    const history = readStore(SCORE_HISTORY_KEY);
-    for (const key of Object.keys(history)) {
-      if (key.startsWith(`${id}:`)) delete history[key];
-    }
-    localStorage.setItem(SCORE_HISTORY_KEY, JSON.stringify(history));
-    seen[id] = version;
-    changed = true;
-  }
-  if (changed) {
-    localStorage.setItem(PROBLEM_RESET_VERSION_KEY, JSON.stringify(seen));
-    bestScores = readStore(scoreStoreKey(SCORE_KEY));
-    bestScoreMeta = readStore(scoreStoreKey(SCORE_META_KEY));
-  }
-  return changed;
 }
 window.addEventListener("problem-learning-reset", () => {
   void reconcileProblemLearningResets().then((changed) => {
@@ -1050,7 +1056,9 @@ async function saveCodeSubmission(taskId, code, passed = null, testNo = null, ou
       }));
     }
     if (error) throw error;
-    return data == null ? "" : "\nĐã lưu mã nguồn vào lịch sử bài nộp.";
+    return data == null
+      ? "\nLượt này không được lưu vào lịch sử vì bài đã đạt điểm tối đa."
+      : "\nĐã lưu mã nguồn vào lịch sử bài nộp.";
   } catch (error) {
     console.warn("Không lưu được lịch sử code:", error.message || error);
     return "\nChưa lưu được mã nguồn vào lịch sử bài nộp.";
@@ -2060,16 +2068,19 @@ function storageId(task) {
 // VI: Chuyen code cu sang khoa theo ID bai; neu khoa cu bi dung chung thi giu ban cu de ca hai bai khong mat code. EN: Migrate old code to task-ID keys and preserve ambiguous legacy keys.
 function loadSavedCode(task) {
   const key = "cppcode_" + storageId(task);
-  const currentValue = localStorage.getItem(key);
+  let currentValue, legacyValue;
+  try { currentValue = localStorage.getItem(key); } catch { return null; }
   if (currentValue !== null) return currentValue;
   if (Number(readStore(PROBLEM_RESET_VERSION_KEY)[task.id] || 0) > 0) return null;
   const legacyId = task.legacyId || task.id;
   const legacyKey = "cppcode_" + legacyId;
-  const legacyValue = localStorage.getItem(legacyKey);
+  try { legacyValue = localStorage.getItem(legacyKey); } catch { return null; }
   if (legacyValue === null) return null;
-  localStorage.setItem(key, legacyValue);
-  const owners = TASKS.filter((candidate) => String(candidate.legacyId || candidate.id) === String(legacyId));
-  if (owners.length === 1) localStorage.removeItem(legacyKey);
+  try {
+    localStorage.setItem(key, legacyValue);
+    const owners = TASKS.filter((candidate) => String(candidate.legacyId || candidate.id) === String(legacyId));
+    if (owners.length === 1) localStorage.removeItem(legacyKey);
+  } catch { /* Keep the original draft if storage is full or blocked. */ }
   return legacyValue;
 }
 function updateProgress() {
@@ -2837,8 +2848,8 @@ $("runall").onclick = async () => {
     } catch (streakError) {
       console.warn("Không ghi được ngày học; lượt chấm vẫn hợp lệ:", streakError);
     }
-    const [historyNote, cloudNote] = await Promise.all([
-      saveRunSubmission(
+    const [historyNote, cloudNote] = await persistCompletedGrade({
+      saveHistory: () => saveRunSubmission(
         job,
         job.pass,
         null,
@@ -2848,10 +2859,10 @@ $("runall").onclick = async () => {
             ? "wrong"
             : "partial",
       ),
-      suspendedForRun
+      saveScore: () => suspendedForRun
         ? Promise.resolve("\nTài khoản đang bị đình chỉ: lượt chấm này không tính điểm.")
         : syncScoreAfterGrading(job.taskId, job.pass, score, job.testsTotal, testSetVersion(job.task)),
-    ]);
+    });
     const best = Number(currentBestScore(job.taskId) ?? (suspendedForRun ? 0 : score));
     const summary = suspendedForRun
       ? `\n\nHoàn tất: ${job.pass}/${job.total} test đúng thuật toán; ${job.formatErrors} test lỗi trình bày. Tài khoản đang bị đình chỉ nên lượt này không được tính điểm.\nĐiểm cao nhất đã lưu trước đó: ${best.toFixed(2)}/10.${cloudNote}`

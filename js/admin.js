@@ -3,7 +3,7 @@
 // việc ẩn nút ở giao diện chỉ để tiện dùng, KHÔNG phải lớp bảo mật.
 // VI: Công cụ quản trị được bổ sung theo yêu cầu của chủ dự án; AI có hỗ trợ viết và chỉnh sửa mã. EN: Admin tools follow the project owner's requirements; AI assisted with writing and editing code.
 import { buildExportParts, buildJsonZip } from "./admin-export.js";
-import { exceedsAutoResetLimit, findReplacedProblems, MAX_AUTO_RESET_PROBLEMS } from "./admin-import.js";
+import { exceedsAutoResetLimit, findReplacedProblems, isProblemReplacement, MAX_AUTO_RESET_PROBLEMS } from "./admin-import.js";
 import { bundledPartUrls } from "./task-parts.js";
 import { CONCEPT_NOTES, parsePresentationRules, taskPresentation } from "./problem-presentation.js";
 import { renderCppHighlight } from "./code-highlight.js";
@@ -687,6 +687,7 @@ async function openProblemEditor(id) {
     // Preserve the old built-in reminder until an admin saves an editable value.
     p.knowledge_note ??= CONCEPT_NOTES.get(Number(p.id)) || "";
     p.presentation_rules ??= "";
+    const originalIdentity = { title: p.title, statement: p.statement };
     const ed = {
       p,
       tests,
@@ -733,7 +734,7 @@ async function openProblemEditor(id) {
           <span style="color:var(--muted);font-size:12.5px">${isNew ? "Điền nội dung, thêm test rồi lưu." : esc(p.title)}</span></div>
           <button class="adm-iconbtn" data-x="close" aria-label="Đóng">✕</button></div>
         <div class="adm-subtabs"><button class="adm-subtab ${ed.tab === "info" ? "active" : ""}" data-tab="info">Nội dung</button>
-          <button class="adm-subtab ${ed.tab === "tests" ? "active" : ""}" data-tab="tests">Test case (${ed.tests.length})</button></div>
+        <button class="adm-subtab ${ed.tab === "tests" ? "active" : ""}" data-tab="tests">Test case (${ed.tests.length})</button></div>
         <div id="edBody"></div>
         <div class="adm-foot"><button class="adm-btn" data-x="close">Hủy</button><button class="adm-btn primary" data-x="save">Lưu thay đổi</button></div>`;
       const eb = panel.querySelector("#edBody");
@@ -891,7 +892,8 @@ async function openProblemEditor(id) {
     };
     const save = async () => {
       collect();
-        ed.resetLearning = Boolean(panel.querySelector("#fResetLearning")?.checked);
+      const resetChoice = panel.querySelector("#fResetLearning");
+      if (resetChoice) ed.resetLearning = resetChoice.checked;
       const n = ed.p.id;
       if (!Number.isInteger(n) || n < 1)
         return toast("Số bài phải là số nguyên dương.", "err");
@@ -905,6 +907,12 @@ async function openProblemEditor(id) {
           `Cần từ ${MIN_TESTS} đến ${MAX_TESTS} test để xuất bản (hiện ${ed.tests.length}).`,
           "err",
         );
+      if (!isNew && ed.resetLearning) {
+        if (!isProblemReplacement(originalIdentity, ed.p))
+          return toast("Chỉ xóa dữ liệu học viên khi tên và đề bài đã đổi thành bài khác.", "err");
+        if (!(await confirmBox(`Lưu bài ${pad3(n)} và xóa toàn bộ điểm, lịch sử nộp, thống kê của riêng bài này?`,
+          { danger: true, okText: "Xác nhận thay bài" }))) return;
+      }
       const btn = panel.querySelector("[data-x=save]");
       btn.disabled = true;
       try {
@@ -913,10 +921,6 @@ async function openProblemEditor(id) {
           (await q(sb.from("problems").select("id").eq("id", n).maybeSingle()))
         )
           throw new Error(`Bài số ${n} đã tồn tại.`);
-        if (!isNew && ed.resetLearning) {
-          await rpc("admin_reset_problem_learning_data", { p_problem: n });
-          window.dispatchEvent(new Event("problem-learning-reset"));
-        }
         const shouldSyncCatalog = Boolean(ed.wasPublished || ed.p.is_published);
         const row = {
           id: n,
@@ -941,10 +945,21 @@ async function openProblemEditor(id) {
           await rpc("admin_save_tests", { p_problem: n, p_tests: ed.tests });
         if (ed.testsDirty && ed.p.is_published)
           await q(sb.from("problems").update({ is_published: true }).eq("id", n));
+        let resetError = "";
+        if (!isNew && ed.resetLearning) {
+          try {
+            await rpc("admin_reset_problem_learning_data", { p_problem: n });
+            window.dispatchEvent(new Event("problem-learning-reset"));
+          } catch (error) { resetError = error.message; }
+        }
         dirty = true;
-        modal.remove();
         if (shouldSyncCatalog) await queueGitHubSync();
         else toast("Đã lưu bản nháp ở Supabase; xuất bản bài để đưa vào bản offline.", "ok");
+        if (resetError) {
+          btn.disabled = false;
+          return toast("Đã lưu bài nhưng chưa xóa dữ liệu học viên. Kiểm tra rồi thử lại: " + resetError, "err");
+        }
+        modal.remove();
         if (state.view === "problems") {
           await loadProblems();
           renderProblemList();

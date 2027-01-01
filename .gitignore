@@ -27,6 +27,7 @@ desktop.ini
 node_modules/
 dist/
 build/
+/cloudflare-assets/
 coverage/
 *.log
 npm-debug.log*
