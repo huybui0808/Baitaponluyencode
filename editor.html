@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://baitaponluyencode.buitrunghuy20082.workers.dev https://dcdvtpmihijzbieblwfa.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Trình soạn thảo C++20 | Ôn luyện C++</title>
   <script src="./js/theme.js"></script>
   <link rel="stylesheet" href="./css/Style.css">
@@ -100,22 +100,25 @@
   <main class="playground-main">
     <div class="playground-heading">
       <h1>Trình soạn thảo C++</h1>
+      <button type="button" class="feedback-link" data-feedback="other">Báo lỗi / góp ý</button>
     </div>
     <div class="playground-workspace">
     <div class="editorbox">
 
           <div class="playground-filebar">
             <div id="fileTabs" class="playground-tabs" role="group" aria-label="Các tệp đang mở"></div>
-            <details class="playground-more">
-              <summary> Tệp </summary>
-              <div class="playground-more-menu">
+            <details class="playground-more playground-file-menu" id="playgroundFileMenu">
+              <summary>Tệp</summary>
+              <div class="playground-file-actions" role="group" aria-label="Thao tác tệp">
                 <button class="btn" type="button" id="newFile">Tệp mới</button>
                 <button class="btn" type="button" id="loadCppFile">Mở tệp</button>
                 <input id="cppFileInput" type="file" accept=".cpp,text/x-c++src,text/plain" hidden />
                 <button class="btn" type="button" id="saveFile">Tải .cpp</button>
+                <button class="btn" type="button" id="sendCppFile">Chuyển file</button>
                 <button class="btn" type="button" id="renameFile">Đổi tên</button>
               </div>
             </details>
+            <button class="btn" type="button" id="copyPlaygroundCode">Sao chép code</button>
           <details class="playground-settings">
           <summary>Cài đặt</summary>
           <div class="playground-settings-panel">
@@ -227,11 +230,14 @@
           </dialog>
           <div class="code-quickbar" id="codeQuickbar" role="group" aria-label="Phím hỗ trợ viết code" hidden>
             <div class="code-command-keys">
-              <button type="button" data-editor-command="completion" aria-label="Mở gợi ý C++">Gợi ý</button>
               <button type="button" data-editor-command="indent" aria-label="Thụt lề">Tab</button>
               <button type="button" data-editor-command="outdent" aria-label="Lùi thụt lề">Shift Tab</button>
             </div>
-            <div class="code-quickbar-scroll">
+            <div class="code-quickbar-scroll" tabindex="0" role="group" aria-label="Ký hiệu và thao tác bổ sung">
+            <button type="button" data-editor-command="undo" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
+            <button type="button" data-editor-command="redo" title="Làm lại (Ctrl+Y)">Làm lại</button>
+            <button type="button" data-editor-command="comment" title="Bật hoặc tắt chú thích">Chú thích</button>
+            <button type="button" data-editor-command="search" title="Tìm trong mã (Ctrl+F)">Tìm</button>
             <button type="button" data-insert="{" data-pair="}" aria-label="Chèn cặp ngoặc nhọn">{ }</button>
             <button type="button" data-insert="(" data-pair=")" aria-label="Chèn cặp ngoặc tròn">( )</button>
             <button type="button" data-insert="[" data-pair="]" aria-label="Chèn cặp ngoặc vuông">[ ]</button>
@@ -297,6 +303,7 @@
         </section>
     </div>
   </main>
+  <script type="module" src="./js/feedback.js"></script>
   <script type="module" src="./js/playground.js"></script>
 </body>
 </html>

@@ -9,8 +9,25 @@
     "directory": "./cloudflare-assets",
     "binding": "ASSETS",
     "run_worker_first": [
+      "/api/feedback",
+      "/api/feedback/manage",
+      "/api/file-transfer/*",
       "/vendor/cpp-compiler/compiler/clang.wasm",
       "/vendor/cpp-compiler/compiler/sysroot.tar"
     ]
-  }
+  },
+  "ratelimits": [
+    { "name": "TRANSFER_LIMIT", "namespace_id": "18430571", "simple": { "limit": 120, "period": 60 } },
+    { "name": "TRANSFER_CREATE_LIMIT", "namespace_id": "18430572", "simple": { "limit": 20, "period": 60 } },
+    { "name": "FEEDBACK_LIMIT", "namespace_id": "18430573", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "d1_databases": [
+    {
+      "binding": "TRANSFER_DB",
+      "database_name": "onluyencpp-file-transfers",
+      "database_id": "6b104814-b958-49eb-b40b-7ecccc82ae11",
+      "migrations_dir": "./cloudflare/transfer-migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] }
 }

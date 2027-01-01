@@ -1,3 +1,6 @@
+import { setFeedbackClient } from './feedback-session.js';
+import { closeFeedbackAdmin, openFeedbackAdmin } from './feedback-admin.js';
+import { initCppFileTransfer } from './cpp-file-transfer.js';
 import { classifyTestResult } from './checker.js';
 import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
 import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.js';
@@ -350,7 +353,6 @@ for (const [id, value] of Object.entries(oldLatestScores)) {
 let accountSuspended = false;
 let confirmSignupOnce = false;
 let currentUser = null; // Người dùng Supabase đang đăng nhập (null = khách)
-const checkSiteAnnouncements = initSiteAnnouncements(() => supabase, () => currentUser);
 function scoreStoreKey(key, userId = currentUser?.id) {
   return userId ? `${key}:${userId}` : key;
 }
@@ -423,7 +425,9 @@ persistScores();
 const SUPABASE_URL = "https://dcdvtpmihijzbieblwfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Fb40gK9h5FiDyJSI05nH0g_TmXM8W-m";
 let supabase = null;
+setFeedbackClient(() => supabase);
 let supabaseInitPromise = null;
+const checkSiteAnnouncements = initSiteAnnouncements(() => supabase, () => currentUser);
 async function initializeSupabase() {
   if (!navigator.onLine) { renderAuthBox(); return null; }
   if (supabase) return supabase;
@@ -497,7 +501,7 @@ function renderAuthBox() {
     ? `<div class="ud-head"><b>${escapeHTML(userDisplayName())}</b><small>${escapeHTML(currentUser.email || "")}</small><span class="ud-role ${isAdm ? "adm" : ""}">${roleText}</span></div>`
     : '<div class="ud-head"><b>Điều hướng</b></div>';
   const accountActions = currentUser
-    ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
+    ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}${myRole === "super_admin" ? '<button data-auth="feedback-admin" type="button">▤ Quản lý báo cáo</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
     : supabase
       ? '<button data-auth="login" type="button" class="menu-login">Đăng nhập / Đăng ký</button>'
       : '<button data-auth="retry" type="button">Kết nối đăng nhập</button>';
@@ -953,6 +957,7 @@ setInterval(async () => {
 }, 30000);
 async function handleSession(session) {
   const user = session?.user || null;
+  if (currentUser?.id !== user?.id) { closeFeedbackAdmin(); myRole = "student"; }
   if (!user) {
     if (loadedForUser) {
       // Vừa đăng xuất: quay về điểm của khách trên thiết bị này
@@ -1811,6 +1816,7 @@ $("authBox").addEventListener("click", async (e) => {
     void loadSubmissions();
   } else if (action === "profile") openProfile(currentUser.id);
   else if (action === "admin") openAdminPanel();
+  else if (action === "feedback-admin" && myRole === "super_admin") openFeedbackAdmin();
   else if (action === "rename") renameUser();
   else if (action === "logout") await supabase.auth.signOut();
 });
@@ -2462,6 +2468,15 @@ $("toggleTests").addEventListener("click", () => {
   setTestListExpanded($("tests").classList.contains("collapsed"));
 });
 $("loadCppFile").addEventListener("click", () => $("cppFileInput").click());
+initCppFileTransfer($("sendCppFile"), () => ({
+  name: 'bai-' + current.id + '.cpp', code: $("code").value
+}), file => {
+  const code = $("code");
+  if (code.value.trim() && code.value !== file.code && !window.confirm('Thay mã đang soạn bằng file vừa nhận?')) return false;
+  code.value = file.code; code.dispatchEvent(new Event('input', { bubbles: true }));
+  $("fileLoadStatus").textContent = 'Đã nạp ' + file.name + '. Chưa chạy mã.';
+  $("fileLoadStatus").classList.remove('err');
+});
 $("cppFileInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   const status = $("fileLoadStatus");

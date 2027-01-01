@@ -17,7 +17,6 @@ export function createCppEditor({ textarea, host, shell,
   const modeInput = document.getElementById('codeMode');
   const wrapInput = document.getElementById('codeWrap');
   const help = document.getElementById('codeKeyboardHelp');
-  const suggestButton = quickbar?.querySelector('[data-editor-command="completion"]');
   const resizeHandle = document.getElementById('editorResize');
   const FONT_MIN = 12;
   const FONT_MAX = 28;
@@ -46,7 +45,6 @@ export function createCppEditor({ textarea, host, shell,
     : { override: [], activateOnTyping: false, defaultKeymap: false });
   const applyMode = () => {
     if (modeInput) modeInput.value = editorMode;
-    if (suggestButton) suggestButton.hidden = editorMode === 'dev';
     if (help) help.textContent = (editorMode === 'vs'
       ? 'Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · '
       : '') + 'Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.';
@@ -339,11 +337,26 @@ export function createCppEditor({ textarea, host, shell,
       const button = event.target.closest('button');
       if (!button || view.composing) return;
       view.focus();
-      if (button.dataset.editorCommand === 'completion') {
-        if (editorMode === 'vs') cm.startCompletion(view);
+      if (button.dataset.editorCommand === 'comment') {
+        const { from, to } = view.state.selection.main;
+        const doc = view.state.doc, first = doc.lineAt(from);
+        const last = doc.lineAt(to > from && doc.lineAt(to).from === to ? to - 1 : to);
+        const lines = [];
+        for (let number = first.number; number <= last.number; number++) lines.push(doc.line(number));
+        const contentLines = lines.filter(line => line.text.trim());
+        if (!contentLines.length && lines.length === 1) contentLines.push(first);
+        const uncomment = contentLines.length > 0 && contentLines.every(line => /^\s*\/\//.test(line.text));
+        const changes = contentLines.map(line => {
+          const indent = line.text.match(/^\s*/)[0].length;
+          const at = line.from + indent;
+          const remove = uncomment ? (line.text.slice(indent).startsWith('// ') ? 3 : 2) : 0;
+          return { from: at, to: at + remove, insert: uncomment ? '' : '// ' };
+        });
+        if (changes.length) view.dispatch({ changes, userEvent: 'input' });
         return;
       }
-      const commands = { indent: cm.indentMore, outdent: cm.indentLess };
+      const commands = { indent: cm.indentMore, outdent: cm.indentLess, undo: cm.undo,
+        redo: cm.redo, search: cm.openSearchPanel };
       const command = commands[button.dataset.editorCommand];
       if (command) { command(view); return; }
       const text = button.dataset.insert;

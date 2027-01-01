@@ -928,7 +928,7 @@
   .editorbox .runrow label.sub { color: var(--text); font-size: 12px; }
   .editorbox .runrow textarea#stdin { font-size: 15px; }
 }
-@media (hover: hover) and (pointer: fine) {
-  .code-quickbar { display: none; }
+@media (min-width: 769px) {
+  .code-quickbar:not([hidden]) { display: none; }
   #codeEditor { border-radius: 10px 10px 0 0; }
 }

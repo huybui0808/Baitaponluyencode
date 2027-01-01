@@ -1,8 +1,33 @@
 import { createCppEditor } from './cpp-editor.js';
 import { compileCode, runCompiled } from './cpp-runtime.js';
 import { consolePreview } from './console-preview.js';
+import { downloadCppFile, initCppFileTransfer } from './cpp-file-transfer.js';
 
 const $ = id => document.getElementById(id);
+const fileMenu = $('playgroundFileMenu');
+fileMenu.addEventListener('click', event => {
+  if (event.target.closest('.playground-file-actions button')) fileMenu.open = false;
+});
+document.addEventListener('click', event => { if (!fileMenu.contains(event.target)) fileMenu.open = false; });
+fileMenu.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && fileMenu.open) { fileMenu.open = false; fileMenu.querySelector('summary').focus(); }
+});
+$('copyPlaygroundCode').onclick = async () => {
+  const button = $('copyPlaygroundCode'), code = $('code').value;
+  let copied = false;
+  try { await navigator.clipboard.writeText(code); copied = true; }
+  catch {
+    const field = document.createElement('textarea');
+    field.value = code; field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.append(field); field.select();
+    try { copied = document.execCommand('copy'); } catch {}
+    field.remove(); button.focus();
+  }
+  button.textContent = copied ? 'Đã sao chép' : 'Không sao chép được';
+  clearTimeout(button.copyTimer);
+  button.copyTimer = setTimeout(() => { button.textContent = 'Sao chép code'; }, 2200);
+};
 const storageKey = 'onluyencpp_playground_v1';
 const sample = '#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout << a + b << "\\n";\n    return 0;\n}\n';
 const makeFile = (name, code = sample) => ({
@@ -240,13 +265,7 @@ function cppName(raw) {
   return name ? (name.toLowerCase().endsWith('.cpp') ? name : name + '.cpp') : '';
 }
 function downloadFile() {
-  const file = activeFile();
-  const url = URL.createObjectURL(new Blob([file.code], { type: 'text/x-c++src;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCppFile(activeFile());
 }
 async function run(compileOnly = false) {
   if (job) return;
@@ -321,6 +340,12 @@ $('renameFile').onclick = () => {
   scheduleSave();
 };
 $('saveFile').onclick = downloadFile;
+initCppFileTransfer($('sendCppFile'), activeFile, file => {
+  const opened = makeFile(cppName(file.name) || 'main.cpp', file.code);
+  files.push(opened);
+  selectFile(opened.id);
+  $('fileLoadStatus').textContent = 'Đã mở ' + opened.name;
+});
 $('loadCppFile').onclick = () => $('cppFileInput').click();
 $('cppFileInput').onchange = async event => {
   const input = event.target, file = input.files[0];
@@ -382,14 +407,12 @@ window.addEventListener('storage', event => {
     applyFiles(next);
   } catch {}
 });
-const more = document.querySelector('.playground-more');
 const settings = document.querySelector('.playground-settings');
 document.addEventListener('click', event => {
-  if (!more.contains(event.target) || event.target.closest('.playground-more-menu button')) more.open = false;
   if (!settings.contains(event.target)) settings.open = false;
 });
 document.addEventListener('keydown', event => {
-  const openMenu = settings.open ? settings : more.open ? more : null;
+  const openMenu = settings.open ? settings : null;
   if (event.key === 'Escape' && openMenu && !document.querySelector('dialog[open]')) {
     openMenu.open = false;
     openMenu.querySelector('summary').focus();

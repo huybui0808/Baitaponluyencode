@@ -1,0 +1,270 @@
+@charset "UTF-8";
+
+.cpp-transfer-dialog {
+  --transfer-surface: var(--panel-raised);
+  --transfer-tint: color-mix(in srgb, var(--accent) 7%, var(--panel-raised));
+  --transfer-line: color-mix(in srgb, var(--accent) 22%, var(--line));
+  position: fixed;
+  inset: 0;
+  width: min(540px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--transfer-line);
+  border-top: 3px solid var(--accent);
+  border-radius: 20px;
+  background: var(--transfer-surface);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 22%), 0 4px 14px rgb(0 0 0 / 10%);
+}
+.cpp-transfer-dialog::backdrop {
+  background: var(--overlay-bg, rgb(12 20 30 / 58%));
+  backdrop-filter: blur(3px);
+}
+.cpp-transfer-dialog [hidden] { display: none !important; }
+.cpp-transfer-dialog .cpp-transfer-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+.cpp-transfer-head, .cpp-transfer-heading, .cpp-transfer-file,
+.cpp-report-meta, .cpp-transfer-help, .cpp-transfer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cpp-transfer-head { justify-content: space-between; margin-bottom: 19px; }
+.cpp-transfer-heading { min-width: 0; gap: 12px; }
+.cpp-transfer-mark, .cpp-transfer-file-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--accent);
+  background: var(--transfer-tint);
+  border: 1px solid var(--transfer-line);
+}
+.cpp-transfer-mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 16%, var(--panel-raised)), var(--transfer-tint));
+}
+.cpp-transfer-mark .cpp-transfer-icon { width: 24px; height: 24px; }
+.cpp-transfer-kicker {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.cpp-transfer-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(20px, 3.5vw, 24px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.22;
+}
+.cpp-transfer-dialog .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.cpp-transfer-dialog .btn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--accent);
+  background: var(--hover-bg);
+}
+.cpp-transfer-dialog .btn[data-close] {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.cpp-transfer-file, .cpp-report-meta {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--transfer-line);
+  border-radius: 12px;
+  background: var(--transfer-tint);
+}
+.cpp-transfer-file-icon { width: 35px; height: 35px; border-radius: 10px; }
+.cpp-transfer-file > div, .cpp-report-meta > div { flex: 1; min-width: 0; }
+.cpp-transfer-file > div span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.cpp-transfer-file b, .cpp-report-meta p { overflow-wrap: anywhere; }
+.cpp-transfer-file b { font-size: 14px; font-weight: 700; }
+.cpp-transfer-file small {
+  padding: 3px 7px;
+  border: 1px solid var(--transfer-line);
+  border-radius: 6px;
+  color: var(--muted);
+  font: 600 11px/1.4 var(--mono);
+}
+.cpp-report-meta { align-items: flex-start; margin-bottom: 16px; }
+.cpp-report-meta p {
+  margin: 1px 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cpp-report-meta [data-report-subject] { color: var(--muted); }
+.cpp-transfer-fields { display: grid; gap: 13px; margin-top: 16px; }
+.cpp-transfer-field { display: grid; gap: 6px; min-width: 0; }
+.cpp-transfer-field label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.cpp-transfer-dialog :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cpp-transfer-dialog textarea { min-height: 118px; resize: vertical; }
+.cpp-transfer-dialog #cppReportBody { max-height: min(42dvh, 320px); }
+.cpp-transfer-dialog :is(input, textarea):focus-visible,
+.cpp-transfer-dialog .btn:focus-visible,
+.cpp-transfer-dialog a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cpp-transfer-dialog :is(input, textarea)::placeholder { color: var(--muted); opacity: .8; }
+.cpp-transfer-actions { flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.cpp-transfer-dialog :is([data-gmail], [data-report-gmail]) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cpp-transfer-dialog :is([data-gmail], [data-report-gmail]):is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  color: var(--on-accent);
+}
+.cpp-transfer-dialog .btn:disabled { opacity: .55; cursor: not-allowed; }
+.cpp-transfer-dialog [data-status]:empty { display: none; }
+.cpp-transfer-dialog [data-status] {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.cpp-transfer-dialog [data-status][data-tone="error"] { background: var(--error-bg); color: var(--error-text); }
+.cpp-transfer-dialog [data-status][data-tone="success"] { background: var(--success-bg); color: var(--success-text); }
+.cpp-transfer-dialog [data-gmail-link] {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cpp-transfer-dialog [data-copy] { margin-top: 10px; }
+.cpp-transfer-help {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 17px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cpp-transfer-help .btn {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+.file-relay-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.file-relay-tabs .btn { flex: 1; min-height: 42px; }
+.file-relay-tabs [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--transfer-tint);
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.file-relay-hint { margin: 12px 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.file-relay-dialog .file-relay-primary {
+  width: 100%; min-height: 44px; border-color: var(--accent);
+  background: var(--accent); color: var(--on-accent);
+}
+.file-relay-dialog .file-relay-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text)); color: var(--on-accent);
+}
+.file-relay-result {
+  display: grid; gap: 9px; margin-top: 14px; padding: 13px;
+  border: 1px solid var(--transfer-line); border-radius: 12px; background: var(--transfer-tint);
+}
+.file-relay-result > span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.file-relay-result output {
+  font: 700 clamp(13px, 3.8vw, 20px)/1.5 var(--mono); color: var(--text);
+  overflow-wrap: anywhere; user-select: all;
+}
+.file-relay-result .cpp-transfer-actions { margin-top: 0; }
+.file-relay-dialog [data-relay-status]:empty { display: none; }
+.file-relay-dialog [data-relay-status] {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 9px;
+  background: var(--info-bg); color: var(--info-text); font-size: 13px; line-height: 1.5;
+}
+.file-relay-dialog [data-relay-status][data-tone="error"] { background: var(--error-bg); color: var(--error-text); }
+.file-relay-dialog input { min-height: 44px; font-family: var(--mono); }
+@media (max-width: 600px) {
+  .cpp-transfer-dialog { padding: 16px; border-radius: 16px; }
+  .cpp-transfer-head { margin-bottom: 14px; }
+  .cpp-transfer-dialog :is(input, textarea) { font-size: 16px; }
+  .cpp-transfer-fields { gap: 11px; margin-top: 13px; }
+  .cpp-transfer-actions { gap: 7px; margin-top: 13px; }
+  .cpp-transfer-actions .btn { flex: 1 1 auto; }
+  .cpp-transfer-actions :is([data-direct], [data-report-direct]),
+  .cpp-transfer-dialog :is([data-gmail], [data-report-gmail]) { flex-basis: 100%; }
+  .cpp-transfer-help { margin-top: 13px; padding-top: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cpp-transfer-dialog[open] { animation: cpp-transfer-in 160ms ease-out; }
+  @keyframes cpp-transfer-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

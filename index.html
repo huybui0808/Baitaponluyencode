@@ -8,7 +8,7 @@
     <!-- VI: Gioi han nguon tai tai nguyen; CSP frame-ancestors can them o cau hinh host. EN: Restrict browser resource sources; configure frame-ancestors at the hosting layer. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dcdvtpmihijzbieblwfa.supabase.co; connect-src 'self' https://dcdvtpmihijzbieblwfa.supabase.co wss://dcdvtpmihijzbieblwfa.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://dcdvtpmihijzbieblwfa.supabase.co"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dcdvtpmihijzbieblwfa.supabase.co; connect-src 'self' https://baitaponluyencode.buitrunghuy20082.workers.dev https://dcdvtpmihijzbieblwfa.supabase.co wss://dcdvtpmihijzbieblwfa.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://dcdvtpmihijzbieblwfa.supabase.co"
     />
     <title>Ôn luyện C++ | Bài tập từ cơ bản đến nâng cao</title>
     <script src="./js/theme.js"></script>
@@ -250,7 +250,8 @@
     </aside>
     <main>
       <aside class="side">
-        <h3>Danh sách bài tập</h3>
+        <div class="context-heading"><h3>Danh sách bài tập</h3>
+          <button type="button" class="feedback-link" data-feedback="suggestion">Góp ý</button></div>
         <input
           id="search"
           class="search"
@@ -269,11 +270,11 @@
       <section class="content">
         <div class="crumb" id="crumb"></div>
         <div class="titleline">
-          <h1 id="title"></h1>
-          <span id="level" class="level"></span>
-          <button class="btn export-pdf" id="downloadPdf" type="button">
-            Xuất đề và test mẫu PDF
-          </button>
+          <div class="context-heading"><h1 id="title"></h1><span id="level" class="level"></span></div>
+          <div class="context-actions">
+            <button type="button" class="feedback-link" data-feedback="problem">Báo lỗi bài tập</button>
+            <button class="btn export-pdf" id="downloadPdf" type="button">Xuất đề và test mẫu PDF</button>
+          </div>
         </div>
         <div class="task-summary" aria-live="polite">
           <span id="progressSummary">Đang tải tiến độ bài tập</span>
@@ -323,12 +324,15 @@
             Xem test mẫu
           </button>
           <span class="hint" id="testVisibilityNote"></span>
+          <button type="button" class="feedback-link" data-feedback="test">Báo lỗi test case</button>
         </div>
         <div id="tests" class="testlist collapsed"></div>
         <div class="editorbox">
           <div class="editortop">
-            <h2>Trình chạy thử C++20</h2>
+            <div class="context-heading"><h2>Trình chạy thử C++20</h2>
+              <button type="button" class="feedback-link" data-feedback="file">Báo lỗi file</button></div>
             <div class="editor-actions">
+              <button class="btn" id="sendCppFile" type="button">Chuyển file</button>
               <button class="btn" id="loadCppFile" aria-label="Chọn file .cpp">Chọn .cpp</button>
               <input
                 id="cppFileInput"
@@ -432,7 +436,6 @@
           </dialog>
           <div class="code-quickbar" id="codeQuickbar" role="group" aria-label="Phím hỗ trợ viết code" hidden>
             <div class="code-command-keys">
-              <button type="button" data-editor-command="completion" aria-label="Mở gợi ý C++">Gợi ý</button>
               <button type="button" data-editor-command="indent" aria-label="Thụt lề">Tab</button>
               <button type="button" data-editor-command="outdent" aria-label="Lùi thụt lề">Shift Tab</button>
             </div>
@@ -994,6 +997,7 @@
       <p>Bạn có thể chỉnh tên, ảnh, email, mật khẩu hoặc múi giờ trong các mục cài đặt tương ứng. Dữ liệu tài khoản và lịch sử được giữ trên hệ thống để cung cấp tính năng học tập; thời gian lưu thực tế phụ thuộc vào việc quản lý và xóa dữ liệu.</p>
       <p>Bạn có thể liên hệ quản trị viên để yêu cầu truy cập, sửa, xóa dữ liệu hoặc tài khoản, hay hỏi về việc hạn chế xử lý dữ liệu qua <a href="mailto:buitrunghuy20082@gmail.com">buitrunghuy20082@gmail.com</a>. Quản trị viên có thể cần xác minh quyền sở hữu tài khoản trước khi xử lý. Không gửi mật khẩu qua email.</p>
     </dialog>
+    <script type="module" src="./js/feedback.js"></script>
     <script type="module" src="./js/script.js"></script>
   </body>
 </html>
