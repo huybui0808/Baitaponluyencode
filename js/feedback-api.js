@@ -27,6 +27,7 @@ export function feedbackFailure(status, code, management = false) {
     forbidden: 'Chỉ Super Admin đang hoạt động được quản lý báo cáo.',
   };
   const message = (Object.hasOwn(messages, code) ? messages[code] : null) || (status === 429 ? messages.rate : status === 401 ? messages.auth :
+    status === 404 || status === 405 ? 'Máy chủ chưa hỗ trợ chức năng báo cáo này. Vui lòng thử lại sau.' :
     status === 400 || status === 413 ? messages.invalid : status === 403 ? (management ? messages.forbidden : messages.origin) :
       'Dịch vụ báo cáo tạm thời chưa sẵn sàng (HTTP ' + status + '). Nội dung vẫn được giữ để thử lại.');
   return Object.assign(Error(message), { code: code || (status === 401 ? 'auth' : null) });

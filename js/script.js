@@ -1,5 +1,5 @@
 import { setFeedbackClient } from './feedback-session.js';
-import { closeFeedbackAdmin, openFeedbackAdmin } from './feedback-admin.js';
+import { closeFeedbackAdmin, openFeedbackAdmin, openFeedbackHistory } from './feedback-admin.js';
 import { initCppFileTransfer } from './cpp-file-transfer.js';
 import { classifyTestResult } from './checker.js';
 import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
@@ -501,7 +501,7 @@ function renderAuthBox() {
     ? `<div class="ud-head"><b>${escapeHTML(userDisplayName())}</b><small>${escapeHTML(currentUser.email || "")}</small><span class="ud-role ${isAdm ? "adm" : ""}">${roleText}</span></div>`
     : '<div class="ud-head"><b>Điều hướng</b></div>';
   const accountActions = currentUser
-    ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}${myRole === "super_admin" ? '<button data-auth="feedback-admin" type="button">▤ Quản lý báo cáo</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
+    ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button><button data-auth="feedback-history" type="button">▤ Báo cáo của tôi</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}${myRole === "super_admin" ? '<button data-auth="feedback-admin" type="button">▤ Quản lý báo cáo</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
     : supabase
       ? '<button data-auth="login" type="button" class="menu-login">Đăng nhập / Đăng ký</button>'
       : '<button data-auth="retry" type="button">Kết nối đăng nhập</button>';
@@ -1817,6 +1817,7 @@ $("authBox").addEventListener("click", async (e) => {
   } else if (action === "profile") openProfile(currentUser.id);
   else if (action === "admin") openAdminPanel();
   else if (action === "feedback-admin" && myRole === "super_admin") openFeedbackAdmin();
+  else if (action === "feedback-history" && currentUser) openFeedbackHistory();
   else if (action === "rename") renameUser();
   else if (action === "logout") await supabase.auth.signOut();
 });

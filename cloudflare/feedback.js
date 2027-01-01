@@ -1,3 +1,5 @@
+import { deliverFeedbackMail } from './feedback-mail.js';
+
 const allowedSites = new Set([
   'https://baitaponluyencode.buitrunghuy20082.workers.dev',
   'https://huybui0808.github.io',
@@ -88,7 +90,7 @@ function clean(value, max, required = false) {
   return result;
 }
 
-export async function handleFeedback(request, env, fetcher = fetch) {
+export async function handleFeedback(request, env, fetcher = fetch, ctx = null) {
   const origin = request.headers.get('Origin');
   if (!allowedOrigin(origin)) return reply(403, { error: 'origin' });
   const fail = (status, error) => reply(status, { error }, origin);
@@ -131,6 +133,7 @@ export async function handleFeedback(request, env, fetcher = fetch) {
       report.message, report.steps, report.expected, report.context, now, user?.id || null, user?.email || null).run();
     const saved = await db.prepare('SELECT kind, subject, message, steps, expected, context, user_id FROM feedback_reports WHERE id = ?').bind(report.id).first();
     if (!saved || saved.user_id !== (user?.id || null) || !Object.keys(saved).filter(key => key !== 'user_id').every(key => saved[key] === report[key])) return fail(409, 'conflict');
+    if (ctx) ctx.waitUntil(deliverFeedbackMail(env, report.id).catch(() => {}));
     return reply(201, { ok: true }, origin);
   } catch { return fail(503, storageStarted ? 'storage_unavailable' : 'unavailable'); }
 }
@@ -147,10 +150,10 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
   if (!allowedOrigin(origin)) return reply(403, { error: 'origin' });
   const fail = (status, error) => reply(status, { error }, origin);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
-    'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600', Vary: 'Origin',
   } });
-  if (!['POST', 'PATCH'].includes(request.method)) return fail(405, 'method');
+  if (!['POST', 'PATCH', 'DELETE'].includes(request.method)) return fail(405, 'method');
   const ip = request.headers.get('CF-Connecting-IP');
   if (!env.TRANSFER_DB || !env.TRANSFER_LIMIT || !ip) return fail(503, 'unavailable');
   let storageStarted = false;
@@ -172,7 +175,9 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
       try { account = clean(query?.account || '', 254); } catch { return fail(400, 'invalid'); }
       const [time, id] = cursor ? cursor.split(':') : [null, null];
       const result = await db.prepare(`SELECT id, kind, subject, message, steps, expected, context, created_at,
-        user_id, user_email, status, admin_note, reviewed_at FROM feedback_reports
+        user_id, user_email, status, admin_note, reviewed_at,
+        (SELECT CASE WHEN sent_at IS NULL THEN 'pending' ELSE 'sent' END FROM feedback_mail_queue WHERE report_id = feedback_reports.id) AS mail_status
+        FROM feedback_reports
         WHERE (? = 'all' OR status = ?) AND (? = '' OR user_email = ? COLLATE NOCASE OR user_id = ? COLLATE NOCASE)
         AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
         ORDER BY created_at DESC, id DESC LIMIT 21`).bind(status, status, account, account, account, time, time, time, id).all();
@@ -180,6 +185,20 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
       if (more) rows.pop();
       const last = rows.at(-1);
       return reply(200, { reports: rows, cursor: more && last ? last.created_at + ':' + last.id : null }, origin);
+    }
+    if (request.method === 'DELETE') {
+      let id;
+      try {
+        const data = await readBody(request);
+        if (typeof data?.id !== 'string' || !/^[a-f0-9]{32}$/.test(data.id)) throw Error();
+        id = data.id;
+      } catch { return fail(400, 'invalid'); }
+      const results = await db.batch([
+        db.prepare('DELETE FROM feedback_mail_queue WHERE report_id = ?').bind(id),
+        db.prepare('DELETE FROM feedback_reports WHERE id = ?').bind(id),
+      ]);
+      if (!results[1]?.meta?.changes) return fail(404, 'not_found');
+      return reply(200, { ok: true }, origin);
     }
     let update;
     try {
@@ -192,4 +211,37 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
     if (!result.meta?.changes) return fail(404, 'not_found');
     return reply(200, { ok: true }, origin);
   } catch { return fail(503, storageStarted ? 'storage_unavailable' : 'unavailable'); }
+}
+
+export async function handleMyFeedback(request, env, fetcher = fetch) {
+  const origin = request.headers.get('Origin');
+  if (!allowedOrigin(origin)) return reply(403, { error: 'origin' });
+  const fail = (status, error) => reply(status, { error }, origin);
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
+    'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600', Vary: 'Origin',
+  } });
+  if (request.method !== 'POST') return fail(405, 'method');
+  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return fail(415, 'type');
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!env.TRANSFER_DB || !env.TRANSFER_LIMIT || !ip) return fail(503, 'unavailable');
+  try {
+    if (!(await env.TRANSFER_LIMIT.limit({ key: ip })).success) return fail(429, 'rate');
+    let user;
+    try { user = await identify(request, false, fetcher); }
+    catch (error) { return fail(error.status || 503, error.status === 401 ? 'auth' : error.code || 'unavailable'); }
+    if (!user) return fail(401, 'auth');
+    let query;
+    try { query = await readBody(request); } catch { return fail(400, 'invalid'); }
+    const cursor = query?.cursor || '';
+    if (typeof cursor !== 'string' || (cursor && !/^\d{1,12}:[a-f0-9]{32}$/.test(cursor))) return fail(400, 'invalid');
+    const [time, id] = cursor ? cursor.split(':') : [null, null];
+    const result = await env.TRANSFER_DB.prepare(`SELECT id, kind, subject, message, steps, expected, context, created_at, status
+      FROM feedback_reports WHERE user_id = ? AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
+      ORDER BY created_at DESC, id DESC LIMIT 21`).bind(user.id, time, time, time, id).all();
+    const rows = result.results, more = rows.length > 20;
+    if (more) rows.pop();
+    const last = rows.at(-1);
+    return reply(200, { reports: rows, cursor: more && last ? last.created_at + ':' + last.id : null }, origin);
+  } catch { return fail(503, 'storage_unavailable'); }
 }

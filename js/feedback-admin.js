@@ -3,7 +3,7 @@ import { feedbackToken } from './feedback-session.js';
 
 const labels = { new: 'Mới', reviewing: 'Đang xem xét', resolved: 'Đã xử lý', archived: 'Lưu trữ' };
 const kinds = { problem: 'Bài tập', file: 'File', test: 'Test case', suggestion: 'Góp ý', other: 'Khác' };
-let dialog, generation = 0, cursor = null, reports = [], selected = null;
+let dialog, generation = 0, cursor = null, reports = [], selected = null, memberMode = false;
 const drafts = new Map();
 const element = (tag, text, className) => {
   const node = document.createElement(tag);
@@ -11,28 +11,44 @@ const element = (tag, text, className) => {
   if (className) node.className = className;
   return node;
 };
-const compact = () => matchMedia('(max-width: 800px)').matches;
 const find = selector => dialog.querySelector(selector);
 const date = (seconds, short = false) => new Date(seconds * 1000).toLocaleString('vi-VN',
   short ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { dateStyle: 'long', timeStyle: 'short' });
 
 async function request(method, body) {
+  const mine = memberMode;
+  const endpoint = feedbackEndpoint(location) + (mine ? '/mine' : '/manage');
   const token = await feedbackToken();
-  if (!token) throw Error('Hãy đăng nhập bằng tài khoản Super Admin.');
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+  if (!token) throw Error('Hãy đăng nhập để xem báo cáo.');
   let response;
-  try {
-    response = await fetch(feedbackEndpoint(location) + '/manage', { method, credentials: 'omit', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body),
-      signal: controller.signal });
-  } catch { throw Error('Mất kết nối. Vui lòng thử lại.'); }
-  finally { clearTimeout(timer); }
+  for (let attempt = 0; attempt < (method === 'POST' ? 2 : 1); attempt++) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      response = await fetch(endpoint, { method, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body),
+        signal: controller.signal });
+      if (method === 'POST' && attempt === 0 && [502, 503, 504].includes(response.status)) continue;
+      break;
+    } catch {
+      if (navigator.onLine && method === 'POST' && attempt === 0 && !controller.signal.aborted) continue;
+      if (controller.signal.aborted) throw Error('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
+      if (!navigator.onLine) throw Error('Thiết bị đang ngoại tuyến. Hãy kết nối mạng rồi thử lại.');
+      throw Error('Không truy cập được dịch vụ báo cáo. Máy chủ có thể chưa cập nhật.');
+    } finally { clearTimeout(timer); }
+  }
   if (!response.ok) {
     let code;
     try { code = (await response.json()).error; } catch { /* Phản hồi có thể không phải JSON. */ }
-    throw feedbackFailure(response.status, code, true);
+    if (response.status === 404 || response.status === 405) throw Error('Máy chủ chưa hỗ trợ mục báo cáo này. Vui lòng thử lại sau.');
+    if (mine && response.status === 401) throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
+    if (mine && code === 'auth_unavailable') throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
+    throw feedbackFailure(response.status, code, !mine);
   }
-  return response.json();
+  try {
+    const data = await response.json();
+    if (method === 'POST' && !Array.isArray(data.reports)) throw Error();
+    return data;
+  } catch { throw Error('Máy chủ trả về dữ liệu báo cáo không hợp lệ. Vui lòng thử lại.'); }
 }
 
 function createDialog() {
@@ -41,38 +57,51 @@ function createDialog() {
   node.setAttribute('aria-labelledby', 'feedbackAdminTitle');
   node.innerHTML = `
     <header class="feedback-workspace-head">
-      <div><span class="feedback-kicker">Quản trị · Super Admin</span><h2 id="feedbackAdminTitle">Quản lý báo cáo</h2></div>
-      <div class="feedback-workspace-actions"><button type="button" class="btn" data-admin-refresh>Làm mới</button>
-        <button type="button" class="feedback-close" data-admin-close aria-label="Đóng trang báo cáo">×</button></div>
+      <div class="feedback-workspace-head-inner">
+        <div class="feedback-workspace-title"><h2 id="feedbackAdminTitle">Quản lý báo cáo</h2>
+          <span data-workspace-kicker>Super Admin</span></div>
+        <div class="feedback-workspace-actions">
+          <button type="button" class="feedback-icon-button" data-admin-refresh aria-label="Làm mới" title="Làm mới">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 12-2L20 12M4 12l2.4 5a7 7 0 0 0 12-2"/></svg>
+          </button>
+          <button type="button" class="feedback-icon-button" data-admin-close aria-label="Đóng trang báo cáo" title="Đóng">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </div>
     </header>
     <div class="feedback-workspace-body">
-      <aside class="feedback-inbox" aria-label="Danh sách báo cáo">
-        <form class="feedback-inbox-filters" data-admin-search>
-          <label>Trạng thái <select data-admin-filter><option value="all">Tất cả</option>
+      <section class="feedback-inbox" aria-label="Danh sách báo cáo">
+        <div class="feedback-inbox-heading"><div><span class="feedback-kicker">Hộp báo cáo</span><h3>Danh sách báo cáo</h3></div>
+          <div class="feedback-inbox-filters" data-admin-filters>
+          <select data-admin-filter aria-label="Lọc theo trạng thái"><option value="all">Tất cả</option>
             <option value="new">Mới</option><option value="reviewing">Đang xem xét</option>
-            <option value="resolved">Đã xử lý</option><option value="archived">Lưu trữ</option></select></label>
-          <label>Tài khoản <input data-admin-account maxlength="254" placeholder="Email hoặc ID"></label>
-          <button type="submit" class="btn">Tìm</button>
-        </form>
-        <p class="feedback-inbox-status" data-admin-status role="status" aria-live="polite"></p>
+            <option value="resolved">Đã xử lý</option><option value="archived">Lưu trữ</option></select>
+          </div>
+        </div>
+        <div class="feedback-inbox-message"><p class="feedback-inbox-status" data-admin-status role="status" aria-live="polite"></p>
+          <button type="button" class="feedback-retry" data-admin-retry hidden>Thử lại</button></div>
         <div class="feedback-inbox-list" data-admin-list></div>
         <button type="button" class="btn feedback-inbox-more" data-admin-more hidden>Xem thêm</button>
-      </aside>
+      </section>
       <section class="feedback-reader" aria-label="Nội dung báo cáo" data-admin-reader>
-        <button type="button" class="btn feedback-reader-back" data-admin-back>← Danh sách</button>
+        <button type="button" class="feedback-reader-back" data-admin-back>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Danh sách
+        </button>
         <div class="feedback-reader-content" data-admin-content></div>
       </section>
     </div>`;
   document.body.append(node);
   node.querySelector('[data-admin-close]').onclick = () => node.close();
   node.querySelector('[data-admin-filter]').onchange = () => void load(false);
-  node.querySelector('[data-admin-search]').onsubmit = event => { event.preventDefault(); void load(false); };
   node.querySelector('[data-admin-refresh]').onclick = () => void load(false);
+  node.querySelector('[data-admin-retry]').onclick = () => void load(false);
   node.querySelector('[data-admin-more]').onclick = () => void load(true);
   node.querySelector('[data-admin-back]').onclick = () => {
     node.classList.remove('is-reading'); node.querySelector('.feedback-inbox-item[aria-current="true"]')?.focus();
   };
   node.addEventListener('close', () => {
+    if (node.open) return;
     generation++; cursor = null; reports = []; selected = null; drafts.clear();
     node.classList.remove('is-reading');
     node.querySelector('[data-admin-list]').replaceChildren();
@@ -94,8 +123,11 @@ function renderList() {
     const item = element('button', null, 'feedback-inbox-item'); item.type = 'button';
     item.setAttribute('aria-current', String(selected === report.id));
     const top = element('span', null, 'feedback-inbox-meta');
-    top.append(element('span', report.user_email || 'Khách'), element('time', date(report.created_at, true)));
-    item.append(top, element('strong', report.subject), badge(report.status));
+    top.append(element('span', kinds[report.kind] || 'Khác'), badge(report.status));
+    const bottom = element('span', null, 'feedback-inbox-bottom');
+    if (!memberMode) bottom.append(element('span', report.user_email || 'Khách'));
+    bottom.append(element('time', date(report.created_at, true)));
+    item.append(top, element('strong', report.subject), element('span', report.message, 'feedback-inbox-preview'), bottom);
     item.onclick = () => selectReport(report.id, true);
     list.append(item);
   }
@@ -109,14 +141,18 @@ function renderReader(report) {
     return;
   }
   const letter = element('article', null, 'feedback-letter');
+  const heading = element('div', null, 'feedback-letter-heading');
   const top = element('div', null, 'feedback-letter-top');
-  top.append(element('span', kinds[report.kind] || 'Khác', 'feedback-kicker'), badge(report.status));
-  letter.append(top, element('h3', report.subject));
+  heading.append(element('span', kinds[report.kind] || 'Khác', 'feedback-kicker'));
+  top.append(element('h3', report.subject), badge(report.status));
+  heading.append(top);
   const meta = element('div', null, 'feedback-letter-meta');
-  meta.append(element('span', 'Từ · ' + (report.user_email || 'Khách')),
-    element('span', 'Đến · Quản trị viên ONLUYENC++'),
-    element('time', date(report.created_at)));
-  letter.append(meta);
+  if (!memberMode) meta.append(element('span', 'Người gửi · ' + (report.user_email || 'Khách')));
+  meta.append(element('time', (memberMode ? 'Gửi ngày · ' : '') + date(report.created_at)));
+  if (!memberMode && report.mail_status) {
+    meta.append(element('span', report.mail_status === 'sent' ? 'Email đã gửi' : 'Email đang chờ gửi', 'feedback-mail-status'));
+  }
+  heading.append(meta); letter.append(heading);
   const body = element('div', null, 'feedback-letter-body');
   body.append(element('p', 'Kính gửi quản trị viên ONLUYENC++,'));
   for (const [label, value] of [['Mô tả', report.message], ['Vị trí', report.context],
@@ -125,28 +161,80 @@ function renderReader(report) {
     const section = element('section');
     section.append(element('h4', label), element('p', value)); body.append(section);
   }
-  body.append(element('p', 'Trân trọng,\n' + (report.user_email || 'Người gửi ẩn danh'), 'feedback-letter-signature'));
-  letter.append(body); content.append(letter);
+  if (!memberMode) body.append(element('p', 'Trân trọng,\n' + (report.user_email || 'Người gửi ẩn danh'), 'feedback-letter-signature'));
+  content.append(letter); letter.append(body);
+  if (memberMode) return;
   const form = element('form', null, 'feedback-review-form');
-  form.append(element('h4', 'Xử lý báo cáo'));
   const draft = drafts.get(report.id) || { status: report.status, note: report.admin_note || '' };
-  const statusLabel = element('label', 'Trạng thái'), select = element('select');
+  let chosenStatus = draft.status;
+  const choices = element('fieldset', null, 'feedback-review-choices');
+  choices.append(element('legend', 'Trạng thái'));
+  const choiceRow = element('div', null, 'feedback-review-choice-row');
   for (const [value, label] of Object.entries(labels)) {
-    const option = element('option', label); option.value = value; select.append(option);
+    const option = element('button', label, 'feedback-review-choice'); option.type = 'button';
+    option.dataset.reviewStatus = value; option.setAttribute('aria-pressed', String(value === chosenStatus));
+    option.onclick = () => {
+      chosenStatus = value;
+      for (const button of choiceRow.children) button.setAttribute('aria-pressed', String(button === option));
+      remember();
+    };
+    choiceRow.append(option);
   }
-  select.value = draft.status; statusLabel.append(select);
+  choices.append(choiceRow);
   const noteLabel = element('label', 'Ghi chú quản trị');
   const note = element('textarea'); note.maxLength = 1000; note.rows = 3; note.value = draft.note;
   note.placeholder = 'Ghi chú chỉ dành cho Super Admin…'; noteLabel.append(note);
+  const noteDetails = element('details', null, 'feedback-review-note');
+  noteDetails.open = Boolean(draft.note); noteDetails.append(element('summary', 'Ghi chú nội bộ'), noteLabel);
   const actions = element('div', null, 'feedback-review-actions');
   const save = element('button', 'Lưu thay đổi', 'btn'); save.type = 'submit';
+  const remove = element('button', 'Xóa báo cáo', 'feedback-delete-trigger'); remove.type = 'button';
+  remove.dataset.reviewDelete = '';
   const status = element('p', '', 'feedback-context'); status.setAttribute('role', 'status');
-  actions.append(save, status); form.append(statusLabel, noteLabel, actions); content.append(form);
-  const remember = () => { drafts.set(report.id, { status: select.value, note: note.value }); status.textContent = 'Có thay đổi chưa lưu.'; };
-  select.onchange = note.oninput = remember;
+  const confirm = element('div', null, 'feedback-delete-confirm'); confirm.hidden = true;
+  const confirmText = element('p', 'Xóa vĩnh viễn báo cáo này khỏi web? Email đã gửi hoặc đang gửi không thể thu hồi.');
+  const confirmActions = element('div', null, 'feedback-delete-actions');
+  const cancelDelete = element('button', 'Hủy', 'btn'); cancelDelete.type = 'button';
+  const doDelete = element('button', 'Xóa vĩnh viễn', 'feedback-delete-trigger'); doDelete.type = 'button';
+  cancelDelete.dataset.reviewCancelDelete = ''; doDelete.dataset.reviewConfirmDelete = '';
+  const deleteStatus = element('p', '', 'feedback-context'); deleteStatus.setAttribute('role', 'status');
+  confirmActions.append(cancelDelete, doDelete); confirm.append(confirmText, confirmActions, deleteStatus);
+  actions.append(save, noteDetails, remove, status); form.append(choices, actions, confirm); letter.append(form);
+  remove.onclick = () => { confirm.hidden = false; deleteStatus.textContent = ''; cancelDelete.focus(); };
+  cancelDelete.onclick = () => { confirm.hidden = true; remove.focus(); };
+  doDelete.onclick = async () => {
+    const version = generation;
+    doDelete.disabled = cancelDelete.disabled = remove.disabled = save.disabled = choices.disabled = note.disabled = true;
+    deleteStatus.textContent = 'Đang xóa…';
+    try {
+      await request('DELETE', { id: report.id });
+      if (!dialog.open || memberMode) return;
+      if (version !== generation) { void load(false); return; }
+      reports = reports.filter(item => item.id !== report.id); drafts.delete(report.id);
+      if (selected === report.id) {
+        selected = null; dialog.classList.remove('is-reading'); renderList(); renderReader(null);
+      } else renderList();
+      find('[data-admin-status]').textContent = 'Đã xóa báo cáo.';
+    } catch (error) {
+      deleteStatus.textContent = error.code === 'not_found' ? 'Báo cáo không còn tồn tại. Hãy làm mới danh sách.' : error.message;
+    } finally {
+      doDelete.disabled = cancelDelete.disabled = remove.disabled = choices.disabled = note.disabled = false;
+      save.disabled = !changed();
+    }
+  };
+  const changed = () => chosenStatus !== report.status || note.value !== (report.admin_note || '');
+  save.hidden = save.disabled = !changed();
+  const remember = () => {
+    if (changed()) drafts.set(report.id, { status: chosenStatus, note: note.value });
+    else drafts.delete(report.id);
+    save.hidden = save.disabled = !changed(); status.textContent = changed() ? 'Có thay đổi chưa lưu.' : '';
+  };
+  note.oninput = remember;
   form.onsubmit = async event => {
-    event.preventDefault(); save.disabled = select.disabled = note.disabled = true; status.textContent = 'Đang lưu…';
-    const update = { id: report.id, status: select.value, note: note.value };
+    event.preventDefault();
+    if (!changed() || choices.disabled) return;
+    save.disabled = remove.disabled = choices.disabled = note.disabled = true; status.textContent = 'Đang lưu…';
+    const update = { id: report.id, status: chosenStatus, note: note.value };
     try {
       await request('PATCH', update);
       report.status = update.status; report.admin_note = update.note;
@@ -159,7 +247,7 @@ function renderReader(report) {
         status.textContent = 'Đã lưu thay đổi.';
       }
     } catch (error) { status.textContent = error.message; }
-    finally { save.disabled = select.disabled = note.disabled = false; }
+    finally { remove.disabled = choices.disabled = note.disabled = false; save.hidden = save.disabled = !changed(); }
   };
 }
 
@@ -169,30 +257,48 @@ function selectReport(id, userAction = false) {
   selected = id; renderList(); renderReader(report);
   if (userAction) {
     dialog.classList.add('is-reading');
-    if (compact()) find('[data-admin-back]').focus();
+    find('[data-admin-back]').focus();
   }
 }
 
 async function load(append) {
   const version = ++generation, status = find('[data-admin-status]'), more = find('[data-admin-more]');
-  const filter = find('[data-admin-filter]').value, account = find('[data-admin-account]').value.trim();
+  const retry = find('[data-admin-retry]'); retry.hidden = true;
+  const filter = find('[data-admin-filter]').value;
   if (!append) {
     cursor = null; reports = []; selected = null; dialog.classList.remove('is-reading');
     renderList(); renderReader(null);
   }
   status.textContent = 'Đang tải báo cáo…'; more.hidden = true;
   try {
-    const data = await request('POST', { status: filter, account, cursor: cursor || '' });
+    const data = await request('POST', memberMode ? { cursor: cursor || '' } : { status: filter, cursor: cursor || '' });
     if (version !== generation || !dialog.open) return;
     reports.push(...data.reports); cursor = data.cursor; more.hidden = !cursor;
     renderList();
-    if (!selected && reports.length && !compact()) selectReport(reports[0].id);
-    status.textContent = reports.length ? 'Danh sách báo cáo' : 'Chưa có báo cáo phù hợp.';
-  } catch (error) { if (version === generation) status.textContent = error.message; }
+    status.textContent = reports.length ? '' : memberMode ? 'Chưa có báo cáo gắn với tài khoản này.' : 'Chưa có báo cáo phù hợp.';
+  } catch (error) {
+    if (version === generation) { status.textContent = error.message; retry.hidden = false; }
+  }
 }
 
 export function openFeedbackAdmin() {
+  openWorkspace(false);
+}
+
+export function openFeedbackHistory() {
+  openWorkspace(true);
+}
+
+function openWorkspace(isMember) {
   if (!dialog) dialog = createDialog();
+  if (dialog.open) return;
+  drafts.clear();
+  memberMode = isMember;
+  dialog.dataset.mode = isMember ? 'member' : 'admin';
+  find('#feedbackAdminTitle').textContent = isMember ? 'Báo cáo của tôi' : 'Quản lý báo cáo';
+  find('[data-workspace-kicker]').textContent = isMember ? 'Thành viên' : 'Super Admin';
+  find('[data-admin-filters]').hidden = isMember;
+  find('[data-admin-filter]').value = 'all';
   if (!dialog.open) dialog.showModal();
   void load(false);
 }

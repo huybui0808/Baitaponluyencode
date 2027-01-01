@@ -1,5 +1,6 @@
 import { cleanFileTransfers, handleFileTransfer } from './cloudflare/file-transfer.js';
-import { cleanFeedback, handleFeedback, handleFeedbackManagement } from './cloudflare/feedback.js';
+import { cleanFeedback, handleFeedback, handleFeedbackManagement, handleMyFeedback } from './cloudflare/feedback.js';
+import { deliverFeedbackMail } from './cloudflare/feedback-mail.js';
 
 const GITHUB_PAGES_ORIGIN =
   "https://huybui0808.github.io/Baitaponluyencode/";
@@ -11,10 +12,11 @@ const LARGE_COMPILER_ASSETS = new Set([
 
 // VI: Chuyển tiếp hai file compiler quá lớn sang GitHub Pages; EN: Proxy the two oversized compiler files from GitHub Pages.
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/feedback') return handleFeedback(request, env);
+    if (url.pathname === '/api/feedback') return handleFeedback(request, env, fetch, ctx);
     if (url.pathname === '/api/feedback/manage') return handleFeedbackManagement(request, env);
+    if (url.pathname === '/api/feedback/mine') return handleMyFeedback(request, env);
     if (url.pathname.startsWith('/api/file-transfer/')) return handleFileTransfer(request, env);
     if (!LARGE_COMPILER_ASSETS.has(url.pathname)) {
       return env.ASSETS.fetch(request);
@@ -41,6 +43,6 @@ export default {
     });
   },
   async scheduled(_controller, env) {
-    await Promise.all([cleanFileTransfers(env), cleanFeedback(env)]);
+    await Promise.all([cleanFileTransfers(env), cleanFeedback(env), deliverFeedbackMail(env)]);
   },
 };
