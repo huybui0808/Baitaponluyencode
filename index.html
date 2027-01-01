@@ -8,7 +8,7 @@
     <!-- VI: Gioi han nguon tai tai nguyen; CSP frame-ancestors can them o cau hinh host. EN: Restrict browser resource sources; configure frame-ancestors at the hosting layer. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dcdvtpmihijzbieblwfa.supabase.co; connect-src 'self' https://baitaponluyencode.buitrunghuy20082.workers.dev https://dcdvtpmihijzbieblwfa.supabase.co wss://dcdvtpmihijzbieblwfa.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://dcdvtpmihijzbieblwfa.supabase.co"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dcdvtpmihijzbieblwfa.supabase.co; connect-src 'self' https://baitaponluyencode.buitrunghuy20082.workers.dev https://dcdvtpmihijzbieblwfa.supabase.co wss://dcdvtpmihijzbieblwfa.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://dcdvtpmihijzbieblwfa.supabase.co"
     />
     <title>Ôn luyện C++ | Bài tập từ cơ bản đến nâng cao</title>
     <script src="./js/theme.js"></script>
@@ -497,6 +497,7 @@
               </button>
             </div>
           </div>
+          <p class="notice">Khi lịch sử được lưu, thành viên có tài khoản hoạt động và đạt 10/10 ở cùng bài có thể xem mã nguồn của bạn. Tránh đưa thông tin cá nhân hoặc khóa truy cập vào code.</p>
           <div class="runresult">
             <div id="runstatus" class="status" role="status" aria-live="polite"></div>
             <pre id="runoutput"></pre>
@@ -990,9 +991,11 @@
       <p>Khi học, hệ thống có thể lưu điểm, kết quả chấm, bài đã làm, ngày học và chuỗi ngày học. Khi lưu lịch sử bài nộp, mã nguồn, kết quả và thời điểm nộp được gửi đến Supabase. Việc biên dịch và chạy code diễn ra trong trình duyệt trên thiết bị của bạn.</p>
       <p>Trình duyệt lưu phiên đăng nhập, bản nháp, tiến độ hoặc dữ liệu chờ đồng bộ và cài đặt để hỗ trợ sử dụng lại và học ngoại tuyến. Bạn có thể xóa dữ liệu trang web trong cài đặt trình duyệt; thao tác này có thể làm mất bản nháp và dữ liệu chưa đồng bộ trên thiết bị.</p>
       <h3>Mục đích và người có thể xem</h3>
-      <p>Dữ liệu được dùng để đăng nhập, hiển thị hồ sơ, chấm và lưu tiến độ, duy trì chuỗi học tập và hỗ trợ quản trị. Tên hiển thị, ảnh và thống kê học tập có thể xuất hiện trong hồ sơ hoặc bảng xếp hạng cho thành viên. Ảnh đại diện được lưu ở vùng lưu trữ công khai và có thể được truy cập qua đường dẫn ảnh.</p>
-      <p>Mã nguồn đã lưu có thể được xem bởi chủ tài khoản, quản trị viên hoặc thành viên đã đạt 10/10 ở bài tương ứng, theo quyền truy cập của hệ thống. Tránh đưa mật khẩu, khóa truy cập hoặc dữ liệu cá nhân vào code.</p>
+      <p>Dữ liệu được dùng để đăng nhập, hiển thị hồ sơ, chấm và lưu tiến độ, duy trì chuỗi học tập và hỗ trợ quản trị. Tên hiển thị và tổng điểm có thể xuất hiện trên bảng xếp hạng công khai. Thành viên đăng nhập có thể xem ảnh, thống kê và ngày học gần đây trong hồ sơ. Ảnh đại diện được lưu ở vùng lưu trữ công khai và có thể được truy cập qua đường dẫn ảnh.</p>
+      <p>Chủ tài khoản và quản trị viên có quyền xem mã nguồn đã lưu. Thành viên đã đăng nhập, có tài khoản hoạt động và đạt 10/10 ở cùng bài có thể xem mã nguồn của bạn ở bài đó. Tránh đưa mật khẩu, khóa truy cập hoặc dữ liệu cá nhân vào code.</p>
       <p>Supabase cung cấp dịch vụ xác thực, cơ sở dữ liệu và lưu trữ ảnh. Nhà cung cấp hạ tầng có thể xử lý thông tin kỹ thuật của kết nối để vận hành và bảo vệ dịch vụ.</p>
+      <p>Khi bạn gửi báo cáo, nội dung và thông tin tài khoản đi kèm (nếu bạn chọn gửi khi đăng nhập) được lưu trên Cloudflare để quản trị viên xử lý. Hệ thống có thể gửi thông báo và nội dung báo cáo qua Gmail. Bạn có thể gửi không gắn tài khoản và nên tránh nhập dữ liệu nhạy cảm.</p>
+      <p>Khi dùng chuyển file bằng mã, file được mã hóa trên thiết bị trước khi gửi lên Cloudflare. Mã nhận cần được giữ kín. File hết hạn sau 24 giờ và được dọn theo lịch.</p>
       <p>Hệ thống dùng xác thực và quyền truy cập để giới hạn việc xem dữ liệu tài khoản và lịch sử nộp bài. Bạn nên giữ bí mật mật khẩu, đăng xuất trên thiết bị dùng chung và chỉ dùng ảnh mà bạn có quyền chia sẻ.</p>
       <h3>Quản lý và yêu cầu về dữ liệu</h3>
       <p>Bạn có thể chỉnh tên, ảnh, email, mật khẩu hoặc múi giờ trong các mục cài đặt tương ứng. Dữ liệu tài khoản và lịch sử được giữ trên hệ thống để cung cấp tính năng học tập; thời gian lưu thực tế phụ thuộc vào việc quản lý và xóa dữ liệu.</p>

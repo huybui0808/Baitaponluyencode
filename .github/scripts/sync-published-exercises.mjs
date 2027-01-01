@@ -3,8 +3,8 @@ import path from "node:path";
 
 const root = process.cwd();
 const clientSource = fs.readFileSync(path.join(root, "js", "script.js"), "utf8");
-const keyMatch = /\bconst key\s*=\s*["']([^"']+)["']/.exec(clientSource);
-const urlMatch = /["'](https:\/\/[a-z0-9-]+\.supabase\.co)\/rest\/v1\/problems["']/i.exec(clientSource);
+const keyMatch = /\bconst SUPABASE_KEY\s*=\s*["'](sb_publishable_[A-Za-z0-9_-]+)["']/.exec(clientSource);
+const urlMatch = /\bconst SUPABASE_URL\s*=\s*["'](https:\/\/[a-z0-9-]+\.supabase\.co)["']/i.exec(clientSource);
 if (!keyMatch || !urlMatch) {
   throw new Error("Could not read the public Supabase URL and key from js/script.js.");
 }

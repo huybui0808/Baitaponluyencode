@@ -1,10 +1,11 @@
 // VI: Cập nhật giao diện và tái sử dụng compiler đã cache, tránh tải lại khoảng 95 MB. EN: Refresh the app shell while reusing cached compiler assets to avoid another ~95 MB download.
 // Bump the patch for static UI/cache revisions; minor/major for app-level changes.
-const CACHE_NAME = "onluyencpp-offline-v2.1.117";
+const CACHE_NAME = "onluyencpp-offline-v2.1.122";
 const APP_FILES = [
   "./",
   "./index.html",
   "./editor.html",
+  "./image/TrungHuy_tron.png",
   "./css/playground.css",
   "./js/playground.js",
   "./js/cpp-file-transfer.js",
@@ -45,6 +46,7 @@ const APP_FILES = [
   "./js/cpp-completion-data.js",
   "./js/password-visibility.js",
   "./vendor/codemirror/codemirror-6.0.2-r5.js",
+  "./vendor/supabase/supabase-2.119.0.js",
   "./js/task-pdf.js",
   "./js/checker.js",
   "./js/problem-presentation.js",
@@ -83,6 +85,31 @@ const APP_FILES = [
   "./data/manifest.json",
 ];
 
+// Chỉ tài nguyên công khai đã khai báo mới được lưu vào Cache Storage.
+const publicPaths = new Set(APP_FILES.map((path) => new URL(path, self.registration.scope).pathname));
+const scopePath = new URL(self.registration.scope).pathname;
+const editorPath = new URL("./editor", self.registration.scope).pathname;
+const editorFile = new URL("./editor.html", self.registration.scope).href;
+const htmlRedirects = new Map([
+  [new URL("./index.html", self.registration.scope).pathname, scopePath],
+  [new URL(editorFile).pathname, editorPath],
+]);
+publicPaths.add(editorPath);
+const isPublicResponse = (response) => response.ok && response.type === "basic" &&
+  !/(?:^|,)\s*(?:no-store|private)(?:\s|,|=|$)/i.test(response.headers.get("Cache-Control") || "");
+
+// VI: Cloudflare chuyển .html sang đường dẫn chuẩn. Bỏ dấu redirect khi lưu để mở offline.
+// EN: Store a fresh response for known same-origin HTML redirects so navigation works offline.
+function responseForCache(request, response) {
+  if (!isPublicResponse(response)) return null;
+  if (!response.redirected) return response;
+  const from = new URL(request.url), to = new URL(response.url);
+  if (to.origin !== from.origin || to.search || htmlRedirects.get(from.pathname) !== to.pathname) return null;
+  const headers = new Headers(response.headers);
+  for (const name of ["Content-Encoding", "Content-Length", "Transfer-Encoding"]) headers.delete(name);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -101,9 +128,13 @@ self.addEventListener("install", (event) => {
         if (saved) await cache.put(url, saved);
       }
 
-      await cache.addAll([
-        ...shellAndData.map((path) => new Request(new URL(path, self.registration.scope), { cache: "reload" })),
-      ]);
+      await Promise.all(shellAndData.map(async (path) => {
+        const request = new Request(new URL(path, self.registration.scope), { cache: "reload", credentials: "omit" });
+        const response = await fetch(request);
+        const stored = responseForCache(request, response);
+        if (!stored) throw new Error("Không thể lưu tài nguyên công khai: " + path);
+        await cache.put(request, stored);
+      }));
       await self.skipWaiting();
     })(),
   );
@@ -130,7 +161,14 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  const catalogPart = url.pathname.startsWith(scopePath) &&
+    /^data\/part\d+\.json$/.test(url.pathname.slice(scopePath.length));
+  // VI: Không lưu phản hồi có phiên đăng nhập hoặc dữ liệu API vào cache dùng chung.
+  // EN: Keep authenticated requests and API responses out of the shared cache.
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      request.headers.has("Authorization") || request.cache === "no-store" ||
+      /\/api(?:\/|$)/i.test(url.pathname) || url.search ||
+      (!publicPaths.has(url.pathname) && !catalogPart)) return;
 
   const isAppShell =
     request.mode === "navigate" ||
@@ -144,16 +182,18 @@ self.addEventListener("fetch", (event) => {
     if (isAppShell) {
       try {
         const response = await fetch(new Request(request, { cache: "no-cache" }));
-        if (response.ok && response.type === "basic") {
+        const stored = responseForCache(request, response.clone());
+        if (stored) {
           try {
-            await cache.put(request, response.clone());
+            await cache.put(request, stored);
           } catch (_) {
             // Keep the live response usable even if the browser cache is full.
           }
         }
         return response;
       } catch (error) {
-        const cached = await cache.match(request) || await caches.match(request);
+        const cached = await cache.match(request) ||
+          (url.pathname === editorPath ? await cache.match(editorFile) : null) || await caches.match(request);
         if (cached) return cached;
         if (request.mode === "navigate") {
           const shell = await caches.match("./index.html");
@@ -168,9 +208,10 @@ self.addEventListener("fetch", (event) => {
     const cached = await cache.match(request) || await caches.match(request);
     if (cached) return cached;
     const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
+    const stored = responseForCache(request, response.clone());
+    if (stored) {
       try {
-        await cache.put(request, response.clone());
+        await cache.put(request, stored);
       } catch (_) {
         // Keep the live response usable even if the browser cache is full.
       }

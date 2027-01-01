@@ -76,6 +76,9 @@ function walk(relative) {
 }
 for (const file of ['index.html', 'editor.html', 'sw.js']) copy(file);
 for (const directory of ['css', 'js', 'data', 'image', 'workers', 'vendor']) walk(directory);
+// VI: Cloudflare đọc tệp này như cấu hình header cho tài nguyên tĩnh.
+// EN: Workers reads _headers from the generated static assets directory.
+fs.copyFileSync(path.join(root, 'cloudflare', '_headers'), path.join(output, '_headers'));
 
 // Verify the shell, cached files and module imports against the actual upload set.
 function requireAsset(from, reference) {

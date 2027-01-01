@@ -324,6 +324,10 @@
   .playground-page .playground-result { border-top: 0; padding-top: 0; }
 }
 @media (max-width: 600px) {
+  /* VI: Neo bảng cài đặt theo chiều rộng thanh công cụ trên màn hình hẹp. */
+  .playground-filebar { position: relative; }
+  .playground-settings { position: static; }
+  .playground-settings-panel { right: 0; width: min(340px, 100%); box-sizing: border-box; }
   .playground-page .playground-header { padding: 5px 12px; }
   .playground-page .playground-main { margin-top: 12px; padding-inline: 10px; }
   .playground-heading { margin-bottom: 9px; }

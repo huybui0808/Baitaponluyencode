@@ -437,7 +437,7 @@ async function initializeSupabase() {
   if (supabaseInitPromise) return supabaseInitPromise;
   supabaseInitPromise = (async () => {
     try {
-      const sdk = await Promise.race([import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm"), new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase SDK load timeout")), 3500))]);
+      const sdk = await Promise.race([import("../vendor/supabase/supabase-2.119.0.js"), new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase SDK load timeout")), 3500))]);
       if (supabase) return supabase;
       supabase = sdk.createClient(SUPABASE_URL, SUPABASE_KEY);
       supabase.auth.onAuthStateChange((event, session) => setTimeout(() => {
@@ -901,7 +901,7 @@ async function loadMyRole() {
 }
 async function openAdminPanel() {
   try {
-    const mod = await import("./admin.js?v=2");
+    const mod = await import("./admin.js");
     mod.openAdmin({
       supabase,
       user: currentUser,
@@ -1082,6 +1082,7 @@ async function saveRunSubmission(job, passed = null, testNo = null, outcome = "p
   if (
     !job ||
     job.kind === "single" ||
+    accountSuspended ||
     job.maxScoreAtStart ||
     job.controller?.signal.aborted ||
     outcome === "cancelled"
@@ -1137,11 +1138,21 @@ $("lbBody").addEventListener("click", (event) => {
   const profileButton = event.target.closest("[data-profile]");
   if (profileButton) openProfile(profileButton.dataset.profile);
 });
+let memberDirectoryRequest = 0;
 async function loadMemberDirectory(query = "") {
+  const request = ++memberDirectoryRequest;
+  const viewerId = currentUser?.id;
   const results = $("memberSearchResults");
-  if (!currentUser) { results.textContent = "Đăng nhập để xem danh sách thành viên."; return; }
+  if (!viewerId) { results.textContent = "Đăng nhập để xem danh sách thành viên."; return; }
   results.textContent = "Đang tải thành viên…";
-  const { data, error } = await supabase.rpc(query ? "search_member_profiles" : "list_member_directory", query ? { p_search: query, p_limit: 50 } : { p_limit: 100 });
+  let data, error;
+  try {
+    ({ data, error } = await supabase.rpc(query ? "search_member_profiles" : "list_member_directory",
+      query ? { p_search: query, p_limit: 50 } : { p_limit: 100 }));
+  } catch {
+    error = { message: "Chưa tải được danh sách. Vui lòng thử lại." };
+  }
+  if (request !== memberDirectoryRequest || currentUser?.id !== viewerId) return;
   if (error) { results.textContent = error.message; return; }
   results.innerHTML = data?.length ? data.map((member) => `<button class="directory-member" type="button" data-profile="${escapeHTML(member.user_id)}"><span class="profile-avatar" aria-hidden="true">${avatarImageMarkup(member.avatar_path, member.display_name)}</span><span><b>${escapeHTML(member.display_name || "Thành viên")}</b><small>${Number(member.solved)}/${TASKS.length} bài hoàn thành · ${Number(member.total_points || 0).toFixed(2)} điểm</small></span><span class="directory-arrow">›</span></button>`).join("") : "Không tìm thấy thành viên phù hợp.";
   bindAvatarImages(results);
@@ -1191,7 +1202,7 @@ function submissionMarkup(row, canDelete) {
     ? (row.test_no ? `Test ${Number(row.test_no)}` : `${Number(row.tests_passed || 0)}/${total} test`) : "";
   const codeAction = row.source_code != null
     ? `<button class="btn submission-code-toggle" type="button" data-toggle-submission-code aria-expanded="false" aria-controls="submission-code-${id}">Xem code</button>`
-    : '<span class="submission-code-locked" title="Đạt 10/10 ở bài này để xem code của người khác.">Code bị ẩn</span>';
+    : '<span class="submission-code-locked" title="Đạt 10/10 ở cùng bài để xem mã nguồn của thành viên khác.">Code bị ẩn</span>';
   const codePanel = row.source_code != null
     ? `<div class="submission-code-panel" id="submission-code-${id}" hidden>
          <div class="source-actions"><button class="btn" type="button" data-copy-source>Sao chép code</button>
@@ -1454,7 +1465,12 @@ function memberStreakMarkup(result, localView = null) {
     return '<section class="profile-streak profile-section"><h3>Chuỗi ngày học</h3><p class="profile-subtle">Chưa tải được chuỗi ngày học. Hãy thử mở lại hồ sơ khi có mạng hoặc sau khi cập nhật SQL.</p></section>';
   const today = String(result.data.today);
   const days = Array.isArray(result.data.days) ? result.data.days : [];
-  const summary = summarizeStreak(days, today);
+  const recentSummary = summarizeStreak(days, today);
+  // VI: Hồ sơ thành viên chỉ nhận ngày gần đây cùng số liệu chuỗi tổng hợp.
+  const summary = !localView && Number.isSafeInteger(result.data.current) && result.data.current >= 0 &&
+    Number.isSafeInteger(result.data.longest) && result.data.longest >= 0
+    ? { ...recentSummary, current: result.data.current, longest: result.data.longest }
+    : recentSummary;
   const completed = new Set(summary.days);
   const week = Array.from({ length: 7 }, (_, index) => shiftStudyDate(today, index - 6));
   const weekdayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -1469,11 +1485,14 @@ function memberStreakMarkup(result, localView = null) {
     <p class="profile-streak-note">${summary.completedToday ? "Đã học trong ngày hôm nay." : summary.pendingToday ? "Đã học hôm qua; hôm nay vẫn có thể duy trì chuỗi." : "Chưa ghi nhận lượt học hôm nay."}</p>
   </section>`;
 }
+let profileRequest = 0;
 async function openProfile(userId) {
   if (!currentUser) {
     alert("Đăng nhập để xem hồ sơ thành viên.");
     return;
   }
+  const request = ++profileRequest;
+  const viewerId = currentUser.id;
   const content = $("profileContent");
   content.innerHTML = '<div class="auth-loading">Đang tải hồ sơ…</div>';
   openOverlay("profileOverlay");
@@ -1484,6 +1503,7 @@ async function openProfile(userId) {
       Promise.resolve(supabase.rpc("get_member_streak", { p_user_id: userId }))
         .catch((error) => ({ error })),
     ]);
+    if (request !== profileRequest || currentUser?.id !== viewerId) return;
     const error =
       profileResult.error || progressResult.error;
     if (error) throw error;
@@ -1555,6 +1575,7 @@ async function openProfile(userId) {
     initPasswordVisibility(content);
     bindAvatarImages(content);
   } catch (error) {
+    if (request !== profileRequest || currentUser?.id !== viewerId) return;
     content.innerHTML = `<h2 id="profileTitle">Không tải được hồ sơ</h2><p class="profile-subtle">${escapeHTML(error.message || String(error))}</p>`;
   }
 }
@@ -2723,9 +2744,9 @@ $("runone").onclick = async () => {
         (transcript !== stdout ? "\n\nOutput thực (stdout, chưa ghép input):\n" + (stdout || "(không có output)") : "") +
         (result.stderr ? "\n\nStandard error:\n" + result.stderr : "") +
         (result.runtimeError ? "\n\nRuntime error:\n" + result.runtimeError : "") +
-        (target
+        (target && grade.status !== "PRESENTATION"
           ? "\n\nExpected output:\n" + taskPresentation(task, target.input).expected(target.output)
-          : "\n\nĐây là lượt chạy thử với input bạn nhập, không chấm điểm.");
+          : target ? "" : "\n\nĐây là lượt chạy thử với input bạn nhập, không chấm điểm.");
     updateJobView(
       job,
       result.timeLimitExceeded
@@ -2744,7 +2765,7 @@ $("runone").onclick = async () => {
           : result.exitCode !== "0"
             ? "low"
             : "err",
-      text + (grade.detail ? "\n\nLý do: " + grade.detail : "") + "\n\nLượt chạy thử không làm thay đổi điểm cao nhất.",
+      text + (grade.status !== "PRESENTATION" && grade.detail ? "\n\nLý do: " + grade.detail : "") + "\n\nLượt chạy thử không làm thay đổi điểm cao nhất.",
     );
   } catch (error) {
     const cancelled =
@@ -2844,10 +2865,8 @@ $("runall").onclick = async () => {
     // VI: Chấm đủ test trước rồi mới trừ tổng lỗi trình bày; không hạ điểm cao nhất đã lưu.
     // EN: Apply the capped formatting deduction after all tests; preserve the saved high score.
     const requestedPenalty = Math.min(1.5, job.presentationPenalty);
-    const algorithmPoints = job.total ? (job.pass / job.total) * 10 : 0;
     const scoreUnits = maxScoreUnits(job.pass, job.total) - Math.round(requestedPenalty * SCORE_PRECISION);
     const score = Math.max(0, scoreUnits) / SCORE_PRECISION;
-    const appliedPenalty = Math.max(0, algorithmPoints - score);
     const suspendedForRun = accountSuspended;
     const currentScore = currentBestScore(job.taskId);
     if (currentScore === undefined && bestScores[job.taskId] !== undefined) {
@@ -2896,8 +2915,8 @@ $("runall").onclick = async () => {
     });
     const best = Number(currentBestScore(job.taskId) ?? (suspendedForRun ? 0 : score));
     const summary = suspendedForRun
-      ? `\n\nHoàn tất: ${job.pass}/${job.total} test đúng thuật toán; ${job.formatErrors} test lỗi trình bày. Tài khoản đang bị đình chỉ nên lượt này không được tính điểm.\nĐiểm cao nhất đã lưu trước đó: ${best.toFixed(2)}/10.${cloudNote}`
-      : `\n\nHoàn tất: ${job.pass}/${job.total} test đúng thuật toán; ${job.formatErrors} test lỗi trình bày.\nTrừ ${appliedPenalty.toFixed(2)} điểm do trình bày. Điểm lượt này: ${score.toFixed(2)}/10.\nĐiểm cao nhất được lưu: ${best.toFixed(2)}/10${improved ? " (đã cập nhật)" : " (giữ nguyên, không bị giảm)"}.${cloudNote}`;
+      ? `\n\nTài khoản đang bị đình chỉ nên lượt này không được tính điểm. Điểm cao nhất đã lưu: ${best.toFixed(2)}/10.`
+      : `\n\nĐiểm lượt này: ${score.toFixed(2)}/10 · Cao nhất: ${best.toFixed(2)}/10`;
     // Keep save failures visible without adding lines to the score summary.
     const notices = [cloudNote, historyNote].map(note => note.trim())
       .filter(note => /Chưa |cần kết nối|đình chỉ/i.test(note));
@@ -2912,16 +2931,12 @@ $("runall").onclick = async () => {
     updateScore();
     renderList();
   } catch (error) {
-    if (error.code !== "COMPILER_TIMEOUT") {
+    if (error.code === "COMPILE_ERROR" && !job.controller.signal.aborted) {
       await saveRunSubmission(
         job,
         job.pass,
         null,
-        error.name === "AbortError" || job.controller.signal.aborted
-          ? "cancelled"
-          : error.code === "COMPILE_ERROR"
-            ? "compile_error"
-            : "runtime_error",
+        "compile_error",
       );
     }
     if (error.name === "AbortError" || job.controller.signal.aborted) {

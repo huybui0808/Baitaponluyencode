@@ -18,7 +18,7 @@ export async function feedbackToken() {
   if (Number(saved.expires_at) > Date.now() / 1000 + 60) return saved.access_token;
   try {
     if (!standaloneClient) {
-      const sdk = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm');
+      const sdk = await import('../vendor/supabase/supabase-2.119.0.js');
       standaloneClient = sdk.createClient(url, key);
     }
     const { data, error } = await standaloneClient.auth.getSession();
