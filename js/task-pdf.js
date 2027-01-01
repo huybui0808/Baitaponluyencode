@@ -1,5 +1,6 @@
 // Self-contained printable task sheet builder; data is supplied by the app.
 import { taskDescriptionItems } from "./problem-presentation.js";
+
 export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
   const renderDescription = (value) => {
     const lines = taskDescriptionItems(value);

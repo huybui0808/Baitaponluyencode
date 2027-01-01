@@ -2,6 +2,8 @@ import { createCppEditor } from './cpp-editor.js';
 import { compileCode, runCompiled } from './cpp-runtime.js';
 import { consolePreview } from './console-preview.js';
 import { downloadCppFile, initCppFileTransfer } from './cpp-file-transfer.js';
+import { takeTransferredFiles } from './transfer-editor-handoff.js';
+import { initOfflineCompilerStatus } from './offline-compiler-cache.js';
 
 const $ = id => document.getElementById(id);
 const fileMenu = $('playgroundFileMenu');
@@ -340,11 +342,11 @@ $('renameFile').onclick = () => {
   scheduleSave();
 };
 $('saveFile').onclick = downloadFile;
-initCppFileTransfer($('sendCppFile'), activeFile, file => {
-  const opened = makeFile(cppName(file.name) || 'main.cpp', file.code);
-  files.push(opened);
-  selectFile(opened.id);
-  $('fileLoadStatus').textContent = 'Đã mở ' + opened.name;
+initCppFileTransfer($('sendCppFile'), activeFile, incoming => {
+  const opened = incoming.map(file => makeFile(cppName(file.name) || 'main.cpp', file.code));
+  files.push(...opened); selectFile(opened[0].id);
+  $('fileLoadStatus').textContent = 'Đã mở ' + opened.length + ' tệp trong trình soạn thảo.';
+  return true;
 }, () => files);
 $('loadCppFile').onclick = () => $('cppFileInput').click();
 $('cppFileInput').onchange = async event => {
@@ -419,6 +421,10 @@ document.addEventListener('keydown', event => {
   }
 });
 selectFile(activeId, false);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Không bật được cache offline:', error));
+const transferred = takeTransferredFiles();
+if (transferred.length) {
+  const opened = transferred.map(file => makeFile(cppName(file.name) || 'main.cpp', file.code));
+  files.push(...opened); selectFile(opened[0].id); scheduleSave(); persist();
+  $('fileLoadStatus').textContent = 'Đã mở ' + opened.length + ' tệp nhận được.';
 }
+initOfflineCompilerStatus();

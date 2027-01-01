@@ -2,6 +2,44 @@
 
 ONLUYENC++ là website luyện lập trình C++20, hướng đến người học từ nhập môn đến các chủ đề nâng cao. Website cung cấp danh sách bài tập theo phần, đề bài, ví dụ, test mẫu, trình biên dịch chạy trong trình duyệt, lưu tiến độ, hồ sơ thành viên, bảng xếp hạng và công cụ quản trị bài tập.
 
+## Chạy local ổn định
+
+Trong thư mục dự án, chạy `node tools/serve-local.mjs` rồi mở `http://localhost:5500/`. Nếu cổng đang dùng, chạy `node tools/serve-local.mjs --port=5501` và mở `http://localhost:5501/`. Máy chủ chỉ lắng nghe trên máy hiện tại và không tự tải lại trang. Sau khi sửa tệp, làm mới trang bằng tay. Dừng máy chủ bằng `Ctrl+C`.
+
+Nếu dùng VS Code Live Server, cấu hình trong `.vscode/settings.json` bỏ qua thư mục tạm và bản dựng. Khởi động lại Live Server để nhận cấu hình mới.
+
+Với Five Server, `fiveserver.config.js` bỏ qua log và thư mục tự sinh khi theo dõi tệp. Dừng rồi bật lại Five Server để nạp cấu hình.
+
+## Chuyển file C++ giữa các máy
+
+Trong trình soạn bài hoặc trình soạn riêng, chọn **Chuyển file → Gửi bằng mã → Tạo mã chuyển file**. Ghi lại mã và nhập ở **Nhận bằng mã** trên máy khác. Sau khi nhận, có thể tải `.cpp` hoặc mở trong trình soạn. Hai máy cần kết nối Internet và dùng HTTPS hoặc localhost.
+
+Để chuyển khi mất mạng, chọn **Chuyển file → Ngoại tuyến** trên cả hai máy. Máy gửi chọn **Tạo mã ngoại tuyến**, sau đó sao chép mã, tải file `.onluyen`, chia sẻ qua thiết bị nếu trình duyệt hỗ trợ, hoặc hiện QR. Máy nhận dán mã, chọn file hoặc quét từng khung QR. File lớn có thể vượt giới hạn QR và vẫn chuyển được bằng file `.onluyen`. Mỗi file C++ tối đa 1 MB.
+
+Mã ngoại tuyến chứa toàn bộ mã nguồn và có thể dài. Chọn **Dùng mã không nén cho trình duyệt cũ** nếu máy nhận không đọc được mã nén. Mã này không được mã hóa hay xác thực người gửi. Chỉ chia sẻ với người tin cậy. Chế độ ngoại tuyến cần trang và tài nguyên đã được lưu trên cả hai máy từ lần truy cập có mạng. Camera cần quyền truy cập và HTTPS hoặc localhost.
+
+Có thể chọn tối đa 20 bài hoặc tệp, tổng mã nguồn 1 MB. Với chế độ máy chủ, mã dùng được trong 12 giờ và không giới hạn lượt nhận hoặc mở. Sau khi hết hạn, máy chủ xóa bản ghi chứa mã định danh và tệp mã hóa trong lượt dọn định kỳ tiếp theo. Cloudflare D1 có thể lưu lịch sử khôi phục theo gói dịch vụ. Tệp đã tải về và mã ngoại tuyến vẫn nằm trên thiết bị. Mã nguồn được mã hóa trong trình duyệt trước khi tải lên Cloudflare. Giữ kín mã vì người có mã có thể nhận file. File nhận không tự chạy.
+
+**Tùy chọn Gmail** vẫn cho phép tải `.cpp` và mở bản nháp Gmail khi cần. Gửi trực tiếp bằng Gmail hiện chưa được bật.
+
+Trong trình soạn bài hoặc trình soạn riêng, chọn **Gửi qua Gmail**. Nút **Tải .cpp và mở Gmail** tải mã nguồn và mở thư mới; chọn biểu tượng kẹp giấy trong Gmail để đính kèm file vừa tải. Ở máy nhận, tải file về rồi dùng **Chọn .cpp** hoặc **Mở tệp** để nạp lại.
+
+Tiêu đề mặc định ghi tên bài hoặc tên file và có thể sửa trước khi gửi. Tiêu đề rõ ràng giúp nhận biết thư nhưng không bảo đảm thư vào hộp thư đến. Kiểm tra tài khoản và người nhận khi dùng máy chung. File .cpp chỉ chứa mã nguồn, không gồm dữ liệu stdin hay kết quả chạy.
+
+Có thể sửa nội dung thư từ mẫu “Kính gửi bạn”. Nút **Báo lỗi** mở bản nháp gửi đến `buitrunghuy0808@gmail.com`. Người dùng xem lại trước khi gửi. Báo lỗi không tự đính kèm mã nguồn.
+
+Khi triển khai **Gửi trực tiếp qua Gmail**, chủ website cần bật Gmail API trong Google Cloud, cấu hình màn hình đồng ý OAuth và tạo OAuth client loại **Web application**. Thêm origin của website vào Authorized JavaScript origins, rồi điền **client ID** công khai vào `js/gmail-config.js`. Không đưa client secret vào frontend. Quyền `gmail.send` có thể cần Google xác minh khi phát hành rộng rãi; ở chế độ thử nghiệm, thêm tài khoản thử nghiệm trong Google Cloud. Giao diện hiện chưa gọi luồng OAuth này.
+
+Các bước cấu hình cho localhost và website công khai
+
+1. Mở Google Cloud Console, tạo hoặc chọn project, vào **APIs & Services → Library** và bật **Gmail API**.
+2. Trong **Google Auth Platform**, cấu hình **Branding** và **Audience**. Chọn **External** nếu có người dùng Gmail ngoài tổ chức. Khi ở **Testing**, thêm Gmail của người gửi vào **Test users**.
+3. Trong **Data Access**, thêm quyền `https://www.googleapis.com/auth/gmail.send`.
+4. Vào **Clients → Create client → Web application**. Trong **Authorized JavaScript origins**, thêm `http://localhost` và origin đúng cổng đang chạy, ví dụ `http://localhost:5500`. Nếu dùng `127.0.0.1`, thêm origin tương ứng. Khi triển khai, thêm origin HTTPS của website.
+5. Sao chép **Client ID** vào `GMAIL_CLIENT_ID` trong `js/gmail-config.js`. Tải lại trang và thử bằng tài khoản đã thêm vào Test users.
+
+Gửi cho nhiều người dùng có thể cần xác minh OAuth của Google. Giữ client secret ngoài mã frontend và repository.
+
 ## Chấm bài và quyền riêng tư
 
 - Chương trình C++ được biên dịch và chạy bằng WebAssembly trong trình duyệt, không gửi mã nguồn đến dịch vụ biên dịch trực tuyến.
@@ -16,6 +54,7 @@ ONLUYENC++ là website luyện lập trình C++20, hướng đến người họ
 - Script tạo `cloudflare-assets/` từ tài nguyên web và kiểm tra các import, tệp cache offline, manifest trước khi tải lên. Có thể chạy riêng bằng `node cloudflare-build.mjs` để kiểm tra.
 - Hai tệp compiler lớn được Worker chuyển tiếp từ GitHub Pages. Cần bật GitHub Pages cho repository và giữ các tệp compiler tương ứng tại địa chỉ đã cấu hình trong `cloudflare-worker.js`.
 - Sau khi deploy, kiểm tra trang chủ và `/editor.html`, đăng nhập rồi chấm đủ một bài để xác nhận lịch sử và điểm được lưu trên Supabase.
+- Trước khi triển khai luồng chuyển tệp mới, chủ dự án cần áp dụng các migration D1 `cloudflare/transfer-migrations/0005_file_transfer_opens.sql` và `cloudflare/transfer-migrations/0006_file_transfer_ttl.sql` theo thứ tự. Đồng bộ bản nháp theo tài khoản cần migration Supabase `supabase/migrations/20270101182148_account_code_drafts.sql`.
 
 ## Thành phần chính
 

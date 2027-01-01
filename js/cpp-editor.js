@@ -243,7 +243,6 @@ export function createCppEditor({ textarea, host, shell,
   const syncFromTextarea = () => {
     if (view && textarea.value !== view.state.doc.toString()) replaceSource(textarea.value);
   };
-  const viewport = () => {};
   const attachFontControls = () => {
     if (!fontInput) return;
     fontInput.addEventListener('input', () => {
@@ -275,7 +274,6 @@ export function createCppEditor({ textarea, host, shell,
     });
   };
   attachFontControls();
-  void viewport;
   const ready = import('../vendor/codemirror/codemirror-6.0.2-r5.js').then(module => {
     cm = module;
     wrapConfig = new cm.Compartment();
@@ -293,6 +291,10 @@ export function createCppEditor({ textarea, host, shell,
       { tag: t.comment, color: 'var(--ed-comment)' },
     ]);
     extensions = [cm.editorSetup, cm.cpp(), cm.syntaxHighlighting(highlighting), cppIndentGuides(cm),
+      cm.EditorState.phrases.of({ Find: 'Tìm trong mã', Replace: 'Thay bằng', next: 'Tiếp',
+        previous: 'Trước', all: 'Chọn tất cả', 'match case': 'Phân biệt hoa thường',
+        regexp: 'Biểu thức chính quy', 'by word': 'Nguyên từ', replace: 'Thay',
+        'replace all': 'Thay tất cả', close: 'Đóng tìm kiếm' }),
       cm.EditorState.tabSize.of(4), cm.indentUnit.of('    '),
       modeConfig.of(modeExtension()),
       cm.Prec.high(cm.keymap.of([{ key: 'Tab', run: cm.acceptCompletion }])),

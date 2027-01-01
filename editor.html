@@ -102,6 +102,7 @@
       <h1>Trình soạn thảo C++</h1>
       <button type="button" class="feedback-link" data-feedback="other">Báo lỗi / góp ý</button>
     </div>
+    <p class="offline-compiler-status"><span data-offline-compiler-status role="status"></span> <button class="btn" type="button" data-offline-compiler-retry hidden>Thử lại</button></p>
     <div class="playground-workspace">
     <div class="editorbox">
 
@@ -114,10 +115,10 @@
                 <button class="btn" type="button" id="loadCppFile">Mở tệp</button>
                 <input id="cppFileInput" type="file" accept=".cpp,text/x-c++src,text/plain" hidden />
                 <button class="btn" type="button" id="saveFile">Tải .cpp</button>
-                <button class="btn" type="button" id="sendCppFile">Chuyển file</button>
                 <button class="btn" type="button" id="renameFile">Đổi tên</button>
               </div>
             </details>
+            <button class="btn" type="button" id="sendCppFile">Chuyển file</button>
             <button class="btn" type="button" id="copyPlaygroundCode">Sao chép code</button>
           <details class="playground-settings">
           <summary>Cài đặt</summary>
@@ -299,7 +300,6 @@
             </div>
           </div>
 
-          <p class="playground-note">Mỗi tệp chạy riêng. Bản nháp lưu trên trình duyệt này.</p>
         </section>
     </div>
   </main>

@@ -171,8 +171,12 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
       const status = query?.status || 'all', cursor = query?.cursor || '';
       if (typeof status !== 'string' || typeof cursor !== 'string' || (status !== 'all' && !statuses.has(status)) ||
           (cursor && !/^\d{1,12}:[a-f0-9]{32}$/.test(cursor))) return fail(400, 'invalid');
-      let account;
-      try { account = clean(query?.account || '', 254); } catch { return fail(400, 'invalid'); }
+      let account, reportId;
+      try {
+        account = clean(query?.account || '', 254);
+        reportId = query?.id || null;
+        if (reportId !== null && (typeof reportId !== 'string' || !/^[a-f0-9]{32}$/.test(reportId))) throw Error();
+      } catch { return fail(400, 'invalid'); }
       const [time, id] = cursor ? cursor.split(':') : [null, null];
       const result = await db.prepare(`SELECT id, kind, subject, message, steps, expected, created_at,
         user_id, user_email, status, admin_note, reviewed_at,
@@ -180,8 +184,9 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
           FROM feedback_mail_queue WHERE report_id = feedback_reports.id) AS mail_status
         FROM feedback_reports
         WHERE (? = 'all' OR status = ?) AND (? = '' OR user_email = ? COLLATE NOCASE OR user_id = ? COLLATE NOCASE)
+        AND (? IS NULL OR id = ?)
         AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
-        ORDER BY created_at DESC, id DESC LIMIT 21`).bind(status, status, account, account, account, time, time, time, id).all();
+        ORDER BY created_at DESC, id DESC LIMIT 21`).bind(status, status, account, account, account, reportId, reportId, time, time, time, id).all();
       const rows = result.results, more = rows.length > 20;
       if (more) rows.pop();
       if (!feedbackMailConfigured(env)) {
@@ -239,13 +244,16 @@ export async function handleMyFeedback(request, env, fetcher = fetch) {
     try { query = await readBody(request); } catch { return fail(400, 'invalid'); }
     const cursor = query?.cursor || '';
     if (typeof cursor !== 'string' || (cursor && !/^\d{1,12}:[a-f0-9]{32}$/.test(cursor))) return fail(400, 'invalid');
+    const reportId = query?.id || null;
+    if (reportId !== null && (typeof reportId !== 'string' || !/^[a-f0-9]{32}$/.test(reportId))) return fail(400, 'invalid');
     const [time, id] = cursor ? cursor.split(':') : [null, null];
-    const result = await env.TRANSFER_DB.prepare(`SELECT id, kind, subject, created_at, status
-      FROM feedback_reports WHERE user_id = ? AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
-      ORDER BY created_at DESC, id DESC LIMIT 21`).bind(user.id, time, time, time, id).all();
+    const result = await env.TRANSFER_DB.prepare(`SELECT id, kind, subject, message, steps, expected, created_at, status
+      FROM feedback_reports WHERE user_id = ? AND (? IS NULL OR id = ?)
+      AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
+      ORDER BY created_at DESC, id DESC LIMIT 21`).bind(user.id, reportId, reportId, time, time, time, id).all();
     const rows = result.results, more = rows.length > 20;
     if (more) rows.pop();
     const last = rows.at(-1);
-    return reply(200, { reports: rows, cursor: more && last ? last.created_at + ':' + last.id : null }, origin);
+    return reply(200, { owner_id: user.id, reports: rows, cursor: more && last ? last.created_at + ':' + last.id : null }, origin);
   } catch { return fail(503, 'storage_unavailable'); }
 }

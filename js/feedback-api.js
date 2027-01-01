@@ -15,9 +15,9 @@ export function feedbackId() {
 export function feedbackFailure(status, code, management = false) {
   const messages = {
     auth: management ? 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' :
-      'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại hoặc chọn gửi không gắn tài khoản.',
+      'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để gửi báo cáo.',
     auth_unavailable: management ? 'Chưa xác minh được quyền quản trị. Vui lòng thử lại.' :
-      'Chưa xác minh được tài khoản. Bạn có thể thử lại hoặc gửi không gắn tài khoản.',
+      'Chưa xác minh được tài khoản. Vui lòng thử lại.',
     storage_unavailable: management ? 'Chưa truy cập được kho báo cáo. Vui lòng thử lại.' :
       'Chưa xác nhận được báo cáo đã lưu. Hãy thử gửi lại để tránh mất nội dung.',
     origin: 'Địa chỉ website này chưa được phép gửi báo cáo.',

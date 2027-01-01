@@ -38,7 +38,7 @@ button.feedback-link:focus-visible, .feedback-close:focus-visible {
   justify-content: space-between;
   gap: 10px;
 }
-.feedback-head h2 { margin: 2px 0 0; font-size: clamp(21px, 4vw, 26px); line-height: 1.25; }
+.feedback-head h2 { margin: 2px 0 0; font-size: 20px; line-height: 1.25; }
 .feedback-kicker {
   color: var(--muted);
   font-size: 11px;
@@ -64,7 +64,7 @@ button.feedback-link:focus-visible, .feedback-close:focus-visible {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.feedback-form { display: grid; gap: 12px; }
+.feedback-form { display: grid; gap: 9px; }
 .feedback-greeting { margin: 0; color: var(--text); font-size: 14px; }
 .feedback-form label small { margin-left: 4px; color: var(--muted); font-weight: 500; }
 .feedback-form textarea { min-height: 68px; resize: vertical; }

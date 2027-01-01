@@ -33,5 +33,5 @@
       "migrations_dir": "./cloudflare/transfer-migrations"
     }
   ],
-  "triggers": { "crons": ["*/10 * * * *"] }
+  "triggers": { "crons": ["* * * * *", "*/10 * * * *"] }
 }

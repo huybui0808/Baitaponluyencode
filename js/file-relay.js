@@ -1,5 +1,7 @@
-import { safeCppName } from './gmail-message.js';
-import { createRelayFilePicker, relayFilePickerMarkup } from './relay-file-picker.js';
+import { safeCppName, composeUrl, validateMessage } from './gmail-message.js';
+import { relayFilePickerMarkup, offlineRelayMarkup, initOfflineRelay } from './offline-file-relay.js';
+import { createOfflineBundle, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
+import { shareRelayCode, shareStatus } from './share-relay-code.js';
 
 export const RELAY_MAX_FILE = 1024 * 1024;
 const MAX_PACKET = RELAY_MAX_FILE + 512 + 3 + 28;
@@ -121,11 +123,11 @@ export async function requestRelay(action, id, lease, packet, signal, options = 
       if (error.message === 'invalid-packet') throw Error('File nhận không hợp lệ.');
       if (signal?.aborted) throw Error('Đã hết thời gian chờ. Kiểm tra mạng rồi thử lại.');
       if (attempt === 0) { await wait(450); continue; }
-      throw Error('Không kết nối được dịch vụ chuyển file. Kiểm tra mạng rồi thử lại.');
+      throw Error('Không kết nối được dịch vụ. Bạn có thể chọn Ngoại tuyến để chuyển trực tiếp.');
     }
     if (result.ok) return result;
     if ([502, 503, 504].includes(result.status) && attempt === 0) { await wait(450); continue; }
-    if (result.status === 404) throw Error('Mã không tồn tại, đã hết hạn hoặc đã được nhận.');
+    if (result.status === 404) throw Error('Mã không tồn tại hoặc đã hết hạn.');
     if (result.status === 429) throw Error('Mạng đang gửi quá nhiều yêu cầu. Vui lòng thử lại sau một phút.');
     if (result.status === 409) throw Error('Hệ thống đang đầy hoặc mã đã tồn tại. Hãy tạo mã mới sau ít phút.');
     if (result.status === 403) throw Error('Địa chỉ trang này chưa hỗ trợ chuyển file.');
@@ -133,46 +135,118 @@ export async function requestRelay(action, id, lease, packet, signal, options = 
   }
 }
 
-export function createFileRelayDialog({ readFile, listFiles = () => [readFile()], acceptFile, downloadFile }) {
+export function createFileRelayDialog({ readFile, listFiles = () => [readFile()], acceptFiles, downloadFile }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'cpp-transfer-dialog file-relay-dialog';
   dialog.setAttribute('aria-labelledby', 'fileRelayTitle');
   dialog.innerHTML = `
     <div class="cpp-transfer-head"><div class="cpp-transfer-heading"><span class="cpp-transfer-mark" aria-hidden="true">⇄</span>
-      <div><span class="cpp-transfer-kicker">ONLUYENC++</span><h2 id="fileRelayTitle">Chuyển file C++</h2></div></div>
+      <div><span class="cpp-transfer-kicker">ONLUYENC++</span><h2 id="fileRelayTitle">Chuyển bài và tệp C++</h2></div></div>
       <button type="button" class="btn" data-relay-close aria-label="Đóng">×</button></div>
+    <div class="file-relay-control"><span class="file-relay-control-label">Thao tác</span>
     <div class="file-relay-tabs" role="group" aria-label="Chọn thao tác">
       <button type="button" class="btn" data-relay-tab="send" aria-pressed="true">Gửi bằng mã</button>
       <button type="button" class="btn" data-relay-tab="receive" aria-pressed="false">Nhận bằng mã</button>
-    </div>
+    </div></div>
+    ${relayFilePickerMarkup}
+    ${offlineRelayMarkup}
     <section data-relay-send>
-      ${relayFilePickerMarkup}
-      <p class="file-relay-hint">File được mã hóa trên máy này. Mã nhận dùng một lần và hết hạn sau 24 giờ.</p>
-      <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
+      <div data-relay-online-send>
+      <p class="file-relay-hint">Mã và tệp trên máy chủ được xóa sau 12 giờ.</p>
+      <div class="file-relay-main-actions">
+        <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
+        <button type="button" class="btn file-relay-gmail" data-relay-gmail aria-expanded="false">Gửi tệp hiện tại qua Gmail</button>
+      </div>
+      <form class="file-relay-mail-form" data-relay-mail-form hidden>
+        <div class="cpp-transfer-field"><label for="relayMailTo">Email người nhận</label>
+          <input id="relayMailTo" type="email" maxlength="254" required></div>
+        <div class="cpp-transfer-field"><label for="relayMailSubject">Tiêu đề thư</label>
+          <input id="relayMailSubject" maxlength="120" required></div>
+        <div class="cpp-transfer-field"><label for="relayMailBody">Nội dung thư</label>
+          <textarea id="relayMailBody" rows="3" maxlength="10000" required></textarea></div>
+        <p class="file-relay-hint">Tệp .cpp sẽ được tải về máy. Hãy đính kèm tệp trong Gmail trước khi gửi.</p>
+        <button type="submit" class="btn">Mở Gmail và tải tệp</button>
+      </form>
       <div class="file-relay-result" data-relay-result hidden><span>Giữ kín mã nhận này</span>
-        <output data-relay-code></output><button type="button" class="btn" data-relay-copy>Sao chép mã</button></div>
+        <output data-relay-code></output><button type="button" class="btn" data-relay-copy>Chia sẻ mã</button></div>
+      </div>
     </section>
     <section data-relay-receive hidden>
+      <div data-relay-online-receive>
       <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
-        <input id="fileRelayCode" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ23"></div>
-      <p class="file-relay-hint">Nhập mã của từng tệp. Mỗi mã chỉ nhận được một lần.</p>
+        <textarea id="fileRelayCode" rows="3" maxlength="1000" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mỗi mã trên một dòng"></textarea></div>
+      <p class="file-relay-hint">Tối đa 20 mã, mỗi mã trên một dòng.</p>
       <button type="button" class="btn file-relay-primary" data-relay-claim>Nhận file</button>
+      </div>
       <div class="file-relay-result" data-relay-received hidden><span>File đã nhận</span><b data-relay-received-name></b>
+        <div class="file-relay-file-list" data-relay-received-list hidden></div>
         <div class="cpp-transfer-actions"><button type="button" class="btn" data-relay-download>Tải .cpp</button>
-        <button type="button" class="btn" data-relay-open>Mở trong trình soạn</button></div></div>
+        <button type="button" class="btn" data-relay-open>Mở trong trình soạn thảo riêng</button></div></div>
     </section>
     <p data-relay-status role="status" aria-live="polite"></p>
+    <button type="button" class="btn file-relay-fallback" data-relay-fallback hidden>Chuyển sang ngoại tuyến</button>
     <p class="feedback-line"><button type="button" class="feedback-link" data-feedback="file">Báo lỗi chuyển file</button></p>`;
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
-  let controller, received, claimCode = '', lease = '', generatedCodes = [];
+  let controller, received = [], generatedCodes = [];
   const status = (message, tone = 'info') => {
     const el = find('[data-relay-status]'); el.textContent = message; el.dataset.tone = tone;
+    find('[data-relay-fallback]').hidden = true;
   };
+  function selectedReceived() {
+    const checks = [...find('[data-relay-received-list]').querySelectorAll('input')];
+    return received.filter((_, index) => checks[index]?.checked);
+  }
+  function updateReceivedActions() {
+    const selected = selectedReceived(), count = selected.length;
+    find('[data-relay-download]').disabled = find('[data-relay-open]').disabled = !count;
+    find('[data-relay-download]').textContent = count > 1 ? 'Tải file chuyển' : 'Tải .cpp';
+  }
+  function showReceived(files, append = true) {
+    const checks = [...find('[data-relay-received-list]').querySelectorAll('input')];
+    const previousSelection = new Map(received.map((file, index) => [file, checks[index]?.checked ?? true]));
+    const next = append ? [...received] : [];
+    for (const file of files) if (!next.some(old => old.name === file.name && old.code === file.code)) next.push(file);
+    const bytes = next.reduce((sum, file) => sum + new TextEncoder().encode(file.code).length, 0);
+    if (next.length > OFFLINE_MAX_FILES || bytes > OFFLINE_MAX_FILE) throw Error('Mỗi lượt nhận tối đa 20 tệp và tổng 1 MB.');
+    received = next;
+    find('[data-relay-received-name]').textContent = received.length === 1 ? received[0].name : received.length + ' tệp';
+    const list = find('[data-relay-received-list]'); list.replaceChildren(); list.hidden = received.length < 2;
+    for (const file of received) {
+      const label = document.createElement('label'), check = document.createElement('input');
+      check.type = 'checkbox'; check.checked = previousSelection.get(file) ?? true; check.addEventListener('change', updateReceivedActions);
+      label.append(check, document.createTextNode(file.name)); list.append(label);
+    }
+    find('[data-relay-received]').hidden = false;
+    updateReceivedActions();
+  }
+  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived });
+  let direction = 'send', method = 'online';
+  const updateMethod = value => {
+    method = value;
+    find('[data-relay-online-send]').hidden = find('[data-relay-online-receive]').hidden = value !== 'online';
+    find('[data-local-send]').hidden = value !== 'local' || direction !== 'send';
+    find('[data-local-receive]').hidden = value !== 'local' || direction !== 'receive';
+    for (const button of dialog.querySelectorAll('[data-relay-method]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.relayMethod === value));
+    }
+  };
+  for (const button of dialog.querySelectorAll('[data-relay-method]')) button.onclick = () => {
+    if (method === button.dataset.relayMethod) return;
+    local.suspend();
+    updateMethod(button.dataset.relayMethod); status('');
+  };
+  find('[data-relay-fallback]').onclick = () => { local.suspend(); updateMethod('local'); status(''); };
+  window.addEventListener('offline', () => {
+    if (dialog.open && method === 'online') {
+      status('Đã mất mạng. Bạn có thể chuyển sang ngoại tuyến.');
+      find('[data-relay-fallback]').hidden = false;
+    }
+  });
   const disabledBefore = new Map();
   const busy = value => {
     if (value) {
-      for (const el of dialog.querySelectorAll('button:not([data-relay-close]), input')) {
+      for (const el of dialog.querySelectorAll('button:not([data-relay-close]), input, textarea')) {
         disabledBefore.set(el, el.disabled); el.disabled = true;
       }
     } else {
@@ -180,36 +254,75 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       disabledBefore.clear();
     }
   };
-  const picker = createRelayFilePicker({ dialog, onChange(valid) {
-    find('[data-relay-create]').disabled = !valid;
-    find('[data-relay-result]').hidden = true;
-  } });
   const mode = value => {
+    if (direction !== value) local.suspend();
+    direction = value; updateMethod(method);
     find('[data-relay-send]').hidden = value !== 'send';
     find('[data-relay-receive]').hidden = value !== 'receive';
+    find('[data-local-files]').hidden = value !== 'send';
     for (const tab of dialog.querySelectorAll('[data-relay-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.relayTab === value));
     status('');
   };
   const run = async fn => {
     if (controller) return;
     const current = new AbortController(); controller = current; busy(true); status('Đang xử lý…');
-    const timer = setTimeout(() => current.abort(), 60000);
+    const timer = setTimeout(() => current.abort(), 180000);
     try { await fn(current.signal); }
-    catch (error) { if (dialog.open && controller === current) status(error.message || 'Không thực hiện được.', 'error'); }
+    catch (error) {
+      if (dialog.open && controller === current) {
+        const message = error.message || 'Không thực hiện được.';
+        status(message, 'error');
+        if (/kết nối|dịch vụ|thời gian chờ|địa chỉ trang/i.test(message)) find('[data-relay-fallback]').hidden = false;
+      }
+    }
     finally { clearTimeout(timer); if (controller === current) { controller = null; busy(false); } }
   };
   for (const tab of dialog.querySelectorAll('[data-relay-tab]')) tab.onclick = () => mode(tab.dataset.relayTab);
+  find('[data-relay-gmail]').onclick = () => {
+    const form = find('[data-relay-mail-form]');
+    form.hidden = !form.hidden;
+    find('[data-relay-gmail]').setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) find('#relayMailTo').focus();
+  };
+  find('[data-relay-mail-form]').onsubmit = event => {
+    event.preventDefault();
+    try {
+      const file = readFile();
+      if (!file.code?.trim()) throw Error('Bài hoặc tệp đang soạn chưa có nội dung để gửi qua Gmail.');
+      const recipient = find('#relayMailTo').value.trim();
+      const subject = find('#relayMailSubject').value.trim();
+      const body = find('#relayMailBody').value.trim();
+      validateMessage(recipient, subject, body, file);
+      const link = document.createElement('a');
+      link.href = composeUrl({ recipient, subject, body });
+      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.click();
+      downloadFile(file);
+      status('Đã yêu cầu mở Gmail và tải tệp. Hãy đính kèm tệp trước khi gửi.');
+    } catch (error) { status(error.message || 'Không mở được Gmail.', 'error'); }
+  };
   find('[data-relay-close]').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => {
-    controller?.abort(); controller = null; busy(false); received = null; claimCode = ''; lease = ''; generatedCodes = [];
+  function resetDialog() {
+    controller?.abort(); controller = null; busy(false); received = []; generatedCodes = [];
+    local.reset();
     find('[data-relay-code]').textContent = ''; find('#fileRelayCode').value = '';
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
-  });
+    find('[data-relay-mail-form]').reset();
+    find('[data-relay-mail-form]').hidden = true;
+    find('[data-relay-gmail]').setAttribute('aria-expanded', 'false');
+    find('[data-relay-open]').textContent = 'Mở trong trình soạn thảo riêng';
+  }
+  // Sự kiện close đến sau khi đóng. Không xóa trạng thái của hộp vừa mở lại.
+  dialog.addEventListener('close', () => { if (!dialog.open) resetDialog(); });
   find('[data-relay-create]').onclick = () => void run(async signal => {
+    if (!navigator.onLine) { local.suspend(); updateMethod('local'); status('Đang ngoại tuyến. Bạn có thể tạo mã chứa file trên máy.'); return; }
     find('[data-relay-result]').hidden = true;
     const access = relayAccess(location, globalThis.isSecureContext, !!globalThis.crypto?.subtle);
     if (access.error) throw Error(access.error);
-    const files = picker.files();
+    const files = local.selectedFiles();
+    const bytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.code).length, 0);
+    if (!files.length || files.length > OFFLINE_MAX_FILES || bytes > OFFLINE_MAX_FILE || files.some(file => !file.code.length)) {
+      throw Error('Chọn từ 1 đến 20 tệp có nội dung, tổng tối đa 1 MB.');
+    }
     generatedCodes = [];
     for (const file of files) {
       const code = createRelayCode();
@@ -220,37 +333,58 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       find('[data-relay-code]').textContent = generatedCodes.length === 1 ? code : generatedCodes.map(item => item.name + ' — ' + item.code).join('\n');
       find('[data-relay-result]').hidden = false;
     }
-    status('Đã tạo ' + generatedCodes.length + ' mã. Hãy gửi mã tương ứng cho máy nhận.');
+    status('Đã tạo ' + generatedCodes.length + ' mã. Hãy gửi mã cho máy nhận.');
   });
   find('[data-relay-copy]').onclick = async () => {
     const code = generatedCodes.map(item => item.code).join('\n');
-    try { await navigator.clipboard.writeText(code); status('Đã sao chép mã nhận.'); }
-    catch { status('Không sao chép được. Hãy ghi lại mã đang hiển thị.', 'error'); }
+    try { const result = await shareRelayCode(code, find('[data-relay-code]')); if (result !== 'cancelled') status(shareStatus(result)); }
+    catch (error) { status(error.message, 'error'); }
   };
   find('[data-relay-claim]').onclick = () => void run(async signal => {
-    find('[data-relay-received]').hidden = true; received = null;
+    if (!navigator.onLine) { local.suspend(); updateMethod('local'); status('Đang ngoại tuyến. Hãy dán mã hoặc chọn file chuyển.'); return; }
+    find('[data-relay-received]').hidden = true; received = [];
     const access = relayAccess(location, globalThis.isSecureContext, !!globalThis.crypto?.subtle);
     if (access.error) throw Error(access.error);
-    const code = normalizeRelayCode(find('#fileRelayCode').value);
-    if (claimCode !== code) { claimCode = code; lease = hex(crypto.getRandomValues(new Uint8Array(16))); }
-    const { id } = await keys(code);
-    const bytes = await requestRelay('claim', id, lease, null, signal);
-    const file = await decryptRelayFile(bytes, code);
-    if (signal.aborted || !dialog.open) return;
-    received = file;
-    find('[data-relay-received-name]').textContent = file.name;
-    find('[data-relay-received]').hidden = false;
-    try { await requestRelay('finish', id, lease, null, signal); status('Đã nhận file. Mã đã được thu hồi.'); }
-    catch { if (dialog.open && !signal.aborted) status('Đã nhận file. Chưa xác nhận được việc thu hồi mã.'); }
+    const codes = [...new Set(find('#fileRelayCode').value.trim().split(/[\n,]+/).filter(Boolean).map(normalizeRelayCode))];
+    if (!codes.length || codes.length > OFFLINE_MAX_FILES) throw Error('Nhập từ 1 đến 20 mã nhận.');
+    for (const code of codes) {
+      const { id } = await keys(code);
+      const bytes = await requestRelay('claim', id, '', null, signal);
+      const file = await decryptRelayFile(bytes, code);
+      if (signal.aborted || !dialog.open) return;
+      showReceived([file]);
+    }
+    if (dialog.open && !signal.aborted) status('Đã đọc ' + received.length + ' tệp. Chọn Mở để sử dụng.');
   });
-  find('[data-relay-download]').onclick = () => { if (received) downloadFile(received); };
-  find('[data-relay-open]').hidden = !acceptFile;
-  find('[data-relay-open]').onclick = () => { if (received && acceptFile?.(received) !== false) dialog.close(); };
+  find('[data-relay-download]').onclick = async () => {
+    const selected = selectedReceived();
+    if (selected.length === 1) { downloadFile(selected[0]); return; }
+    if (!selected.length) return;
+    try {
+      const code = await createOfflineBundle(selected);
+      const url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a'); link.href = url; link.download = 'nhieu-tep.onluyen'; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (error) { status(error.message, 'error'); }
+  };
+  find('[data-relay-open]').hidden = !acceptFiles;
+  find('[data-relay-open]').onclick = () => {
+    const selected = selectedReceived();
+    if (!selected.length) return;
+    try {
+      if (acceptFiles?.(selected) === false) {
+        status('Không mở được trình soạn thảo. Hãy thử tải tệp về máy.', 'error'); return;
+      }
+      dialog.close();
+    } catch (error) { status(error.message, 'error'); }
+    finally { updateReceivedActions(); }
+  };
   return { open() {
-    generatedCodes = [];
-    picker.reset(readFile(), listFiles());
-    find('[data-local-files]').hidden = false;
+    resetDialog();
+    find('#relayMailSubject').value = 'ONLUYENC++ - ' + safeCppName(readFile().name);
+    find('#relayMailBody').value = 'Mình gửi bạn tệp C++ đang soạn.';
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
+    updateMethod(navigator.onLine ? 'online' : 'local');
     mode('send'); dialog.showModal();
   } };
 }

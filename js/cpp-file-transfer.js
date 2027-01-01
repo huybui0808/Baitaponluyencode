@@ -11,11 +11,11 @@ export function downloadCppFile(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function initCppFileTransfer(button, readFile, acceptFile, listFiles = () => [readFile()]) {
+export function initCppFileTransfer(button, readFile, acceptFiles, listFiles = () => [readFile()]) {
   initFeedback();
   let relay;
   button.addEventListener('click', () => {
-    if (!relay) relay = createFileRelayDialog({ readFile, listFiles, acceptFile, downloadFile: downloadCppFile });
+    if (!relay) relay = createFileRelayDialog({ readFile, listFiles, acceptFiles, downloadFile: downloadCppFile });
     relay.open();
   });
 }

@@ -1,10 +1,10 @@
 import { feedbackEndpoint, feedbackFailure } from './feedback-api.js';
-import { feedbackToken } from './feedback-session.js';
+import { feedbackToken, storedFeedbackAccount, cachedFeedbackHistory, saveFeedbackHistory } from './feedback-session.js';
 
 const labels = { new: 'Mới', reviewing: 'Đang xem xét', resolved: 'Đã xử lý', archived: 'Lưu trữ' };
 const memberLabels = { new: 'Đã gửi', reviewing: 'Đang xem xét', resolved: 'Đã xử lý', archived: 'Đã lưu trữ' };
 const kinds = { problem: 'Bài tập', file: 'File', test: 'Test case', suggestion: 'Góp ý', other: 'Khác' };
-let dialog, generation = 0, cursor = null, reports = [], selected = null, memberMode = false;
+let dialog, generation = 0, cursor = null, reports = [], selected = null, memberMode = false, workspaceAccount = null;
 const drafts = new Map();
 const element = (tag, text, className) => {
   const node = document.createElement(tag);
@@ -32,9 +32,9 @@ async function request(method, body) {
       break;
     } catch {
       if (navigator.onLine && method === 'POST' && attempt === 0 && !controller.signal.aborted) continue;
-      if (controller.signal.aborted) throw Error('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
-      if (!navigator.onLine) throw Error('Thiết bị đang ngoại tuyến. Hãy kết nối mạng rồi thử lại.');
-      throw Error('Không truy cập được dịch vụ báo cáo. Máy chủ có thể chưa cập nhật.');
+      if (controller.signal.aborted) throw Object.assign(Error('Máy chủ phản hồi quá lâu. Vui lòng thử lại.'), { code: 'network' });
+      if (!navigator.onLine) throw Object.assign(Error('Thiết bị đang ngoại tuyến. Hãy kết nối mạng rồi thử lại.'), { code: 'network' });
+      throw Object.assign(Error('Không truy cập được dịch vụ báo cáo. Máy chủ có thể chưa cập nhật.'), { code: 'network' });
     } finally { clearTimeout(timer); }
   }
   if (!response.ok) {
@@ -121,18 +121,16 @@ function renderList() {
   const list = find('[data-admin-list]');
   list.replaceChildren();
   for (const report of reports) {
-    const item = element(memberMode ? 'article' : 'button', null, 'feedback-inbox-item');
-    if (!memberMode) { item.type = 'button'; item.setAttribute('aria-current', String(selected === report.id)); }
+    const item = element('button', null, 'feedback-inbox-item');
+    item.type = 'button'; item.setAttribute('aria-current', String(selected === report.id));
     const top = element('span', null, 'feedback-inbox-meta');
     top.append(element('span', kinds[report.kind] || 'Khác'), badge(report.status));
     const bottom = element('span', null, 'feedback-inbox-bottom');
     if (!memberMode) bottom.append(element('span', report.user_email || 'Khách'));
     bottom.append(element('time', date(report.created_at, true)));
     item.append(top, element('strong', report.subject));
-    if (!memberMode) {
-      item.append(element('span', report.message, 'feedback-inbox-preview'));
-      item.onclick = () => selectReport(report.id, true);
-    }
+    if (report.message) item.append(element('span', report.message, 'feedback-inbox-preview'));
+    item.onclick = () => selectReport(report.id, true);
     item.append(bottom);
     list.append(item);
   }
@@ -141,7 +139,6 @@ function renderList() {
 function renderReader(report) {
   const content = find('[data-admin-content]');
   content.replaceChildren();
-  if (memberMode) return;
   if (!report) {
     content.append(element('p', 'Chọn một báo cáo để đọc nội dung.', 'feedback-reader-empty'));
     return;
@@ -162,7 +159,15 @@ function renderReader(report) {
   }
   heading.append(meta); letter.append(heading);
   const body = element('div', null, 'feedback-letter-body');
-  body.append(element('p', 'Kính gửi quản trị viên ONLUYENC++,'));
+  if (!report.message) {
+    const text = report.detailState === 'loading' ? 'Đang tải mô tả…'
+      : report.detailState === 'error' ? 'Chưa tải được mô tả.' : 'Báo cáo này không có mô tả.';
+    body.append(element('p', text, 'feedback-reader-empty'));
+    if (report.detailState === 'error') {
+      const retry = element('button', 'Thử lại', 'feedback-retry'); retry.type = 'button';
+      retry.onclick = () => selectReport(report.id); body.append(retry);
+    }
+  }
   for (const [label, value] of [['Mô tả', report.message],
     ['Cách tái hiện', report.steps], ['Kết quả mong đợi', report.expected]]) {
     if (!value) continue;
@@ -267,6 +272,22 @@ function selectReport(id, userAction = false) {
     dialog.classList.add('is-reading');
     find('[data-admin-back]').focus();
   }
+  if (!report.message && !['loading', 'missing'].includes(report.detailState)) {
+    report.detailState = 'loading'; renderReader(report);
+    const version = generation;
+    void request('POST', { id }).then(data => {
+      if (version !== generation || !dialog.open) return;
+      if (memberMode && data.owner_id !== workspaceAccount) throw Error();
+      const detail = data.reports.find(item => item.id === id);
+      if (detail?.message) {
+        Object.assign(report, detail);
+        if (memberMode) saveFeedbackHistory(workspaceAccount, reports, cursor);
+        renderList();
+      } else report.detailState = 'missing';
+    }).catch(() => { report.detailState = 'error'; }).finally(() => {
+      if (version === generation && dialog.open && selected === id) renderReader(report);
+    });
+  }
 }
 
 async function load(append) {
@@ -278,14 +299,30 @@ async function load(append) {
     renderList(); renderReader(null);
   }
   status.textContent = 'Đang tải báo cáo…'; more.hidden = true;
+  const showCached = () => {
+    const cached = memberMode && cachedFeedbackHistory();
+    if (!cached || cached.accountId !== workspaceAccount) return false;
+    reports = cached.reports; cursor = null; renderList();
+    status.textContent = 'Đang xem bản lưu trong tab này lúc ' + new Date(cached.savedAt).toLocaleString('vi-VN') + '.';
+    retry.hidden = false; more.hidden = true; return true;
+  };
+  if (!navigator.onLine && showCached()) return;
   try {
     const data = await request('POST', memberMode ? { cursor: cursor || '' } : { status: filter, cursor: cursor || '' });
     if (version !== generation || !dialog.open) return;
+    if (memberMode && (workspaceAccount !== storedFeedbackAccount() ||
+        (data.owner_id && data.owner_id !== workspaceAccount))) {
+      dialog.close(); return;
+    }
     reports.push(...data.reports); cursor = data.cursor; more.hidden = !cursor;
+    if (memberMode && data.owner_id) saveFeedbackHistory(data.owner_id, reports, cursor);
     renderList();
     status.textContent = reports.length ? '' : memberMode ? 'Chưa có báo cáo gắn với tài khoản này.' : 'Chưa có báo cáo phù hợp.';
   } catch (error) {
-    if (version === generation) { status.textContent = error.message; retry.hidden = false; }
+    if (version === generation) {
+      if ((!navigator.onLine || error.code === 'network') && showCached()) return;
+      status.textContent = error.message; retry.hidden = false;
+    }
   }
 }
 
@@ -302,6 +339,7 @@ function openWorkspace(isMember) {
   if (dialog.open) return;
   drafts.clear();
   memberMode = isMember;
+  workspaceAccount = isMember ? storedFeedbackAccount() : null;
   dialog.dataset.mode = isMember ? 'member' : 'admin';
   find('#feedbackAdminTitle').textContent = isMember ? 'Báo cáo của tôi' : 'Quản lý báo cáo';
   find('[data-workspace-kicker]').textContent = isMember ? 'Thành viên' : 'Super Admin';
@@ -312,3 +350,7 @@ function openWorkspace(isMember) {
 }
 
 export function closeFeedbackAdmin() { if (dialog?.open) dialog.close(); }
+
+if (typeof window !== 'undefined') window.addEventListener('storage', () => {
+  if (dialog?.open && memberMode && workspaceAccount !== storedFeedbackAccount()) dialog.close();
+});

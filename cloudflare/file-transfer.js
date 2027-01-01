@@ -1,6 +1,6 @@
 // Chỉ lưu dữ liệu đã mã hóa. Mã nhận và khóa giải mã luôn ở trình duyệt.
 export const MAX_RELAY_BYTES = 1024 * 1024 + 512 + 32;
-export const RELAY_TTL = 24 * 60 * 60;
+export const RELAY_TTL = 12 * 60 * 60;
 
 const origins = new Set([
   'https://baitaponluyencode.buitrunghuy20082.workers.dev',
@@ -15,8 +15,6 @@ function allowedOrigin(origin) {
   } catch { return false; }
 }
 const idPattern = /^[a-f0-9]{64}$/;
-const leasePattern = /^[a-f0-9]{32}$/;
-const LEASE_SECONDS = 120;
 const response = (status, body, origin) => {
   const headers = new Headers({
     'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8',
@@ -79,8 +77,7 @@ export async function handleFileTransfer(request, env) {
   if (request.method !== 'POST') return fail(405, 'method');
   if (!env.TRANSFER_DB || !env.TRANSFER_LIMIT || !env.TRANSFER_CREATE_LIMIT) return fail(503, 'unavailable');
   const id = request.headers.get('X-Transfer-Id') || '';
-  const lease = request.headers.get('X-Transfer-Lease') || '';
-  if (!idPattern.test(id) || (path !== '/api/file-transfer/create' && !leasePattern.test(lease))) return fail(400, 'invalid');
+  if (!idPattern.test(id)) return fail(400, 'invalid');
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return fail(503, 'unavailable');
   try {
@@ -97,6 +94,7 @@ export async function handleFileTransfer(request, env) {
       const existing = await db.prepare('SELECT expires_at FROM file_transfers WHERE id = ? AND payload = ? AND expires_at > ?')
         .bind(id, payload, now).first();
       if (existing) return response(201, { expiresAt: existing.expires_at }, origin);
+      await db.prepare('DELETE FROM file_transfers WHERE expires_at <= ?').bind(now).run();
       if (!await budget(db, now, 'minute', 60, 60) || !await budget(db, now, 'day', 86400, 2000)) return fail(429, 'rate');
       const inserted = await db.prepare(`INSERT INTO file_transfers (id, payload, expires_at, lease)
         SELECT ?, ?, ?, NULL WHERE (SELECT COUNT(*) FROM file_transfers) < 200
@@ -110,20 +108,18 @@ export async function handleFileTransfer(request, env) {
       return response(201, { expiresAt: now + RELAY_TTL }, origin);
     }
     if (path === '/api/file-transfer/claim') {
-      // VI: Cho phép nhận lại khi phiên trước bị ngắt. EN: Expire abandoned claims.
-      const row = await db.prepare(`UPDATE file_transfers SET lease = ? WHERE id = ? AND expires_at > ?
-        AND (lease IS NULL OR lease = ? OR substr(lease, 1, 33) = ? OR length(lease) = 32
-          OR (length(lease) > 33 AND CAST(substr(lease, 34) AS INTEGER) <= ?))
-        RETURNING payload, expires_at`).bind(lease + ':' + (now + LEASE_SECONDS), id, now, lease, lease + ':', now).first();
+      // Đọc và tải xuống không tính lượt mở.
+      const row = await db.prepare('SELECT payload FROM file_transfers WHERE id = ? AND expires_at > ?')
+        .bind(id, now).first();
       if (!row) return fail(404, 'not_found');
       const bytes = row.payload instanceof ArrayBuffer ? row.payload : Uint8Array.from(row.payload).buffer;
       return new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream',
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
         'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' } });
     }
-    const removed = await db.prepare('DELETE FROM file_transfers WHERE id = ? AND (lease = ? OR substr(lease, 1, 33) = ?) RETURNING id')
-      .bind(id, lease, lease + ':').first();
-    if (!removed) return fail(404, 'not_found');
+    // Tương thích ứng dụng cũ. Xác nhận mở không ghi dữ liệu hoặc thay đổi hạn.
+    const row = await db.prepare('SELECT id FROM file_transfers WHERE id = ? AND expires_at > ?').bind(id, now).first();
+    if (!row) return fail(404, 'not_found');
     return response(200, { ok: true }, origin);
   } catch {
     // Không ghi nội dung, mã nhận hoặc mã định danh vào log.

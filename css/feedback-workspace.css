@@ -15,7 +15,7 @@
 }
 .feedback-workspace-title, .feedback-workspace-actions { display: flex; align-items: center; gap: 9px; }
 .feedback-workspace-title { min-width: 0; flex-wrap: wrap; }
-.feedback-workspace-title h2 { margin: 0; font-size: clamp(20px, 2.5vw, 25px); line-height: 1.25; }
+.feedback-workspace-title h2 { margin: 0; font-size: 20px; line-height: 1.25; }
 .feedback-workspace-title [data-workspace-kicker] {
   padding: 4px 9px; border-radius: 6px; background: var(--active-bg); color: var(--active-text);
   font-size: 11px; font-weight: 700; white-space: nowrap;
@@ -35,7 +35,7 @@
 .feedback-inbox-heading {
   display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px;
 }
-.feedback-inbox-heading h3 { margin: 4px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.25; }
+.feedback-inbox-heading h3 { margin: 3px 0 0; font-size: 20px; line-height: 1.25; }
 .feedback-kicker {
   color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase;
 }
@@ -94,7 +94,7 @@
 }
 .feedback-letter-heading { grid-area: heading; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .feedback-letter-top { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; }
-.feedback-letter h3 { min-width: 0; margin: 4px 0 0; font-size: clamp(23px, 3vw, 32px); line-height: 1.3; overflow-wrap: anywhere; }
+.feedback-letter h3 { min-width: 0; margin: 3px 0 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
 .feedback-letter-meta {
   display: flex; flex-wrap: wrap; gap: 4px 15px; margin-top: 8px;
   color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
@@ -102,15 +102,13 @@
 .feedback-mail-status { color: var(--muted); }
 .feedback-letter-body {
   grid-area: body; min-width: 0; padding: clamp(16px, 2.5vw, 24px); border: 1px solid var(--line);
-  border-radius: 14px; background: var(--panel-raised); line-height: 1.65;
+  border-radius: 14px; background: var(--panel-raised); line-height: 1.45;
 }
 .feedback-letter-body > p, .feedback-letter-body section p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.feedback-letter-body section { margin-top: 16px; }
+.feedback-letter-body section { margin-top: 12px; }
 .feedback-letter-body h4 { margin: 0 0 4px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .feedback-letter-body > .feedback-letter-signature { margin-top: 18px; color: var(--muted); font-size: 13px; }
-.feedback-workspace[data-mode="member"] .feedback-inbox-item { cursor: default; }
-.feedback-workspace[data-mode="member"] .feedback-inbox-item:hover { border-color: var(--line); background: var(--panel-raised); }
-.feedback-workspace[data-mode="member"] .feedback-reader { display: none; }
+.feedback-workspace[data-mode="member"] .feedback-letter { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "body"; }
 .feedback-review-form {
   grid-area: review; display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line);
   border-radius: 14px; background: var(--panel);
@@ -127,6 +125,21 @@
 .feedback-review-choice:hover { background: var(--hover-bg); }
 .feedback-review-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--active-bg); color: var(--active-text); }
 .feedback-review-choice[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent); }
+.feedback-review-choice[data-review-status="new"] { --state-ink: #1e40af; --state-fill: #dbeafe; }
+.feedback-review-choice[data-review-status="reviewing"] { --state-ink: #854d0e; --state-fill: #fef3c7; }
+.feedback-review-choice[data-review-status="resolved"] { --state-ink: #166534; --state-fill: #dcfce7; }
+.feedback-review-choice[data-review-status="archived"] { --state-ink: #334155; --state-fill: #e2e8f0; }
+.feedback-review-choice, .feedback-review-choice:hover { color: var(--state-ink); }
+.feedback-review-choice:hover { background: var(--state-fill); }
+.feedback-review-choice::before { border-color: var(--state-ink); }
+.feedback-review-choice[aria-pressed="true"], .feedback-review-choice[aria-pressed="true"]:hover {
+  border-color: var(--state-ink); background: var(--state-fill); color: var(--state-ink);
+}
+.feedback-review-choice[aria-pressed="true"]::before { border-color: var(--state-ink); background: var(--state-ink); }
+:root[data-theme="d"] .feedback-review-choice[data-review-status="new"]:not([aria-pressed="true"]):not(:hover) { color: #93c5fd; }
+:root[data-theme="d"] .feedback-review-choice[data-review-status="reviewing"]:not([aria-pressed="true"]):not(:hover) { color: #fde68a; }
+:root[data-theme="d"] .feedback-review-choice[data-review-status="resolved"]:not([aria-pressed="true"]):not(:hover) { color: #86efac; }
+:root[data-theme="d"] .feedback-review-choice[data-review-status="archived"]:not([aria-pressed="true"]):not(:hover) { color: #cbd5e1; }
 .feedback-review-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .feedback-review-note { order: 0; color: var(--muted); font-size: 13px; }
 .feedback-review-note summary { cursor: pointer; font-weight: 650; }
@@ -148,10 +161,11 @@
 .feedback-delete-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .feedback-admin-badge {
   display: inline-block; width: fit-content; padding: 3px 9px; border-radius: 20px;
-  background: var(--todo-bg); color: var(--todo-text); font-size: 11px; font-weight: 700; line-height: 1.4;
+  background: #e2e8f0; color: #334155; font-size: 12px; font-weight: 700; line-height: 1.4;
 }
-.feedback-admin-badge[data-status="reviewing"] { background: var(--doing-bg); color: var(--doing-ink); }
-.feedback-admin-badge[data-status="resolved"] { background: var(--done-bg); color: var(--done-text); }
+.feedback-admin-badge[data-status="new"] { background: #dbeafe; color: #1e40af; }
+.feedback-admin-badge[data-status="reviewing"] { background: #fef3c7; color: #854d0e; }
+.feedback-admin-badge[data-status="resolved"] { background: #dcfce7; color: #166534; }
 @media (max-width: 900px) {
   .feedback-inbox-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feedback-letter { grid-template-columns: minmax(0, 1fr) minmax(210px, 250px); }

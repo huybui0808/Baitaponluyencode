@@ -346,6 +346,7 @@
             </div>
           </div>
           <p id="fileLoadStatus" class="file-load-status" aria-live="polite"></p>
+          <p class="offline-compiler-status"><span data-offline-compiler-status role="status"></span> <button class="btn" type="button" data-offline-compiler-retry hidden>Thử lại</button></p>
           <div class="code-tools" id="codeTools" role="group" aria-label="Cài đặt trình soạn code" hidden>
             <label class="code-font-label" for="codeFontSize">
               <span class="code-font-mark" aria-hidden="true">Aa</span>
@@ -477,6 +478,12 @@
           </div>
           <div class="editor-resize" id="editorResize" role="separator" aria-label="Kéo để đổi chiều cao khung code" aria-orientation="horizontal" aria-controls="codeEditor" tabindex="0" title="Kéo để đổi chiều cao; dùng phím mũi tên lên xuống khi chọn"></div>
           <div class="code-statusbar"><span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span><span id="codePosition">C++20</span></div>
+          <button class="btn" type="button" id="useGuestDraft" hidden>Dùng bản nháp khách trên máy này</button>
+          <div class="draft-conflict" id="draftConflict" hidden>
+            <p id="draftConflictText">Hai bản nháp khác nhau trên thiết bị và tài khoản. Chọn bản cần giữ.</p>
+            <details><summary>Xem bản trên tài khoản</summary><textarea id="draftCloudPreview" readonly aria-label="Bản nháp trên tài khoản" placeholder="Chưa có bản nháp trên tài khoản"></textarea></details>
+            <div><button class="btn" type="button" id="draftKeepLocal">Giữ bản trên máy</button><button class="btn" type="button" id="draftUseCloud">Dùng bản tài khoản</button></div>
+          </div>
           <p class="code-keyboard-help" id="codeKeyboardHelp">Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>
           <div class="runrow">
             <div>
@@ -994,8 +1001,8 @@
       <p>Dữ liệu được dùng để đăng nhập, hiển thị hồ sơ, chấm và lưu tiến độ, duy trì chuỗi học tập và hỗ trợ quản trị. Tên hiển thị và tổng điểm có thể xuất hiện trên bảng xếp hạng công khai. Thành viên đăng nhập có thể xem ảnh, thống kê và ngày học gần đây trong hồ sơ. Ảnh đại diện được lưu ở vùng lưu trữ công khai và có thể được truy cập qua đường dẫn ảnh.</p>
       <p>Chủ tài khoản và quản trị viên có quyền xem mã nguồn đã lưu. Thành viên đã đăng nhập, có tài khoản hoạt động và đạt 10/10 ở cùng bài có thể xem mã nguồn của bạn ở bài đó. Tránh đưa mật khẩu, khóa truy cập hoặc dữ liệu cá nhân vào code.</p>
       <p>Supabase cung cấp dịch vụ xác thực, cơ sở dữ liệu và lưu trữ ảnh. Nhà cung cấp hạ tầng có thể xử lý thông tin kỹ thuật của kết nối để vận hành và bảo vệ dịch vụ.</p>
-      <p>Khi bạn gửi báo cáo, nội dung và thông tin tài khoản đi kèm (nếu bạn chọn gửi khi đăng nhập) được lưu trên Cloudflare để quản trị viên xử lý. Hệ thống có thể gửi thông báo và nội dung báo cáo qua Gmail. Bạn có thể gửi không gắn tài khoản và nên tránh nhập dữ liệu nhạy cảm.</p>
-      <p>Khi dùng chuyển file bằng mã, file được mã hóa trên thiết bị trước khi gửi lên Cloudflare. Mã nhận cần được giữ kín. File hết hạn sau 24 giờ và được dọn theo lịch.</p>
+      <p>Khi bạn gửi báo cáo, nội dung và thông tin tài khoản nếu đã đăng nhập được lưu trên Cloudflare để quản trị viên xử lý. Bạn có thể chọn gửi không gắn tài khoản. Hệ thống có thể gửi thông báo và nội dung báo cáo qua Gmail. Bạn nên tránh nhập dữ liệu nhạy cảm.</p>
+      <p>Khi dùng chuyển file bằng mã, file được mã hóa trên thiết bị trước khi gửi lên Cloudflare. Mã nhận cần được giữ kín. File hết hạn sau 12 giờ và được dọn theo lịch.</p>
       <p>Hệ thống dùng xác thực và quyền truy cập để giới hạn việc xem dữ liệu tài khoản và lịch sử nộp bài. Bạn nên giữ bí mật mật khẩu, đăng xuất trên thiết bị dùng chung và chỉ dùng ảnh mà bạn có quyền chia sẻ.</p>
       <h3>Quản lý và yêu cầu về dữ liệu</h3>
       <p>Bạn có thể chỉnh tên, ảnh, email, mật khẩu hoặc múi giờ trong các mục cài đặt tương ứng. Dữ liệu tài khoản và lịch sử được giữ trên hệ thống để cung cấp tính năng học tập; thời gian lưu thực tế phụ thuộc vào việc quản lý và xóa dữ liệu.</p>

@@ -55,7 +55,11 @@ export default {
     const type = url.pathname.endsWith(".wasm") ? "application/wasm" : "application/x-tar";
     return compilerResponse(request.method === "HEAD" ? null : upstream.body, upstream.status, type, "public, max-age=86400");
   },
-  async scheduled(_controller, env) {
+  async scheduled(controller, env) {
+    if (controller.cron === '* * * * *') {
+      await cleanFileTransfers(env);
+      return;
+    }
     await Promise.all([cleanFileTransfers(env), cleanFeedback(env), deliverFeedbackMail(env)]);
   },
 };

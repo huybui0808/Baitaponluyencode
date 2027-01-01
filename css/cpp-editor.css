@@ -686,7 +686,7 @@
   #codeEditor > #code::selection, #codeEditor .cm-content::selection,
   #codeEditor .cm-content ::selection { background: Highlight; color: HighlightText; }
 }
-#codeEditor .cm-matchingBracket, #codeEditor .cm-searchMatch {
+#codeEditor .cm-matchingBracket {
   background: var(--ed-selection); outline: 1px solid var(--ed-cursor); color: var(--ed-fg);
 }
 #codeEditor .cm-tooltip { font-size: 13.5px; }
@@ -705,9 +705,87 @@
 }
 #codeEditor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--ed-picked); color: var(--ed-fg); }
 #codeEditor .cm-completionDetail { color: var(--ed-muted); }
-#codeEditor .cm-panels { background: var(--ed-bar); color: var(--ed-bar-text); border-color: var(--ed-border); }
-#codeEditor .cm-panels input { font-size: 15px; min-width: 0; max-width: 100%; }
-#codeEditor .cm-panel.cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px; }
+/* VI: Đồng bộ bảng tìm kiếm với màu editor, kể cả các trạng thái tương tác.
+   EN: Keep search controls and matches legible in every editor palette. */
+#codeEditor .cm-panels {
+  color-scheme: var(--ed-scheme);
+  background: var(--ed-bar);
+  color: var(--ed-bar-text);
+  border-color: var(--ed-border);
+}
+#codeEditor .cm-panel.cm-search {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 38px 10px 10px;
+  font: 500 13px/1.4 var(--font-sans);
+}
+#codeEditor .cm-search br { flex: 0 0 100%; height: 0; }
+#codeEditor .cm-search .cm-textfield,
+#codeEditor .cm-search .cm-button {
+  box-sizing: border-box;
+  min-height: 32px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-bg);
+  color: var(--ed-fg);
+  font: inherit;
+}
+#codeEditor .cm-search .cm-textfield {
+  flex: 1 1 150px;
+  width: 150px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 9px;
+  caret-color: var(--ed-fg);
+}
+#codeEditor .cm-search .cm-textfield::placeholder { color: var(--ed-muted); opacity: 1; }
+#codeEditor .cm-search button { cursor: pointer; }
+#codeEditor .cm-search .cm-button { padding: 4px 9px; background-image: none; }
+#codeEditor .cm-search .cm-button:hover { background: var(--ed-fg); color: var(--ed-bg); }
+#codeEditor .cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ed-bar-text);
+  cursor: pointer;
+  white-space: normal;
+}
+#codeEditor .cm-search input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ed-fg);
+}
+#codeEditor .cm-search :is(input, button):focus-visible {
+  outline: 2px solid var(--ed-fg);
+  outline-offset: 2px;
+}
+#codeEditor .cm-search button[name="close"] {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ed-bar-text);
+  font: 600 20px/1 var(--font-sans);
+}
+#codeEditor .cm-search button[name="close"]:hover { background: var(--ed-fg); color: var(--ed-bg); }
+#codeEditor .cm-searchMatch {
+  background: #ffe38a;
+  color: #241700;
+  outline: 1px solid #9b6500;
+}
+#codeEditor .cm-searchMatch-selected {
+  background: #ffb45c;
+  color: #241700;
+  outline: 2px solid #8a3900;
+}
 .code-statusbar {
   display: flex;
   justify-content: space-between;
@@ -728,7 +806,6 @@
   text-overflow: ellipsis;
 }
 .code-statusbar .save-error { color: var(--ed-error); }
-.code-keyboard-help { margin: 6px 0 10px; color: var(--muted); font-size: 11.5px; }
 /* Keep shortcut guidance available to assistive technology without occupying space. */
 .code-keyboard-help {
   position: absolute;
@@ -786,7 +863,6 @@
   .code-quickbar button { min-width: 25px; height: 25px; min-height: 25px; padding: 0 5.5px; font-size: 11px; border-radius: 5px; }
   #codeEditor { height: 290px; min-height: 200px; }
   .code-statusbar { padding: 4px 8px; font-size: 10.5px; border-radius: 0 0 9px 9px; }
-  .code-keyboard-help { margin: 5px 0 8px; font-size: 11px; line-height: 1.4; }
   .runrow { gap: 8px; margin-top: 8px; }
   .runrow label.sub { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
   .runrow textarea#stdin { min-height: 58px; padding: 8px; font-size: 14px; resize: none; }

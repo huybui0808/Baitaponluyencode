@@ -1,6 +1,8 @@
-import { setFeedbackClient } from './feedback-session.js';
+import { setFeedbackClient, cachedFeedbackHistory, clearFeedbackHistory, clearFeedbackDrafts } from './feedback-session.js';
 import { closeFeedbackAdmin, openFeedbackAdmin, openFeedbackHistory } from './feedback-admin.js';
 import { initCppFileTransfer } from './cpp-file-transfer.js';
+import { openTransferredFiles } from './transfer-editor-handoff.js';
+import { initOfflineCompilerStatus } from './offline-compiler-cache.js';
 import { classifyTestResult } from './checker.js';
 import { CONCEPT_NOTES, OUTPUT_RULES, taskDescriptionItems, taskPresentation, taskSample } from './problem-presentation.js';
 import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.js';
@@ -12,20 +14,16 @@ import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
 import { draftId, legacyDraftKey, clearTaskDrafts } from './code-drafts.js';
+import { createCloudCodeDrafts } from './cloud-code-drafts.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
 import { persistCompletedGrade } from './grade-persistence.js';
 import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
 initPasswordVisibility(document);
+initOfflineCompilerStatus();
 // Logic giao dien, chay code, cham diem va luu tien do.
 // VI: Lấy bài đã xuất bản từ Supabase; dùng bản đã đồng bộ hoặc JSON khi offline.
 // EN: Load published tasks from Supabase, then cached tasks or bundled JSON offline.
 // VI: AI hỗ trợ triển khai một số tính năng theo yêu cầu của chủ dự án. EN: AI assisted implementation of selected features under the project owner's direction.
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .then(() => navigator.storage?.persist?.())
-    .catch((error) => console.warn("Không bật được cache offline:", error));
-}
 
 const PUBLISHED_TASK_CACHE = "onluyencpp-published-tasks-v1";
 const PUBLISHED_TASK_CACHE_KEY = new URL("../data/.published-tasks.json", import.meta.url).href;
@@ -355,6 +353,14 @@ let accountSuspended = false;
 let confirmSignupOnce = false;
 let currentUser = null; // Người dùng Supabase đang đăng nhập (null = khách)
 let draftOwnerVersion = 0;
+const offlineDraftOwnerKey = 'onluyencpp_last_draft_owner_v1';
+let offlineDraftOwner = null;
+try {
+  const previous = localStorage.getItem(offlineDraftOwnerKey);
+  if (!navigator.onLine && /^[0-9a-f-]{36}$/i.test(previous || '')) offlineDraftOwner = previous;
+} catch {}
+const draftOwnerId = () => currentUser?.id || offlineDraftOwner || null;
+const failedDrafts = new Map();
 function scoreStoreKey(key, userId = currentUser?.id) {
   return userId ? `${key}:${userId}` : key;
 }
@@ -387,6 +393,7 @@ async function reconcileProblemLearningResets() {
       }
       localStorage.removeItem(`cppcode_v2_${id}`);
       clearTaskDrafts(localStorage, id);
+      for (const [key, draft] of failedDrafts) if (String(draft.task) === id) failedDrafts.delete(key);
       const history = readStore(SCORE_HISTORY_KEY);
       for (const key of Object.keys(history)) {
         if (key.startsWith(`${id}:`)) delete history[key];
@@ -428,6 +435,38 @@ persistScores();
 const SUPABASE_URL = "https://dcdvtpmihijzbieblwfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Fb40gK9h5FiDyJSI05nH0g_TmXM8W-m";
 let supabase = null;
+const cloudDrafts = createCloudCodeDrafts({ storage: localStorage, getClient: () => currentUser ? supabase : null,
+  isBlocked: (user, task) => failedDrafts.has(draftId(task, user)),
+  onStatus(user, task, state, detail) {
+    if (draftOwnerId() !== user || current?.id !== task) return;
+    if (failedDrafts.has(storageId(current))) { codeEditor.setSaved(false); return; }
+    const messages = {
+      local: offlineDraftOwner ? 'Bản nháp tài khoản trên máy · Ngoại tuyến' : 'Đã lưu trên thiết bị · Chờ kết nối', syncing: 'Đang đồng bộ bản nháp…',
+      pending: 'Đã lưu trên thiết bị · Chờ đồng bộ', synced: 'Đã lưu vào tài khoản',
+      conflict: 'Có hai bản nháp khác nhau · Hãy chọn bản cần giữ', reset: 'Bài đã được đặt lại bản nháp',
+      unavailable: 'Đồng bộ tài khoản chưa bật',
+      error: 'Chưa đồng bộ được · Hãy kiểm tra kết nối'
+    };
+    const status = $("codeSaveStatus");
+    status.textContent = state === 'error' && /(?:1|10) MB/.test(detail || '') ? detail : messages[state] || '';
+    status.classList.toggle('save-error', state === 'error' || state === 'conflict' || state === 'unavailable');
+    status.title = detail || '';
+    $("draftConflict").hidden = state !== 'conflict';
+    $("draftConflictText").textContent = detail === 'reset' ? 'Bài đã được đặt lại. Bản trên máy chưa được đồng bộ. Chọn bản cần giữ.' : 'Hai bản nháp khác nhau trên thiết bị và tài khoản. Chọn bản cần giữ.';
+    $("draftCloudPreview").value = state === 'conflict' ? cloudDrafts.conflictCode(task) : '';
+  },
+  onRemote(user, task) {
+    if (draftOwnerId() === user && current?.id === task) refreshCodeDraft(false);
+  }
+});
+$("draftKeepLocal").onclick = () => cloudDrafts.resolve(current.id, 'local');
+$("draftUseCloud").onclick = () => cloudDrafts.resolve(current.id, 'cloud');
+if (offlineDraftOwner) cloudDrafts.activate(offlineDraftOwner);
+$("useGuestDraft").onclick = () => {
+  offlineDraftOwner = null;
+  try { localStorage.removeItem(offlineDraftOwnerKey); } catch {}
+  cloudDrafts.activate(currentUser?.id || null); refreshCodeDraft();
+};
 setFeedbackClient(() => supabase);
 let supabaseInitPromise = null;
 const checkSiteAnnouncements = initSiteAnnouncements(() => supabase, () => currentUser);
@@ -503,11 +542,14 @@ function renderAuthBox() {
   const accountHead = currentUser
     ? `<div class="ud-head"><b>${escapeHTML(userDisplayName())}</b><small>${escapeHTML(currentUser.email || "")}</small><span class="ud-role ${isAdm ? "adm" : ""}">${roleText}</span></div>`
     : '<div class="ud-head"><b>Điều hướng</b></div>';
-  const accountActions = currentUser
+  let accountActions = currentUser
     ? `<button data-auth="profile" type="button">◉ Hồ sơ cá nhân</button><button data-auth="feedback-history" type="button">▤ Báo cáo của tôi</button>${isAdm ? '<button data-auth="admin" type="button">⚙ Khu vực quản trị</button>' : ""}${myRole === "super_admin" ? '<button data-auth="feedback-admin" type="button">▤ Quản lý báo cáo</button>' : ""}<button data-auth="rename" type="button">✎ Đổi tên hiển thị</button><button data-auth="logout" type="button" class="danger">⎋ Đăng xuất</button>`
     : supabase
       ? '<button data-auth="login" type="button" class="menu-login">Đăng nhập / Đăng ký</button>'
       : '<button data-auth="retry" type="button">Kết nối đăng nhập</button>';
+  if (!currentUser && cachedFeedbackHistory()) {
+    accountActions += '<button data-auth="feedback-history" type="button">▤ Báo cáo đã lưu trong tab</button><button data-auth="feedback-clear-cache" type="button">Xóa bản lưu báo cáo</button>';
+  }
   const avatar = currentUser
     ? `<span class="user-initial user-avatar" aria-hidden="true">${avatarImageMarkup(profileAvatarPath, userDisplayName())}</span>`
     : '<span class="menu-trigger-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></span>';
@@ -946,8 +988,31 @@ window.addEventListener("online", async () => {
   await Promise.all([initializeSupabase(), refreshPublishedTasksInBackground()]);
   await refreshSuspensionStatus();
   await refreshAccountProgress();
+  void cloudDrafts.retry();
 });
-window.addEventListener("focus", () => { void refreshAccountProgress(); });
+window.addEventListener("focus", () => { void refreshAccountProgress(); void cloudDrafts.retry(); });
+window.addEventListener('storage', event => {
+  if (event.key === offlineDraftOwnerKey && !event.newValue && offlineDraftOwner) {
+    offlineDraftOwner = null; cloudDrafts.activate(null); refreshCodeDraft(); return;
+  }
+  if (current && event.key === 'cppcode_' + storageId(current)) refreshCodeDraft();
+});
+function retryFailedDrafts() {
+  for (const [id, draft] of failedDrafts) {
+    if (draft.owner !== draftOwnerId()) continue;
+    try {
+      if (draft.owner) cloudDrafts.storeLocal(draft.task, draft.code);
+      else localStorage.setItem('cppcode_' + id, draft.code);
+      failedDrafts.delete(id);
+      if (draft.owner) cloudDrafts.edit(draft.task);
+      if (current && storageId(current) === id && !draft.owner) codeEditor.setSaved(true);
+    } catch { failedDrafts.set(id, draft); }
+  }
+}
+setInterval(retryFailedDrafts, 10000);
+setInterval(() => {
+  if (currentUser && navigator.onLine && !document.hidden) void cloudDrafts.retry(false);
+}, 60000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     void refreshSuspensionStatus();
@@ -960,11 +1025,23 @@ setInterval(async () => {
 }, 30000);
 async function handleSession(session) {
   const user = session?.user || null;
+  const hadOfflineOwner = Boolean(offlineDraftOwner);
+  offlineDraftOwner = null;
+  try {
+    if (user) localStorage.setItem(offlineDraftOwnerKey, user.id);
+    else localStorage.removeItem(offlineDraftOwnerKey);
+  } catch {}
+  if (currentUser && !user) clearFeedbackDrafts();
+  if (!user || (cachedFeedbackHistory() && cachedFeedbackHistory().accountId !== user.id)) clearFeedbackHistory();
   if (currentUser?.id !== user?.id) {
     closeFeedbackAdmin(); myRole = "student"; currentUser = user; draftOwnerVersion++;
+    cloudDrafts.activate(user?.id || null);
     for (const job of activeRuns.values()) job.controller.abort();
     runViews.clear(); refreshCodeDraft(); renderRunViewForCurrentTask();
+  } else if (hadOfflineOwner) {
+    cloudDrafts.activate(user?.id || null); refreshCodeDraft();
   }
+  if (user) void cloudDrafts.retry();
   if (!user) {
     if (loadedForUser) {
       // Vừa đăng xuất: quay về điểm của khách trên thiết bị này
@@ -1827,6 +1904,12 @@ $("authBox").addEventListener("click", async (e) => {
     }
     return;
   }
+  if (action === "feedback-history" && (currentUser || cachedFeedbackHistory())) {
+    openFeedbackHistory(); return;
+  }
+  if (action === "feedback-clear-cache") {
+    clearFeedbackHistory(); renderAuthBox(); return;
+  }
   if (!supabase) {
     showAppToast("Chức năng này cần kết nối mạng.", "error");
     return;
@@ -1845,9 +1928,8 @@ $("authBox").addEventListener("click", async (e) => {
   } else if (action === "profile") openProfile(currentUser.id);
   else if (action === "admin") openAdminPanel();
   else if (action === "feedback-admin" && myRole === "super_admin") openFeedbackAdmin();
-  else if (action === "feedback-history" && currentUser) openFeedbackHistory();
   else if (action === "rename") renameUser();
-  else if (action === "logout") await supabase.auth.signOut();
+  else if (action === "logout") { clearFeedbackHistory(); clearFeedbackDrafts(); await supabase.auth.signOut(); }
 });
 $("closeInfo").addEventListener("click", () => {
   $("statsBar").hidden = true;
@@ -2098,18 +2180,24 @@ function ensureStatusLegend() {
   list.parentNode.insertBefore(legend, list);
 }
 function storageId(task) {
-  return draftId(task.id, currentUser?.id);
+  return draftId(task.id, draftOwnerId());
 }
 function loadSavedCode(task) {
+  const failed = failedDrafts.get(storageId(task));
+  if (failed) return failed.code;
   try { return localStorage.getItem("cppcode_" + storageId(task)); } catch { return null; }
 }
-function refreshCodeDraft() {
+function refreshCodeDraft(syncCloud = true) {
   if (!current) return;
   const saved = loadSavedCode(current);
   codeEditor.setTask(storageId(current), saved === null ? starter : saved);
+  if (failedDrafts.has(storageId(current))) codeEditor.setSaved(false);
+  $("draftConflict").hidden = true;
+  if (syncCloud && draftOwnerId()) cloudDrafts.open(current.id);
+  $("useGuestDraft").hidden = !offlineDraftOwner;
   const restore = $("restoreLegacyDraft");
   restore.hidden = saved !== null || Number(readStore(PROBLEM_RESET_VERSION_KEY)[current.id] || 0) > 0 ||
-    !legacyDraftKey(localStorage, current);
+    !legacyDraftKey(localStorage, current, draftOwnerId());
 }
 function updateProgress() {
   const done = TASKS.filter((t) => getTaskState(t.id) === "done").length;
@@ -2174,7 +2262,7 @@ function renderList() {
       const scoreText =
         best === undefined ? "" : ` · Cao nhất ${Number(best).toFixed(2)}/10`;
       const running = activeRuns.has(t.id);
-      return `<button class="taskbtn status-${state} ${t.id === current.id ? "active" : ""} ${running ? "is-running" : ""}" data-id="${t.id}" title="${label}${scoreText}${running ? " · Đang chấm" : ""}" aria-label="Bài ${String(t.id).padStart(3, "0")}: ${escapeHTML(t.title)}. Trạng thái: ${label}${running ? ". Đang chấm" : ""}"><b>${String(t.id).padStart(3, "0")}</b><span class="taskbtn-text">${escapeHTML(t.title)}<small>${escapeHTML(t.level)} · ${escapeHTML(t.section.split(" - ")[1].slice(0, 45))}${running ? " · ĐANG CHẤM" : scoreText}</small></span><span class="task-state-mark ${state}" aria-hidden="true"></span></button>`;
+      return `<button class="taskbtn status-${state} ${t.id === current.id ? "active" : ""} ${running ? "is-running" : ""}" data-id="${t.id}" title="${label}${scoreText}${running ? " · Đang chấm" : ""}" aria-label="Bài ${String(t.id).padStart(3, "0")}: ${escapeHTML(t.title)}. Trạng thái: ${label}${running ? ". Đang chấm" : ""}"><b>${String(t.id).padStart(3, "0")}</b><span class="taskbtn-text">${escapeHTML(t.title)}<small>${escapeHTML(t.level)} · ${escapeHTML(t.section.split(" - ")[1].slice(0, 45))}${scoreText}</small><span class="task-status-label" data-state="${running ? "running" : state}">${running ? "Đang chấm" : label}</span></span><span class="task-state-mark ${state}" aria-hidden="true"></span></button>`;
     })
     .join("");
   document
@@ -2379,7 +2467,7 @@ function setStatus(msg, cls) {
   $("runstatus").className = "status " + (cls || "");
   $("runstatus").textContent = msg;
 }
-function updateJobView(job, message, cls, output) {
+function updateJobView(job, message, cls, output, deferRender = false) {
   if (job.draftOwnerVersion !== draftOwnerVersion) return;
   job.statusMessage = message;
   job.statusClass = cls || "";
@@ -2392,7 +2480,19 @@ function updateJobView(job, message, cls, output) {
     updatedAt: Date.now(),
   });
   // Chỉ ghi vào giao diện khi đang mở đúng bài của phiên chấm này.
-  if (current.id === job.taskId) renderRunViewForCurrentTask();
+  if (!deferRender && job.viewFrame) {
+    cancelAnimationFrame(job.viewFrame);
+    job.viewFrame = 0;
+  }
+  if (current.id !== job.taskId) return;
+  if (!deferRender) renderRunViewForCurrentTask();
+  else if (!job.viewFrame) {
+    // VI: Gộp cập nhật nhiều test trong một khung hình. EN: Render batch progress once per frame.
+    job.viewFrame = requestAnimationFrame(() => {
+      job.viewFrame = 0;
+      if (current.id === job.taskId && activeRuns.get(job.taskId) === job) renderRunViewForCurrentTask();
+    });
+  }
 }
 function createRun(task, code, kind) {
   if (activeRuns.has(task.id))
@@ -2434,6 +2534,7 @@ function createRun(task, code, kind) {
   return job;
 }
 function finishRun(job) {
+  if (job.viewFrame) cancelAnimationFrame(job.viewFrame);
   if (activeRuns.get(job.taskId) === job) activeRuns.delete(job.taskId);
   renderList();
   if (current.id === job.taskId) renderRunViewForCurrentTask();
@@ -2491,20 +2592,22 @@ $("toggleTests").addEventListener("click", () => {
   setTestListExpanded($("tests").classList.contains("collapsed"));
 });
 $("loadCppFile").addEventListener("click", () => $("cppFileInput").click());
-const currentTransferFile = () => ({
-  id: String(current.id), isTask: true, title: current.title,
-  name: 'bai-' + current.id + '.cpp', code: $("code").value
-});
-initCppFileTransfer($("sendCppFile"), currentTransferFile, file => {
-  const code = $("code");
-  if (code.value.trim() && code.value !== file.code && !window.confirm('Thay mã đang soạn bằng file vừa nhận?')) return false;
-  code.value = file.code; code.dispatchEvent(new Event('input', { bubbles: true }));
-  $("fileLoadStatus").textContent = 'Đã nạp ' + file.name + '. Chưa chạy mã.';
-  $("fileLoadStatus").classList.remove('err');
-}, () => [currentTransferFile(), ...TASKS.filter(task => task.id !== current.id).map(task => ({
-  id: String(task.id), isTask: true, title: task.title,
-  name: 'bai-' + task.id + '.cpp', code: loadSavedCode(task) || ''
-}))]);
+const currentTransferFile = () => {
+  const code = $("code").value;
+  return { id: String(current.id), isTask: true, title: current.title, name: 'bai-' + current.id + '.cpp',
+    code: code === starter && loadSavedCode(current) === null ? '' : code };
+};
+function practiceTransferFiles() {
+  const selected = currentTransferFile();
+  function withCloud(file) {
+    if (currentUser && !file.code && cloudDrafts.hasCloud(file.id)) file.load = () => cloudDrafts.load(file.id);
+    return file;
+  }
+  return [withCloud(selected), ...TASKS.filter(task => task.id !== current.id).map(task => withCloud({
+    id: String(task.id), isTask: true, title: task.title, name: 'bai-' + task.id + '.cpp', code: loadSavedCode(task)
+  }))];
+}
+initCppFileTransfer($("sendCppFile"), currentTransferFile, openTransferredFiles, practiceTransferFiles);
 $("cppFileInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   const status = $("fileLoadStatus");
@@ -2539,17 +2642,25 @@ $("code").addEventListener("input", () => {
   codeEditor.syncFromTextarea();
   $("restoreLegacyDraft").hidden = true;
   try {
-    localStorage.setItem("cppcode_" + storageId(current), $("code").value);
+    if (draftOwnerId()) cloudDrafts.storeLocal(current.id, $("code").value);
+    else localStorage.setItem("cppcode_" + storageId(current), $("code").value);
+    failedDrafts.delete(storageId(current));
     codeEditor.setSaved(true);
-  } catch (_) { codeEditor.setSaved(false); }
+    if (draftOwnerId()) cloudDrafts.edit(current.id);
+  } catch (_) {
+    failedDrafts.set(storageId(current), { task: current.id, owner: draftOwnerId(), code: $("code").value });
+    codeEditor.setSaved(false);
+  }
 });
 $("restoreLegacyDraft").onclick = () => {
   if (!current || !confirm("Bản nháp cũ có thể thuộc người khác trên máy này. Chỉ khôi phục nếu đó là bản của bạn.")) return;
   try {
-    const key = legacyDraftKey(localStorage, current);
+    const key = legacyDraftKey(localStorage, current, draftOwnerId());
     const source = key && localStorage.getItem(key);
     if (source === null || !key) return;
-    localStorage.setItem("cppcode_" + storageId(current), source);
+    if (draftOwnerId()) cloudDrafts.storeLocal(current.id, source);
+    else localStorage.setItem("cppcode_" + storageId(current), source);
+    if (draftOwnerId()) cloudDrafts.edit(current.id);
     refreshCodeDraft();
     $("fileLoadStatus").textContent = "Đã khôi phục bản nháp cũ cho tài khoản hiện tại.";
   } catch { $("fileLoadStatus").textContent = "Không lưu được bản nháp trên trình duyệt."; }
@@ -2860,10 +2971,12 @@ $("runall").onclick = async () => {
         `Đang chấm bài ${job.taskId}: ${i + 1}/${job.total} test · Đúng ${job.pass} test.`,
         "",
         job.lines.join("\n"),
+        true,
       );
     }
     if (job.controller.signal.aborted)
       throw new DOMException("Đã hủy phiên chấm.", "AbortError");
+    updateJobView(job, `Đã chạy ${job.total}/${job.total} test · Đang tổng hợp điểm…`, "", job.lines.join("\n"));
     await suspensionCheck;
     if (job.controller.signal.aborted)
       throw new DOMException("Đã hủy phiên chấm.", "AbortError");
@@ -2893,6 +3006,9 @@ $("runall").onclick = async () => {
       persistScores();
     }
     job.state = "completed";
+    const previewBest = Number(currentBestScore(job.taskId) ?? (suspendedForRun ? 0 : score));
+    updateJobView(job, `Đã tính điểm bài ${job.taskId}: ${job.pass}/${job.total} test đúng · Đang lưu kết quả…`, "",
+      job.lines.join("\n") + (suspendedForRun ? "" : `\n\nĐiểm đã tính: ${score.toFixed(2)}/10 · Cao nhất: ${previewBest.toFixed(2)}/10`));
     // VI: Một lượt chấm đủ test ghi tối đa một ngày học, kể cả đáp án sai.
     // EN: A fully completed batch marks at most one study day, regardless of verdict.
     try {
@@ -2990,7 +3106,7 @@ $("cancelrun").onclick = () => {
 
 // Cảnh báo trước khi rời hẳn/tải lại trang. Chuyển bài trong trang hoặc chuyển tab trình duyệt không dừng phiên chấm.
 window.addEventListener("beforeunload", (event) => {
-  if (activeRuns.size > 0) {
+  if (activeRuns.size > 0 || failedDrafts.size > 0) {
     event.preventDefault();
     event.returnValue = "";
   }

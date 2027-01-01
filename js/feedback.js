@@ -1,5 +1,5 @@
 import { feedbackId, sendFeedback } from './feedback-api.js';
-import { feedbackToken } from './feedback-session.js';
+import { feedbackToken, feedbackDrafts, saveFeedbackDrafts, storedFeedbackAccount } from './feedback-session.js';
 
 const subjects = {
   problem: 'Báo cáo lỗi bài tập',
@@ -62,20 +62,32 @@ function createDialog() {
     ...(expected.value.trim() ? ['', 'Kết quả mong đợi', expected.value.trim()] : []),
     '', 'Trân trọng.',
   ].join('\n');
-  const save = () => drafts.set(key, {
-    subject: subject.value, message: message.value, steps: steps.value, expected: expected.value, attempt,
-  });
+  const save = () => {
+    if (!key || !key.startsWith((storedFeedbackAccount() || 'guest') + ':')) return;
+    drafts.set(key, { subject: subject.value, message: message.value, steps: steps.value, expected: expected.value, attempt });
+    saveFeedbackDrafts(drafts);
+  };
   const close = find('[data-feedback-close]'), send = find('[data-feedback-send]');
   const anonymous = find('[data-feedback-anonymous]');
   close.onclick = () => { if (!pending) dialog.close(); };
   dialog.addEventListener('cancel', event => { if (pending) event.preventDefault(); });
   dialog.addEventListener('close', () => { if (!submitted) save(); });
+  window.addEventListener('storage', () => {
+    if (!dialog.open || key.startsWith((storedFeedbackAccount() || 'guest') + ':')) return;
+    key = ''; drafts.clear(); subject.value = message.value = steps.value = expected.value = '';
+    dialog.close();
+  });
   find('form').addEventListener('input', () => {
     if (submitted) { submitted = false; attempt = null; send.disabled = anonymous.disabled = false; send.textContent = 'Gửi báo cáo'; }
+    save();
   });
   async function submit(withoutAccount = false) {
     if (pending || submitted) return;
+    if (!key.startsWith((storedFeedbackAccount() || 'guest') + ':')) {
+      status('Tài khoản đã thay đổi. Hãy đóng và mở lại báo cáo.'); return;
+    }
     if (!subject.value.trim() || !message.value.trim()) { status('Nhập tiêu đề và mô tả trước khi gửi.'); return; }
+    if (!navigator.onLine) { save(); status('Đang ngoại tuyến. Bản nháp được giữ trong tab để gửi khi có mạng.'); return; }
     const data = { kind, subject: subject.value.trim(), message: message.value.trim(),
       // Tương thích máy chủ cũ; máy chủ mới bỏ qua trường vị trí.
       steps: steps.value.trim(), expected: expected.value.trim(), context: 'ONLUYENC++' };
@@ -86,12 +98,12 @@ function createDialog() {
       for (const field of [subject, message, steps, expected]) field.readOnly = true;
       status('Đang gửi báo cáo qua web.');
       const token = withoutAccount ? null : await feedbackToken();
+      if (!withoutAccount && storedFeedbackAccount() && !token) throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để gửi báo cáo.');
       await sendFeedback({ ...data, id: attempt.id }, location, fetch, token);
-      submitted = true; drafts.delete(key); send.textContent = 'Đã gửi';
+      submitted = true; drafts.delete(key); saveFeedbackDrafts(drafts); send.textContent = 'Đã gửi';
       status(withoutAccount ? 'Đã gửi báo cáo không gắn tài khoản.' : 'Đã gửi báo cáo đến quản trị viên.');
     } catch (error) {
       if (error.code === 'conflict') attempt = null;
-      anonymous.hidden = false;
       status(error.message || 'Chưa gửi được báo cáo.'); save();
     }
     finally {
@@ -113,15 +125,19 @@ function createDialog() {
   };
   return { open(type) {
     kind = Object.hasOwn(subjects, type) ? type : 'other';
-    context = pageContext().slice(0, 200); key = kind + ':' + context;
+    context = pageContext().slice(0, 200); key = (storedFeedbackAccount() || 'guest') + ':' + kind + ':' + context;
+    const prefix = (storedFeedbackAccount() || 'guest') + ':';
+    for (const draftKey of drafts.keys()) if (!draftKey.startsWith(prefix)) drafts.delete(draftKey);
+    for (const [draftKey, draft] of feedbackDrafts()) if (!drafts.has(draftKey)) drafts.set(draftKey, draft);
     const draft = drafts.get(key);
     attempt = draft?.attempt ?? null; submitted = false; send.disabled = false; send.textContent = 'Gửi báo cáo';
-    anonymous.hidden = false; anonymous.disabled = false;
+    anonymous.hidden = !storedFeedbackAccount(); anonymous.disabled = false;
     subject.value = draft?.subject ?? 'ONLUYENC++ - ' + subjects[kind];
     message.value = draft?.message ?? ''; steps.value = draft?.steps ?? ''; expected.value = draft?.expected ?? '';
     message.placeholder = hints[kind];
     find('[data-feedback-copy-area]').hidden = true;
-    status('Báo cáo được lưu trên web và có thể gửi qua Gmail. Khi đăng nhập, nút Gửi báo cáo kèm email tài khoản. Chọn Gửi không gắn tài khoản để bỏ email.');
+    status(draft ? 'Đã khôi phục bản nháp.' : storedFeedbackAccount()
+      ? 'Gửi báo cáo sẽ gắn tài khoản. Bạn có thể chọn gửi không gắn tài khoản.' : '');
     dialog.showModal();
   } };
 }

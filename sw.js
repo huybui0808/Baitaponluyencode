@@ -1,6 +1,6 @@
 // VI: Cập nhật giao diện và tái sử dụng compiler đã cache, tránh tải lại khoảng 95 MB. EN: Refresh the app shell while reusing cached compiler assets to avoid another ~95 MB download.
 // Bump the patch for static UI/cache revisions; minor/major for app-level changes.
-const CACHE_NAME = "onluyencpp-offline-v2.1.123";
+const CACHE_NAME = "onluyencpp-offline-v2.1.153";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -10,7 +10,17 @@ const APP_FILES = [
   "./js/playground.js",
   "./js/cpp-file-transfer.js",
   "./js/file-relay.js",
+  "./js/qr-scan-visual.js",
+  "./js/qr-camera-motion.js",
+  "./js/offline-file-relay.js",
+  "./js/offline-relay-code.js",
   "./js/relay-file-picker.js",
+  "./js/share-relay-code.js",
+  "./js/transfer-editor-handoff.js",
+  "./js/offline-compiler-cache.js",
+  "./vendor/qr/qrcode-generator-1.4.4.js",
+  "./vendor/qr/jsQR-1.4.0.js",
+  "./vendor/qr/jsQR-1.4.0-onlscan1.js",
   "./js/feedback.js",
   "./js/feedback-api.js",
   "./js/feedback-session.js",
@@ -18,6 +28,7 @@ const APP_FILES = [
   "./js/gmail-message.js",
   "./js/console-preview.js",
   "./js/cpp-runtime.js",
+  "./js/compiler-engine.js",
   "./js/grade-persistence.js",
   "./css/Style.css",
   "./css/base.css",
@@ -41,6 +52,7 @@ const APP_FILES = [
   "./js/code-highlight.js",
   "./js/cpp-editor.js",
   "./js/code-drafts.js",
+  "./js/cloud-code-drafts.js",
   "./js/cpp-indent-guides.js",
   "./js/code-theme-picker.js",
   "./js/cpp-completion.js",
@@ -63,10 +75,12 @@ const APP_FILES = [
   "./css/admin.css",
   "./workers/cpp-compiler-worker.js",
   "./workers/cpp-runner-worker.js",
+  "./workers/qr-square-worker.js",
   "./vendor/cpp-compiler/compiler/index.js",
   "./vendor/cpp-compiler/compiler/clang.wasm",
   "./vendor/cpp-compiler/compiler/lld.wasm",
   "./vendor/cpp-compiler/compiler/sysroot.tar",
+  "./vendor/cpp-compiler/compiler/iostream.pch.gz",
   "./vendor/cpp-compiler/compiler/clang.js",
   "./vendor/cpp-compiler/compiler/lld.js",
   "./vendor/cpp-compiler/wasi/index.js",
@@ -157,6 +171,42 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+// VI: Chuẩn bị compiler sau khi giao diện đã dùng được. Cache từng tệp để có thể tiếp tục.
+// EN: Cache compiler assets after activation without delaying the app shell.
+let preparingCompiler = null;
+const compilerPorts = new Set();
+function compilerProgress(value) {
+  for (const port of compilerPorts) { try { port.postMessage(value); } catch { compilerPorts.delete(port); } }
+}
+self.addEventListener("message", event => {
+  if (event.data?.type !== "prepare-offline-compiler" || !event.ports[0]) return;
+  const port = event.ports[0]; compilerPorts.add(port);
+  if (!preparingCompiler) {
+    preparingCompiler = (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const paths = APP_FILES.filter(path => path.startsWith("./vendor/cpp-compiler/"));
+      let done = 0;
+      for (const path of paths) {
+        const request = new Request(new URL(path, self.registration.scope), { credentials: "omit" });
+        try {
+          if (!await cache.match(request)) {
+            const response = await fetch(request);
+            const stored = responseForCache(request, response);
+            if (!stored) continue;
+            await cache.put(request, stored);
+          }
+          done++;
+        } catch { /* Giữ các tệp đã tải để lần sau tiếp tục. */ }
+        compilerProgress({ state: "loading", done, total: paths.length });
+      }
+      compilerProgress({ state: done === paths.length ? "ready" : "incomplete", done, total: paths.length });
+    })().catch(() => compilerProgress({ state: "incomplete" })).finally(() => {
+      preparingCompiler = null; compilerPorts.clear();
+    });
+  }
+  event.waitUntil(preparingCompiler);
 });
 
 self.addEventListener("fetch", (event) => {

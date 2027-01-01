@@ -1,5 +1,4 @@
-const OFFLINE_MAX_FILE = 1024 * 1024;
-const OFFLINE_MAX_FILES = 20;
+import { OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 
 export const relayFilePickerMarkup = `
   <div class="file-relay-file-picker" data-local-files hidden>

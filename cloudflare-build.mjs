@@ -11,7 +11,7 @@ const proxied = new Set([
   'vendor/cpp-compiler/compiler/clang.wasm',
   'vendor/cpp-compiler/compiler/sysroot.tar',
 ]);
-const extensions = new Set(['.js', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.woff2', '.wasm', '.tar', '.txt']);
+const extensions = new Set(['.js', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.woff2', '.wasm', '.tar', '.gz', '.txt']);
 
 if (fs.existsSync(output)) {
   if (!fs.existsSync(path.join(output, marker))) throw Error(`Refusing to replace unmarked directory ${output}`);
@@ -88,6 +88,12 @@ function requireAsset(from, reference) {
   if (target === '.') return;
   // This URL is a Cache Storage key, never a network resource.
   if (from === 'js/script.js' && target === 'data/.published-tasks.json') return;
+  // VI: URL thư mục là base cho các tệp compiler được ghép tên khi chạy.
+  // EN: A directory URL is a base for compiler filenames resolved at runtime.
+  if (target.endsWith('/')) {
+    if ([...copied, ...proxied].some(file => file.startsWith(target))) return;
+    throw Error(`${from} references missing asset directory ${target}`);
+  }
   if (!copied.has(target) && !proxied.has(target)) throw Error(`${from} references missing asset ${target}`);
 }
 for (const file of ['index.html', 'editor.html']) {

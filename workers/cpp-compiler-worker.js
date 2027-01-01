@@ -1,4 +1,4 @@
-import { compile } from "../vendor/cpp-compiler/compiler/index.js";
+import { compileCpp } from "../js/compiler-engine.js";
 
 // VI: Biên dịch C++20 trong worker để không khóa giao diện. EN: Compile C++20 in a worker to keep the UI responsive.
 
@@ -9,13 +9,10 @@ self.onmessage = async (event) => {
   self.postMessage({ type: "started" });
 
   try {
-    const result = await compile({
-      source: event.data.source,
-      fileName: "/main.cpp",
+    const result = await compileCpp(event.data.source,
       // Browsercc's WASI sysroot does not ship the C++ exception runtime.
       // VI: WASI compiler nay khong co runtime exception; vo hieu hoa exceptions de iostream link duoc.
-      flags: ["-std=c++20", "-O2", "-fno-exceptions", "-Wl,--max-memory=268435456"],
-    });
+      ["-std=c++20", "-O2", "-fno-exceptions", "-Wl,--max-memory=268435456"]);
 
     if (!result.module) {
       self.postMessage({
