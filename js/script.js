@@ -2491,15 +2491,20 @@ $("toggleTests").addEventListener("click", () => {
   setTestListExpanded($("tests").classList.contains("collapsed"));
 });
 $("loadCppFile").addEventListener("click", () => $("cppFileInput").click());
-initCppFileTransfer($("sendCppFile"), () => ({
+const currentTransferFile = () => ({
+  id: String(current.id), isTask: true, title: current.title,
   name: 'bai-' + current.id + '.cpp', code: $("code").value
-}), file => {
+});
+initCppFileTransfer($("sendCppFile"), currentTransferFile, file => {
   const code = $("code");
   if (code.value.trim() && code.value !== file.code && !window.confirm('Thay mã đang soạn bằng file vừa nhận?')) return false;
   code.value = file.code; code.dispatchEvent(new Event('input', { bubbles: true }));
   $("fileLoadStatus").textContent = 'Đã nạp ' + file.name + '. Chưa chạy mã.';
   $("fileLoadStatus").classList.remove('err');
-});
+}, () => [currentTransferFile(), ...TASKS.filter(task => task.id !== current.id).map(task => ({
+  id: String(task.id), isTask: true, title: task.title,
+  name: 'bai-' + task.id + '.cpp', code: loadSavedCode(task) || ''
+}))]);
 $("cppFileInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   const status = $("fileLoadStatus");

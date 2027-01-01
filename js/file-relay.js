@@ -1,4 +1,5 @@
 import { safeCppName } from './gmail-message.js';
+import { createRelayFilePicker, relayFilePickerMarkup } from './relay-file-picker.js';
 
 export const RELAY_MAX_FILE = 1024 * 1024;
 const MAX_PACKET = RELAY_MAX_FILE + 512 + 3 + 28;
@@ -132,7 +133,7 @@ export async function requestRelay(action, id, lease, packet, signal, options = 
   }
 }
 
-export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
+export function createFileRelayDialog({ readFile, listFiles = () => [readFile()], acceptFile, downloadFile }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'cpp-transfer-dialog file-relay-dialog';
   dialog.setAttribute('aria-labelledby', 'fileRelayTitle');
@@ -145,7 +146,7 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
       <button type="button" class="btn" data-relay-tab="receive" aria-pressed="false">Nhận bằng mã</button>
     </div>
     <section data-relay-send>
-      <div class="cpp-transfer-file"><div><span>File đang soạn</span><b data-relay-name></b></div><small>.cpp</small></div>
+      ${relayFilePickerMarkup}
       <p class="file-relay-hint">File được mã hóa trên máy này. Mã nhận dùng một lần và hết hạn sau 24 giờ.</p>
       <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
       <div class="file-relay-result" data-relay-result hidden><span>Giữ kín mã nhận này</span>
@@ -154,7 +155,7 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
     <section data-relay-receive hidden>
       <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
         <input id="fileRelayCode" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ23"></div>
-      <p class="file-relay-hint">Nhập mã từ máy trước. File chỉ nhận được một lần.</p>
+      <p class="file-relay-hint">Nhập mã của từng tệp. Mỗi mã chỉ nhận được một lần.</p>
       <button type="button" class="btn file-relay-primary" data-relay-claim>Nhận file</button>
       <div class="file-relay-result" data-relay-received hidden><span>File đã nhận</span><b data-relay-received-name></b>
         <div class="cpp-transfer-actions"><button type="button" class="btn" data-relay-download>Tải .cpp</button>
@@ -164,11 +165,25 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
     <p class="feedback-line"><button type="button" class="feedback-link" data-feedback="file">Báo lỗi chuyển file</button></p>`;
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
-  let controller, received, claimCode = '', lease = '';
+  let controller, received, claimCode = '', lease = '', generatedCodes = [];
   const status = (message, tone = 'info') => {
     const el = find('[data-relay-status]'); el.textContent = message; el.dataset.tone = tone;
   };
-  const busy = value => { for (const el of dialog.querySelectorAll('button:not([data-relay-close]), input')) el.disabled = value; };
+  const disabledBefore = new Map();
+  const busy = value => {
+    if (value) {
+      for (const el of dialog.querySelectorAll('button:not([data-relay-close]), input')) {
+        disabledBefore.set(el, el.disabled); el.disabled = true;
+      }
+    } else {
+      for (const [el, disabled] of disabledBefore) el.disabled = disabled;
+      disabledBefore.clear();
+    }
+  };
+  const picker = createRelayFilePicker({ dialog, onChange(valid) {
+    find('[data-relay-create]').disabled = !valid;
+    find('[data-relay-result]').hidden = true;
+  } });
   const mode = value => {
     find('[data-relay-send]').hidden = value !== 'send';
     find('[data-relay-receive]').hidden = value !== 'receive';
@@ -186,7 +201,7 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
   for (const tab of dialog.querySelectorAll('[data-relay-tab]')) tab.onclick = () => mode(tab.dataset.relayTab);
   find('[data-relay-close]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
-    controller?.abort(); controller = null; busy(false); received = null; claimCode = ''; lease = '';
+    controller?.abort(); controller = null; busy(false); received = null; claimCode = ''; lease = ''; generatedCodes = [];
     find('[data-relay-code]').textContent = ''; find('#fileRelayCode').value = '';
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
   });
@@ -194,15 +209,21 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
     find('[data-relay-result]').hidden = true;
     const access = relayAccess(location, globalThis.isSecureContext, !!globalThis.crypto?.subtle);
     if (access.error) throw Error(access.error);
-    const code = createRelayCode();
-    const { id, packet } = await encryptRelayFile(readFile(), code);
-    await requestRelay('create', id, '', packet, signal);
-    if (signal.aborted || !dialog.open) return;
-    find('[data-relay-code]').textContent = code; find('[data-relay-result]').hidden = false;
-    status('Đã tạo mã. Hãy ghi lại mã để nhận trên máy khác.');
+    const files = picker.files();
+    generatedCodes = [];
+    for (const file of files) {
+      const code = createRelayCode();
+      const { id, packet } = await encryptRelayFile(file, code);
+      await requestRelay('create', id, '', packet, signal);
+      if (signal.aborted || !dialog.open) return;
+      generatedCodes.push({ name: safeCppName(file.name), code });
+      find('[data-relay-code]').textContent = generatedCodes.length === 1 ? code : generatedCodes.map(item => item.name + ' — ' + item.code).join('\n');
+      find('[data-relay-result]').hidden = false;
+    }
+    status('Đã tạo ' + generatedCodes.length + ' mã. Hãy gửi mã tương ứng cho máy nhận.');
   });
   find('[data-relay-copy]').onclick = async () => {
-    const code = find('[data-relay-code]').textContent;
+    const code = generatedCodes.map(item => item.code).join('\n');
     try { await navigator.clipboard.writeText(code); status('Đã sao chép mã nhận.'); }
     catch { status('Không sao chép được. Hãy ghi lại mã đang hiển thị.', 'error'); }
   };
@@ -226,7 +247,9 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
   find('[data-relay-open]').hidden = !acceptFile;
   find('[data-relay-open]').onclick = () => { if (received && acceptFile?.(received) !== false) dialog.close(); };
   return { open() {
-    find('[data-relay-name]').textContent = safeCppName(readFile().name);
+    generatedCodes = [];
+    picker.reset(readFile(), listFiles());
+    find('[data-local-files]').hidden = false;
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
     mode('send'); dialog.showModal();
   } };

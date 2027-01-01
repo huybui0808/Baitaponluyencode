@@ -345,7 +345,7 @@ initCppFileTransfer($('sendCppFile'), activeFile, file => {
   files.push(opened);
   selectFile(opened.id);
   $('fileLoadStatus').textContent = 'Đã mở ' + opened.name;
-});
+}, () => files);
 $('loadCppFile').onclick = () => $('cppFileInput').click();
 $('cppFileInput').onchange = async event => {
   const input = event.target, file = input.files[0];
