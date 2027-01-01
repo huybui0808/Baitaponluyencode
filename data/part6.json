@@ -562,9 +562,9 @@
   {
     "id": 261,
     "section": "Phần 6 - Thực hành TLU",
-    "title": "Sắp xếp mảng tăng dần",
+    "title": "Sắp xếp và in mảng tăng dần",
     "level": "Cơ bản",
-    "statement": "Cho mảng A gồm n số nguyên. Sắp xếp các phần tử theo thứ tự không giảm và in mảng sau khi sắp xếp.",
+    "statement": "Cho mảng A gồm n số nguyên. Sắp xếp các phần tử theo thứ tự  tăng dần và in mảng sau khi sắp xếp ra.",
     "input": "- Dòng 1: số nguyên n.\n- Dòng 2: n số nguyên của mảng A.\n- Lời nhắc nhập theo thứ tự các phần dữ liệu trên: `So phan tu trong A (n): ` → `Day A can sap xep: `.",
     "output": "- In n phần tử sau khi sắp xếp tăng dần trên một dòng, cách nhau bởi một dấu cách.\n- Nhãn kết quả theo thứ tự: `Day A sau khi sap xep: `.",
     "constraints": "1 ≤ n ≤ 200000; |A[i]| ≤ 10⁹.",
@@ -613,7 +613,7 @@
       }
     ],
     "knowledge_note": "",
-    "presentation_rules": "[INPUT]\nSo phan tu trong A (n): \nDay A can sap xep: \n\n[OUTPUT]\nDay A sau khi sap xep: "
+    "presentation_rules": "[INPUT]\nSo phan tu trong A(n): \nDay A can sap xep: \n\n[OUTPUT]\nDay A sau khi sap xep: "
   },
   {
     "id": 262,
