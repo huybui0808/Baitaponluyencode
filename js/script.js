@@ -11,6 +11,7 @@ import { renderCppHighlight } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
+import { draftId, legacyDraftKey, clearTaskDrafts } from './code-drafts.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
 import { persistCompletedGrade } from './grade-persistence.js';
 import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
@@ -353,6 +354,7 @@ for (const [id, value] of Object.entries(oldLatestScores)) {
 let accountSuspended = false;
 let confirmSignupOnce = false;
 let currentUser = null; // Người dùng Supabase đang đăng nhập (null = khách)
+let draftOwnerVersion = 0;
 function scoreStoreKey(key, userId = currentUser?.id) {
   return userId ? `${key}:${userId}` : key;
 }
@@ -384,6 +386,7 @@ async function reconcileProblemLearningResets() {
         }
       }
       localStorage.removeItem(`cppcode_v2_${id}`);
+      clearTaskDrafts(localStorage, id);
       const history = readStore(SCORE_HISTORY_KEY);
       for (const key of Object.keys(history)) {
         if (key.startsWith(`${id}:`)) delete history[key];
@@ -957,7 +960,11 @@ setInterval(async () => {
 }, 30000);
 async function handleSession(session) {
   const user = session?.user || null;
-  if (currentUser?.id !== user?.id) { closeFeedbackAdmin(); myRole = "student"; }
+  if (currentUser?.id !== user?.id) {
+    closeFeedbackAdmin(); myRole = "student"; currentUser = user; draftOwnerVersion++;
+    for (const job of activeRuns.values()) job.controller.abort();
+    runViews.clear(); refreshCodeDraft(); renderRunViewForCurrentTask();
+  }
   if (!user) {
     if (loadedForUser) {
       // Vừa đăng xuất: quay về điểm của khách trên thiết bị này
@@ -2070,25 +2077,18 @@ function ensureStatusLegend() {
   list.parentNode.insertBefore(legend, list);
 }
 function storageId(task) {
-  return `v2_${task.id}`;
+  return draftId(task.id, currentUser?.id);
 }
-// VI: Chuyen code cu sang khoa theo ID bai; neu khoa cu bi dung chung thi giu ban cu de ca hai bai khong mat code. EN: Migrate old code to task-ID keys and preserve ambiguous legacy keys.
 function loadSavedCode(task) {
-  const key = "cppcode_" + storageId(task);
-  let currentValue, legacyValue;
-  try { currentValue = localStorage.getItem(key); } catch { return null; }
-  if (currentValue !== null) return currentValue;
-  if (Number(readStore(PROBLEM_RESET_VERSION_KEY)[task.id] || 0) > 0) return null;
-  const legacyId = task.legacyId || task.id;
-  const legacyKey = "cppcode_" + legacyId;
-  try { legacyValue = localStorage.getItem(legacyKey); } catch { return null; }
-  if (legacyValue === null) return null;
-  try {
-    localStorage.setItem(key, legacyValue);
-    const owners = TASKS.filter((candidate) => String(candidate.legacyId || candidate.id) === String(legacyId));
-    if (owners.length === 1) localStorage.removeItem(legacyKey);
-  } catch { /* Keep the original draft if storage is full or blocked. */ }
-  return legacyValue;
+  try { return localStorage.getItem("cppcode_" + storageId(task)); } catch { return null; }
+}
+function refreshCodeDraft() {
+  if (!current) return;
+  const saved = loadSavedCode(current);
+  codeEditor.setTask(storageId(current), saved === null ? starter : saved);
+  const restore = $("restoreLegacyDraft");
+  restore.hidden = saved !== null || Number(readStore(PROBLEM_RESET_VERSION_KEY)[current.id] || 0) > 0 ||
+    !legacyDraftKey(localStorage, current);
 }
 function updateProgress() {
   const done = TASKS.filter((t) => getTaskState(t.id) === "done").length;
@@ -2180,7 +2180,7 @@ function refreshRunControls() {
 }
 function renderRunViewForCurrentTask() {
   const active = activeRuns.get(current.id);
-  const view = active || runViews.get(current.id);
+  const view = (active?.draftOwnerVersion === draftOwnerVersion ? active : null) || runViews.get(current.id);
   if (view) {
     setStatus(view.statusMessage || "Đang xử lý...", view.statusClass || "");
     renderRunOutput(view.output || "");
@@ -2352,14 +2352,14 @@ function selectTask(id) {
   updateProgress();
   updateScore();
   renderRunViewForCurrentTask();
-  const saved = loadSavedCode(current);
-  codeEditor.setTask(storageId(current), saved === null ? starter : saved);
+  refreshCodeDraft();
 }
 function setStatus(msg, cls) {
   $("runstatus").className = "status " + (cls || "");
   $("runstatus").textContent = msg;
 }
 function updateJobView(job, message, cls, output) {
+  if (job.draftOwnerVersion !== draftOwnerVersion) return;
   job.statusMessage = message;
   job.statusClass = cls || "";
   if (output !== undefined) job.output = output;
@@ -2385,6 +2385,7 @@ function createRun(task, code, kind) {
     code,
     kind,
     streakUserIdAtStart: streakUserId(),
+    draftOwnerVersion,
     maxScoreAtStart: Number(currentBestScore(task.id) ?? 0) >= 10,
     controller: new AbortController(),
     state: "running",
@@ -2510,11 +2511,23 @@ $("cppFileInput").addEventListener("change", async (event) => {
 });
 $("code").addEventListener("input", () => {
   codeEditor.syncFromTextarea();
+  $("restoreLegacyDraft").hidden = true;
   try {
     localStorage.setItem("cppcode_" + storageId(current), $("code").value);
     codeEditor.setSaved(true);
   } catch (_) { codeEditor.setSaved(false); }
 });
+$("restoreLegacyDraft").onclick = () => {
+  if (!current || !confirm("Bản nháp cũ có thể thuộc người khác trên máy này. Chỉ khôi phục nếu đó là bản của bạn.")) return;
+  try {
+    const key = legacyDraftKey(localStorage, current);
+    const source = key && localStorage.getItem(key);
+    if (source === null || !key) return;
+    localStorage.setItem("cppcode_" + storageId(current), source);
+    refreshCodeDraft();
+    $("fileLoadStatus").textContent = "Đã khôi phục bản nháp cũ cho tài khoản hiện tại.";
+  } catch { $("fileLoadStatus").textContent = "Không lưu được bản nháp trên trình duyệt."; }
+};
 $("resetcode").onclick = () => {
   codeEditor.replaceSource(starter);
 };
@@ -2864,6 +2877,8 @@ $("runall").onclick = async () => {
     } catch (streakError) {
       console.warn("Không ghi được ngày học; lượt chấm vẫn hợp lệ:", streakError);
     }
+    if (job.controller.signal.aborted || job.draftOwnerVersion !== draftOwnerVersion)
+      throw new DOMException("Đã đổi tài khoản.", "AbortError");
     const [historyNote, cloudNote] = await persistCompletedGrade({
       saveHistory: () => saveRunSubmission(
         job,

@@ -486,7 +486,7 @@
   .code-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .code-theme-preview { padding: 7px 5px; font-size: 10px; min-height: 75px; }
 }
-.code-tools[hidden], .code-quickbar[hidden], .code-quickbar button[hidden], .code-font-hint[hidden], #code[hidden] { display: none !important; }
+.code-tools[hidden], .code-quickbar[hidden], .code-quickbar button[hidden], .code-font-hint[hidden], #code[hidden], #restoreLegacyDraft[hidden] { display: none !important; }
 .code-font-label {
   display: inline-flex;
   align-items: center;

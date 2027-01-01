@@ -18,8 +18,14 @@ export function truncateText(value, limit) {
 }
 
 export function safeCppName(name) {
-  const clean = truncateText(String(name || 'main.cpp').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_'), 100).trim();
-  return /\.cpp$/i.test(clean) ? clean : (clean || 'main') + '.cpp';
+  let clean = String(name || 'main.cpp')
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '_')
+    .replace(/[\ud800-\udfff]/gu, '_').trim().replace(/^\.+/, '').replace(/[. ]+$/, '');
+  const extension = clean.match(/\.cpp$/i)?.[0] || '.cpp';
+  clean = clean.replace(/\.cpp$/i, '').trim().replace(/[. ]+$/, '');
+  if (!clean) clean = 'main';
+  if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(clean)) clean = '_' + clean;
+  return (truncateText(clean, 100 - extension.length).replace(/[. ]+$/, '') || 'main') + extension;
 }
 
 export function validRecipient(value) {
@@ -93,7 +99,7 @@ export function composeUrl({ recipient, subject, body }) {
   return url.href;
 }
 
-export function reportBody(issue, screen) {
-  return 'Kính gửi quản trị viên ONLUYENC++,\n\nMình gặp lỗi khi gửi file C++.\nMô tả thêm: \n\nThông tin hỗ trợ\nMàn hình: ' +
-    screen + '\nMã lỗi: ' + (issue || 'chua-xac-dinh') + '\n\nTrân trọng.';
+export function reportBody(issue) {
+  return 'Kính gửi quản trị viên ONLUYENC++,\n\nMình gặp lỗi khi gửi file C++.\nMô tả thêm: \n\nMã lỗi: ' +
+    (issue || 'chua-xac-dinh') + '\n\nTrân trọng.';
 }

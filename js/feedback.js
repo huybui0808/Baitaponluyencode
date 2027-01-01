@@ -32,7 +32,6 @@ function createDialog() {
       <div><span class="feedback-kicker">Hỗ trợ ONLUYENC++</span><h2 id="feedbackTitle">Báo cáo lỗi và góp ý</h2></div>
       <button type="button" class="feedback-close" data-feedback-close aria-label="Đóng">×</button>
     </div>
-    <p class="feedback-context" data-feedback-context></p>
     <form class="feedback-form">
       <div class="cpp-transfer-field"><label for="feedbackSubject">Tiêu đề</label>
         <input id="feedbackSubject" maxlength="120" required></div>
@@ -61,7 +60,7 @@ function createDialog() {
     'Kính gửi quản trị viên ONLUYENC++,', '', 'Mô tả', message.value.trim(),
     ...(steps.value.trim() ? ['', 'Cách tái hiện', steps.value.trim()] : []),
     ...(expected.value.trim() ? ['', 'Kết quả mong đợi', expected.value.trim()] : []),
-    '', 'Vị trí', context, '', 'Trân trọng.',
+    '', 'Trân trọng.',
   ].join('\n');
   const save = () => drafts.set(key, {
     subject: subject.value, message: message.value, steps: steps.value, expected: expected.value, attempt,
@@ -78,7 +77,8 @@ function createDialog() {
     if (pending || submitted) return;
     if (!subject.value.trim() || !message.value.trim()) { status('Nhập tiêu đề và mô tả trước khi gửi.'); return; }
     const data = { kind, subject: subject.value.trim(), message: message.value.trim(),
-      steps: steps.value.trim(), expected: expected.value.trim(), context };
+      // Tương thích máy chủ cũ; máy chủ mới bỏ qua trường vị trí.
+      steps: steps.value.trim(), expected: expected.value.trim(), context: 'ONLUYENC++' };
     const fingerprint = JSON.stringify([data, withoutAccount]);
     let readingSession = false;
     try {
@@ -124,9 +124,8 @@ function createDialog() {
     subject.value = draft?.subject ?? 'ONLUYENC++ - ' + subjects[kind];
     message.value = draft?.message ?? ''; steps.value = draft?.steps ?? ''; expected.value = draft?.expected ?? '';
     message.placeholder = hints[kind];
-    find('[data-feedback-context]').textContent = 'Vị trí · ' + context;
     find('[data-feedback-copy-area]').hidden = true;
-    status('Không cần đăng nhập. Nếu đã đăng nhập, báo cáo sẽ gắn với tài khoản. Mã nguồn không tự đính kèm.');
+    status('Báo cáo được lưu trên web và gửi qua Gmail. Email tài khoản được kèm nếu đã đăng nhập.');
     dialog.showModal();
   } };
 }

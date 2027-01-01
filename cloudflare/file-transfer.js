@@ -16,6 +16,7 @@ function allowedOrigin(origin) {
 }
 const idPattern = /^[a-f0-9]{64}$/;
 const leasePattern = /^[a-f0-9]{32}$/;
+const LEASE_SECONDS = 120;
 const response = (status, body, origin) => {
   const headers = new Headers({
     'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8',
@@ -109,15 +110,20 @@ export async function handleFileTransfer(request, env) {
       return response(201, { expiresAt: now + RELAY_TTL }, origin);
     }
     if (path === '/api/file-transfer/claim') {
+      // VI: Cho phép nhận lại khi phiên trước bị ngắt. EN: Expire abandoned claims.
       const row = await db.prepare(`UPDATE file_transfers SET lease = ? WHERE id = ? AND expires_at > ?
-        AND (lease IS NULL OR lease = ?) RETURNING payload, expires_at`).bind(lease, id, now, lease).first();
+        AND (lease IS NULL OR lease = ? OR substr(lease, 1, 33) = ? OR length(lease) = 32
+          OR (length(lease) > 33 AND CAST(substr(lease, 34) AS INTEGER) <= ?))
+        RETURNING payload, expires_at`).bind(lease + ':' + (now + LEASE_SECONDS), id, now, lease, lease + ':', now).first();
       if (!row) return fail(404, 'not_found');
       const bytes = row.payload instanceof ArrayBuffer ? row.payload : Uint8Array.from(row.payload).buffer;
       return new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream',
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
         'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' } });
     }
-    await db.prepare('DELETE FROM file_transfers WHERE id = ? AND lease = ?').bind(id, lease).run();
+    const removed = await db.prepare('DELETE FROM file_transfers WHERE id = ? AND (lease = ? OR substr(lease, 1, 33) = ?) RETURNING id')
+      .bind(id, lease, lease + ':').first();
+    if (!removed) return fail(404, 'not_found');
     return response(200, { ok: true }, origin);
   } catch {
     // Không ghi nội dung, mã nhận hoặc mã định danh vào log.

@@ -62,8 +62,7 @@ export async function decryptRelayFile(packet, code) {
   const length = new DataView(plain.buffer).getUint16(1);
   if (plain[0] !== 1 || !length || length > 512 || plain.length <= 3 + length || plain.length - 3 - length > RELAY_MAX_FILE) throw Error('File nhận không hợp lệ.');
   const name = decoder.decode(plain.slice(3, 3 + length));
-  if (safeCppName(name) !== name) throw Error('Tên file không hợp lệ.');
-  return { name, code: decoder.decode(plain.slice(3 + length)) };
+  return { name: safeCppName(name), code: decoder.decode(plain.slice(3 + length)) };
 }
 
 export function relayAccess(location, secure, hasCrypto) {
@@ -73,6 +72,30 @@ export function relayAccess(location, secure, hasCrypto) {
     return { error: 'Địa chỉ trang này chưa hỗ trợ chuyển file.' };
   }
   return { origin: location.origin === workerOrigin || (loopback && location.port === '8787') ? location.origin : workerOrigin };
+}
+
+async function readPacket(response) {
+  const declared = response.headers.get('Content-Length');
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_PACKET)) {
+    await response.body?.cancel().catch(() => {});
+    throw Error('invalid-packet');
+  }
+  if (!response.body) throw Error('invalid-packet');
+  const reader = response.body.getReader(), chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_PACKET) { await reader.cancel(); throw Error('invalid-packet'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes.buffer;
 }
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -91,11 +114,7 @@ export async function requestRelay(action, id, lease, packet, signal, options = 
       });
       // Đọc trọn file trong lần thử để có thể thử lại khi mạng đứt giữa chừng.
       if (result.ok && action === 'claim') {
-        const length = Number(result.headers.get('Content-Length'));
-        if (length > MAX_PACKET) throw Error('invalid-packet');
-        const bytes = await result.arrayBuffer();
-        if (bytes.byteLength > MAX_PACKET) throw Error('invalid-packet');
-        return bytes;
+        return await readPacket(result);
       }
     } catch (error) {
       if (error.message === 'invalid-packet') throw Error('File nhận không hợp lệ.');
@@ -201,7 +220,7 @@ export function createFileRelayDialog({ readFile, acceptFile, downloadFile }) {
     find('[data-relay-received-name]').textContent = file.name;
     find('[data-relay-received]').hidden = false;
     try { await requestRelay('finish', id, lease, null, signal); status('Đã nhận file. Mã đã được thu hồi.'); }
-    catch { if (dialog.open && !signal.aborted) status('Đã nhận file. Mã đang khóa với phiên này và sẽ hết hạn.'); }
+    catch { if (dialog.open && !signal.aborted) status('Đã nhận file. Chưa xác nhận được việc thu hồi mã.'); }
   });
   find('[data-relay-download]').onclick = () => { if (received) downloadFile(received); };
   find('[data-relay-open]').hidden = !acceptFile;

@@ -2,6 +2,7 @@ import { feedbackEndpoint, feedbackFailure } from './feedback-api.js';
 import { feedbackToken } from './feedback-session.js';
 
 const labels = { new: 'Mới', reviewing: 'Đang xem xét', resolved: 'Đã xử lý', archived: 'Lưu trữ' };
+const memberLabels = { new: 'Đã gửi', reviewing: 'Đang xem xét', resolved: 'Đã xử lý', archived: 'Đã lưu trữ' };
 const kinds = { problem: 'Bài tập', file: 'File', test: 'Test case', suggestion: 'Góp ý', other: 'Khác' };
 let dialog, generation = 0, cursor = null, reports = [], selected = null, memberMode = false;
 const drafts = new Map();
@@ -112,7 +113,7 @@ function createDialog() {
 }
 
 function badge(status) {
-  const node = element('span', labels[status] || status, 'feedback-admin-badge');
+  const node = element('span', memberMode ? (memberLabels[status] || 'Đã gửi') : (labels[status] || status), 'feedback-admin-badge');
   node.dataset.status = status; return node;
 }
 
@@ -120,15 +121,19 @@ function renderList() {
   const list = find('[data-admin-list]');
   list.replaceChildren();
   for (const report of reports) {
-    const item = element('button', null, 'feedback-inbox-item'); item.type = 'button';
-    item.setAttribute('aria-current', String(selected === report.id));
+    const item = element(memberMode ? 'article' : 'button', null, 'feedback-inbox-item');
+    if (!memberMode) { item.type = 'button'; item.setAttribute('aria-current', String(selected === report.id)); }
     const top = element('span', null, 'feedback-inbox-meta');
     top.append(element('span', kinds[report.kind] || 'Khác'), badge(report.status));
     const bottom = element('span', null, 'feedback-inbox-bottom');
     if (!memberMode) bottom.append(element('span', report.user_email || 'Khách'));
     bottom.append(element('time', date(report.created_at, true)));
-    item.append(top, element('strong', report.subject), element('span', report.message, 'feedback-inbox-preview'), bottom);
-    item.onclick = () => selectReport(report.id, true);
+    item.append(top, element('strong', report.subject));
+    if (!memberMode) {
+      item.append(element('span', report.message, 'feedback-inbox-preview'));
+      item.onclick = () => selectReport(report.id, true);
+    }
+    item.append(bottom);
     list.append(item);
   }
 }
@@ -136,6 +141,7 @@ function renderList() {
 function renderReader(report) {
   const content = find('[data-admin-content]');
   content.replaceChildren();
+  if (memberMode) return;
   if (!report) {
     content.append(element('p', 'Chọn một báo cáo để đọc nội dung.', 'feedback-reader-empty'));
     return;
@@ -150,12 +156,14 @@ function renderReader(report) {
   if (!memberMode) meta.append(element('span', 'Người gửi · ' + (report.user_email || 'Khách')));
   meta.append(element('time', (memberMode ? 'Gửi ngày · ' : '') + date(report.created_at)));
   if (!memberMode && report.mail_status) {
-    meta.append(element('span', report.mail_status === 'sent' ? 'Email đã gửi' : 'Email đang chờ gửi', 'feedback-mail-status'));
+    const mailLabels = { sent: 'Email đã gửi', pending: 'Email đang chờ gửi', retry: 'Email gửi lỗi, sẽ thử lại',
+      unconfigured: 'Chưa cấu hình gửi email' };
+    meta.append(element('span', mailLabels[report.mail_status] || 'Email đang chờ gửi', 'feedback-mail-status'));
   }
   heading.append(meta); letter.append(heading);
   const body = element('div', null, 'feedback-letter-body');
   body.append(element('p', 'Kính gửi quản trị viên ONLUYENC++,'));
-  for (const [label, value] of [['Mô tả', report.message], ['Vị trí', report.context],
+  for (const [label, value] of [['Mô tả', report.message],
     ['Cách tái hiện', report.steps], ['Kết quả mong đợi', report.expected]]) {
     if (!value) continue;
     const section = element('section');

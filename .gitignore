@@ -5,6 +5,8 @@
 *.pem
 *.key
 *.p12
+client_secret*.json
+/.local-secrets/
 
 # Local editor and operating-system files
 .vscode/
@@ -28,6 +30,9 @@ node_modules/
 dist/
 build/
 /cloudflare-assets/
+/tmp/
+/.wrangler/
+/.wrangler-npm-cache/
 coverage/
 *.log
 npm-debug.log*

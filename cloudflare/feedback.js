@@ -1,4 +1,4 @@
-import { deliverFeedbackMail } from './feedback-mail.js';
+import { deliverFeedbackMail, feedbackMailConfigured } from './feedback-mail.js';
 
 const allowedSites = new Set([
   'https://baitaponluyencode.buitrunghuy20082.workers.dev',
@@ -115,14 +115,14 @@ export async function handleFeedback(request, env, fetcher = fetch, ctx = null) 
       if (!data || typeof data !== 'object' || !/^[a-f0-9]{32}$/.test(data.id) || !kinds.has(data.kind)) throw Error('invalid');
       report = { id: data.id, kind: data.kind, subject: clean(data.subject, 120, true),
         message: clean(data.message, 3000, true), steps: clean(data.steps, 2000),
-        expected: clean(data.expected, 1500), context: clean(data.context, 200, true) };
+        expected: clean(data.expected, 1500), context: '' };
       if (/[\r\n]/.test(report.subject + report.context)) throw Error('invalid');
     } catch { return fail(400, 'invalid'); }
     storageStarted = true;
     const db = env.TRANSFER_DB, now = Math.floor(Date.now() / 1000);
     // Cùng một mã gửi lại sau khi mất kết nối không tạo bản sao.
     const existing = await db.prepare('SELECT kind, subject, message, steps, expected, context, user_id FROM feedback_reports WHERE id = ?').bind(report.id).first();
-    if (existing) return existing.user_id === (user?.id || null) && Object.keys(existing).filter(key => key !== 'user_id').every(key => existing[key] === report[key])
+    if (existing) return existing.user_id === (user?.id || null) && Object.keys(existing).filter(key => key !== 'user_id' && key !== 'context').every(key => existing[key] === report[key])
       ? reply(200, { ok: true }, origin) : fail(409, 'conflict');
     const bucket = Math.floor(now / 3600);
     const budget = await db.prepare(`INSERT INTO feedback_budgets (bucket, count) VALUES (?, 1)
@@ -132,7 +132,7 @@ export async function handleFeedback(request, env, fetcher = fetch, ctx = null) 
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(report.id, report.kind, report.subject,
       report.message, report.steps, report.expected, report.context, now, user?.id || null, user?.email || null).run();
     const saved = await db.prepare('SELECT kind, subject, message, steps, expected, context, user_id FROM feedback_reports WHERE id = ?').bind(report.id).first();
-    if (!saved || saved.user_id !== (user?.id || null) || !Object.keys(saved).filter(key => key !== 'user_id').every(key => saved[key] === report[key])) return fail(409, 'conflict');
+    if (!saved || saved.user_id !== (user?.id || null) || !Object.keys(saved).filter(key => key !== 'user_id' && key !== 'context').every(key => saved[key] === report[key])) return fail(409, 'conflict');
     if (ctx) ctx.waitUntil(deliverFeedbackMail(env, report.id).catch(() => {}));
     return reply(201, { ok: true }, origin);
   } catch { return fail(503, storageStarted ? 'storage_unavailable' : 'unavailable'); }
@@ -174,15 +174,19 @@ export async function handleFeedbackManagement(request, env, fetcher = fetch) {
       let account;
       try { account = clean(query?.account || '', 254); } catch { return fail(400, 'invalid'); }
       const [time, id] = cursor ? cursor.split(':') : [null, null];
-      const result = await db.prepare(`SELECT id, kind, subject, message, steps, expected, context, created_at,
+      const result = await db.prepare(`SELECT id, kind, subject, message, steps, expected, created_at,
         user_id, user_email, status, admin_note, reviewed_at,
-        (SELECT CASE WHEN sent_at IS NULL THEN 'pending' ELSE 'sent' END FROM feedback_mail_queue WHERE report_id = feedback_reports.id) AS mail_status
+        (SELECT CASE WHEN sent_at IS NOT NULL THEN 'sent' WHEN last_error IS NOT NULL THEN 'retry' ELSE 'pending' END
+          FROM feedback_mail_queue WHERE report_id = feedback_reports.id) AS mail_status
         FROM feedback_reports
         WHERE (? = 'all' OR status = ?) AND (? = '' OR user_email = ? COLLATE NOCASE OR user_id = ? COLLATE NOCASE)
         AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
         ORDER BY created_at DESC, id DESC LIMIT 21`).bind(status, status, account, account, account, time, time, time, id).all();
       const rows = result.results, more = rows.length > 20;
       if (more) rows.pop();
+      if (!feedbackMailConfigured(env)) {
+        for (const row of rows) if (row.mail_status && row.mail_status !== 'sent') row.mail_status = 'unconfigured';
+      }
       const last = rows.at(-1);
       return reply(200, { reports: rows, cursor: more && last ? last.created_at + ':' + last.id : null }, origin);
     }
@@ -236,7 +240,7 @@ export async function handleMyFeedback(request, env, fetcher = fetch) {
     const cursor = query?.cursor || '';
     if (typeof cursor !== 'string' || (cursor && !/^\d{1,12}:[a-f0-9]{32}$/.test(cursor))) return fail(400, 'invalid');
     const [time, id] = cursor ? cursor.split(':') : [null, null];
-    const result = await env.TRANSFER_DB.prepare(`SELECT id, kind, subject, message, steps, expected, context, created_at, status
+    const result = await env.TRANSFER_DB.prepare(`SELECT id, kind, subject, created_at, status
       FROM feedback_reports WHERE user_id = ? AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
       ORDER BY created_at DESC, id DESC LIMIT 21`).bind(user.id, time, time, time, id).all();
     const rows = result.results, more = rows.length > 20;

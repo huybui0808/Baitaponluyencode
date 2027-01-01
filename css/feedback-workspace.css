@@ -108,7 +108,9 @@
 .feedback-letter-body section { margin-top: 16px; }
 .feedback-letter-body h4 { margin: 0 0 4px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .feedback-letter-body > .feedback-letter-signature { margin-top: 18px; color: var(--muted); font-size: 13px; }
-.feedback-workspace[data-mode="member"] .feedback-letter { grid-template-columns: minmax(0, 780px); grid-template-areas: "heading" "body"; }
+.feedback-workspace[data-mode="member"] .feedback-inbox-item { cursor: default; }
+.feedback-workspace[data-mode="member"] .feedback-inbox-item:hover { border-color: var(--line); background: var(--panel-raised); }
+.feedback-workspace[data-mode="member"] .feedback-reader { display: none; }
 .feedback-review-form {
   grid-area: review; display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line);
   border-radius: 14px; background: var(--panel);

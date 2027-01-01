@@ -64,12 +64,6 @@ button.feedback-link:focus-visible, .feedback-close:focus-visible {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.feedback-dialog [data-feedback-context] {
-  margin: 12px 0 16px;
-  padding: 8px 10px;
-  border-left: 2px solid var(--accent);
-  background: var(--panel);
-}
 .feedback-form { display: grid; gap: 12px; }
 .feedback-greeting { margin: 0; color: var(--text); font-size: 14px; }
 .feedback-form label small { margin-left: 4px; color: var(--muted); font-weight: 500; }
