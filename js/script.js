@@ -473,7 +473,7 @@ const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: ()
 });
 function renderDraftSaveMode() {
   $("draftSaveMode").setAttribute('aria-checked', String(draftAutomatic));
-  $("draftSaveModeHelp").textContent = draftAutomatic ? 'Lưu khi sửa code' : 'Lưu khi chạy hoặc chấm';
+  $("draftSaveModeHelp").textContent = draftAutomatic ? 'Tự động lưu tài khoản · Bật' : 'Tự động lưu tắt · Lưu khi chạy hoặc chấm';
 }
 function applyDraftSaveMode(value) {
   draftAutomatic = value;
@@ -484,8 +484,13 @@ function applyDraftSaveMode(value) {
   }
 }
 renderDraftSaveMode();
+let draftModeFeedbackTimer;
 $("draftSaveMode").onclick = () => {
   applyDraftSaveMode(!draftAutomatic);
+  const control = $("draftSaveMode").closest('.draft-mode-control');
+  control.classList.add('show-feedback');
+  clearTimeout(draftModeFeedbackTimer);
+  draftModeFeedbackTimer = setTimeout(() => control.classList.remove('show-feedback'), 2400);
   try { localStorage.setItem(draftAutoPreferenceKey, draftAutomatic ? 'on' : 'off'); } catch { /* Chỉ áp dụng trong phiên này. */ }
 };
 window.addEventListener('storage', event => {
@@ -513,9 +518,12 @@ function renderDraftRecovery() {
   if (!current) return;
   const conflict = $("draftChoice");
   conflict.hidden = !cloudDrafts.hasConflict(current.id);
-  $("draftCloudCode").value = cloudDrafts.conflictCode(current.id) ?? '';
-  $("draftCloudEmpty").hidden = cloudDrafts.conflictCode(current.id) !== null;
-  $("draftDownloadCloud").disabled = cloudDrafts.conflictCode(current.id) === null;
+  const cloudCode = cloudDrafts.conflictCode(current.id);
+  $("draftCloudCode").value = cloudCode ?? '';
+  $("draftCloudCode").hidden = cloudCode === null;
+  $("draftCloudEmpty").hidden = cloudCode !== null;
+  $("draftDownloadCloud").hidden = cloudCode === null;
+  $("draftDownloadCloud").disabled = cloudCode === null;
   const copies = cloudDrafts.recoveries(current.id);
   const select = $("draftRecoverySelect"), panel = $("draftRecovery");
   panel.hidden = !copies.length;

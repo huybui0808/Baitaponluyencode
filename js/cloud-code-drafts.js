@@ -6,6 +6,14 @@ export const MAX_DRAFT_BYTES = 1048576;
 const MAX_RECOVERY_BYTES = 2 * MAX_DRAFT_BYTES;
 const MAX_RECOVERIES_PER_TASK = 2;
 const bytes = value => new TextEncoder().encode(value).length;
+async function fingerprint(code) {
+  if (code === null) return 'empty';
+  try {
+    if (!globalThis.crypto?.subtle) return null;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+    return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
 
 // VI: Giữ danh tính của tab qua lần tải lại, đồng thời tránh trùng khi nhân đôi tab.
 export async function claimDraftWriter() {
@@ -82,14 +90,18 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
   }
   const versionOf = remote => ({ revision: remote.revision, reset: remote.reset_version });
   const sameVersion = (a, b) => a && b && a.revision === b.revision && a.reset === b.reset;
-  function adopt(user, task, remote, forceRefresh = false) {
+  const baseOf = (remote, hash) => ({ ...versionOf(remote), ...(hash ? { hash } : {}) });
+  const sameContent = (base, remote, hash) => Boolean(base?.hash && hash && base.hash === hash && base.reset === remote.reset_version);
+  const knownBase = (id, meta) => bases.get(id) || (Number.isSafeInteger(meta?.revision) && meta.revision >= 0 &&
+    Number.isSafeInteger(meta?.reset) && meta.reset >= 0 ? { revision: meta.revision, reset: meta.reset, ...(meta.hash ? { hash: meta.hash } : {}) } : undefined);
+  function adopt(user, task, remote, hash, forceRefresh = false) {
     const id = key(user, task), name = sourceKey(user, task), local = storage.getItem(name);
     const archived = local !== null && local !== remote.source_code && verified.get(id) !== local;
     if (archived) archive(user, task, local);
     if (remote.source_code === null) storage.removeItem(name);
     else setManagedDraft(storage, name, remote.source_code);
-    writeMeta(user, task, { ...versionOf(remote), dirty: false });
-    bases.set(id, versionOf(remote)); verified.set(id, remote.source_code); edits.delete(id); conflicts.delete(id);
+    writeMeta(user, task, { ...baseOf(remote, hash), dirty: false });
+    bases.set(id, baseOf(remote, hash)); verified.set(id, remote.source_code); edits.delete(id); conflicts.delete(id);
     if (remote.revision > 0) index.add(Number(task)); else index.delete(Number(task));
     if (forceRefresh || local !== remote.source_code) onRemote(user, Number(task), remote.source_code);
     report(user, task, archived ? 'recovered' : remote.source_code === null ? 'empty' : 'synced');
@@ -104,7 +116,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
     if (!automatic) return;
     const id = key(user, task);
     if (pending.has(id)) timers.clearTimeout(pending.get(id));
-    pending.set(id, timers.setTimeout(() => { pending.delete(id); void sync(user, task); }, delay));
+    pending.set(id, timers.setTimeout(() => { pending.delete(id); return sync(user, task); }, delay));
   }
   async function perform(user, task, generationAtStart, explicit = false, expectedCode = undefined) {
     const id = key(user, task);
@@ -116,6 +128,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
     report(user, task, 'syncing');
     try {
       const remote = await rpc('get_my_code_draft', { p_owner: user, p_problem_id: Number(task) });
+      const hash = await fingerprint(remote.source_code);
       if (!active()) return;
       if (!usable(user)) { bases.delete(id); report(user, task, 'local'); return; }
       const local = storage.getItem(sourceKey(user, task)), meta = read(metaKey(user, task));
@@ -123,28 +136,35 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
         report(user, task, 'manual'); return;
       }
       let edit = edits.get(id);
+      // VI: Phiên bản có thể tăng dù nội dung gốc vẫn giống hệt.
+      if (edit && edit.code === local && !sameVersion(edit, versionOf(remote)) && sameContent(edit, remote, hash)) {
+        const base = baseOf(remote, hash);
+        edit = { ...edit, ...base }; edits.set(id, edit); bases.set(id, base); conflicts.delete(id);
+        writeMeta(user, task, { ...base, dirty: true, manual: !automatic || Boolean(meta?.manual) });
+      }
       const verifiedManualBase = edit && edit.code === local && sameVersion(edit, versionOf(remote)) &&
         (!automatic || explicit || meta?.manual);
       if (edit && (edit.code !== local || (!edit.mayUpload && !verifiedManualBase) || !sameVersion(edit, versionOf(remote)))) {
-        if (edit.code === remote.source_code && local === remote.source_code) { adopt(user, task, remote); return; }
+        if (edit.code === remote.source_code && local === remote.source_code) { adopt(user, task, remote, hash); return; }
         conflict(user, task, remote, edit.code); return;
       }
       if (!edit) {
         if (meta?.dirty && local !== null && local !== remote.source_code) {
           // VI: Chỉ khôi phục cơ sở đã xác minh khi phiên bản tài khoản vẫn khớp.
-          if ((!automatic || explicit || meta.manual) && sameVersion(meta, versionOf(remote))) {
-            const base = versionOf(remote); bases.set(id, base);
+          if ((!automatic || explicit || meta.manual) && (sameVersion(meta, versionOf(remote)) || sameContent(meta, remote, hash))) {
+            const base = baseOf(remote, hash); bases.set(id, base);
             edit = { ...base, code: local, mayUpload: true }; edits.set(id, edit);
           } else { conflict(user, task, remote, local); return; }
         } else {
-          adopt(user, task, remote); return;
+          adopt(user, task, remote, hash); return;
         }
       }
-      if (edit.code === remote.source_code) { adopt(user, task, remote); return; }
+      if (edit.code === remote.source_code) { adopt(user, task, remote, hash); return; }
       if (!explicit && (!automatic || meta?.manual)) { report(user, task, 'manual'); return; }
       if (bytes(edit.code) > MAX_DRAFT_BYTES) {
         report(user, task, 'error', 'Mã nguồn vượt 1 MB. Hãy tải bản trên máy trước khi thu nhỏ.'); return;
       }
+      const editHash = await fingerprint(edit.code);
       if (storage.flush && !(await storage.flush(user, Number(task)))) return;
       if (!active()) return;
       if (edits.get(id) !== edit) { if (automatic) schedule(user, task); return; }
@@ -154,7 +174,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       if (saved.conflict) { conflict(user, task, saved, edits.get(id)?.code ?? edit.code); return; }
       index.add(Number(task));
       conflicts.delete(id);
-      const base = versionOf(saved), latest = edits.get(id);
+      const base = baseOf(saved, editHash), latest = edits.get(id);
       bases.set(id, base);
       verified.set(id, edit.code);
       const changed = latest && latest !== edit;
@@ -221,7 +241,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
         // VI: Bản đang chờ không được tự gửi khi bật lại sau này.
         for (const id of edits.keys()) {
           const task = Number(id.slice(owner.length + 1));
-          try { writeMeta(owner, task, { ...bases.get(id), dirty: true, manual: true }); } catch { /* Giữ bản trên máy. */ }
+          try { writeMeta(owner, task, { ...knownBase(id, read(metaKey(owner, task))), dirty: true, manual: true }); } catch { /* Giữ bản trên máy. */ }
         }
       }
     },
@@ -249,7 +269,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
     open(task) { if (owner) void sync(owner, Number(task)); },
     edit(task) {
       if (!owner) return;
-      const id = key(owner, task), base = bases.get(id), code = storage.getItem(sourceKey(owner, task));
+      const id = key(owner, task), base = knownBase(id, read(metaKey(owner, task))), code = storage.getItem(sourceKey(owner, task));
       if (code === null) return;
       const previous = edits.get(id);
       const mayUpload = !conflicts.has(id) && usable(owner) && Boolean(base) &&
@@ -268,7 +288,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       const name = sourceKey(owner, task), meta = read(metaKey(owner, task)), local = storage.getItem(name);
       if (meta?.dirty && meta.writer && meta.writer !== writer && local !== code)
         throw Error('Bản nháp đang được sửa ở tab khác. Hãy tải bản đang mở trước khi đóng tab.');
-      writeMeta(owner, task, { ...bases.get(key(owner, task)), dirty: true, manual: !automatic });
+      writeMeta(owner, task, { ...knownBase(key(owner, task), meta), dirty: true, manual: !automatic });
       setManagedDraft(storage, name, code);
     },
     conflictCode(task) { return owner ? conflicts.get(key(owner, task))?.source_code ?? null : null; },
@@ -279,18 +299,19 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       const edit = edits.get(id), name = sourceKey(user, task), local = storage.getItem(name);
       const code = edit?.code ?? local;
       const remote = await rpc('get_my_code_draft', { p_owner: user, p_problem_id: Number(task) });
+      const hash = await fingerprint(remote.source_code);
       if (owner !== user || version !== generation || isBlocked(user, Number(task)) ||
           edits.get(id) !== edit || storage.getItem(name) !== local) return false;
       if (!sameVersion(versionOf(shown), versionOf(remote))) { conflict(user, task, remote, code); return false; }
       if (choice === 'cloud') {
         if (code !== local) archive(user, task, code);
-        adopt(user, task, remote, true);
+        adopt(user, task, remote, hash, true);
       } else {
         if (code === null) return false;
         if (remote.source_code !== code) archive(user, task, remote.source_code);
         if (local !== code) archive(user, task, local);
         setManagedDraft(storage, name, code);
-        const base = versionOf(remote);
+        const base = baseOf(remote, hash);
         bases.set(id, base); edits.set(id, { ...base, code, mayUpload: true }); conflicts.delete(id);
         writeMeta(user, task, { ...base, dirty: true, manual: !automatic });
         report(user, task, automatic ? 'pending' : 'manual');

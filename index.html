@@ -333,6 +333,13 @@
               <button type="button" class="feedback-link" data-feedback="file">Báo lỗi file</button></div>
             <div class="editor-actions">
               <button class="btn" id="sendCppFile" type="button">Chuyển file</button>
+              <div class="draft-mode-control">
+                <button class="btn draft-mode-switch" id="draftSaveMode" type="button" role="switch" aria-checked="false" aria-label="Tự động lưu tài khoản" aria-describedby="draftSaveModeHelp">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9Z"/><path d="M12 16v-6m-2 2 2-2 2 2"/></svg>
+                  <span class="draft-mode-indicator" aria-hidden="true"></span>
+                </button>
+                <span class="draft-mode-tooltip" id="draftSaveModeHelp" role="status">Tự động lưu tắt · Lưu khi chạy hoặc chấm</span>
+              </div>
               <button class="btn" id="loadCppFile" aria-label="Chọn file .cpp">Chọn .cpp</button>
               <button class="btn" id="downloadCppDraft" type="button">Tải code</button>
               <input
@@ -507,29 +514,24 @@
               </div>
             </details>
           </div>
-          <div class="draft-save-mode">
-            <span id="draftSaveModeLabel">Tự động lưu tài khoản</span>
-            <button class="draft-mode-switch" id="draftSaveMode" type="button" role="switch" aria-checked="false" aria-labelledby="draftSaveModeLabel" aria-describedby="draftSaveModeHelp"><span aria-hidden="true"></span></button>
-            <span class="draft-mode-caption" id="draftSaveModeHelp">Lưu khi chạy hoặc chấm điểm</span>
-          </div>
           <section class="draft-conflict" id="draftChoice" hidden aria-label="Chọn phiên bản bản nháp">
-            <p>Bản đang mở và bản tài khoản khác nhau. Hãy xem và chọn bản muốn dùng.</p>
-            <details><summary>Xem bản tài khoản</summary>
+            <header class="draft-panel-heading"><span class="draft-panel-icon" aria-hidden="true">⇄</span><div><h3>Chọn bản nháp</h3><p>Code trên máy và bản tài khoản cần được đối chiếu.</p></div></header>
+            <details class="draft-panel-preview"><summary>Xem bản tài khoản</summary>
               <p id="draftCloudEmpty" hidden>Tài khoản chưa có bản nháp.</p>
-              <textarea id="draftCloudCode" readonly aria-label="Bản nháp tài khoản"></textarea>
+              <textarea id="draftCloudCode" readonly spellcheck="false" placeholder="Bản nháp chưa có nội dung." aria-label="Bản nháp tài khoản"></textarea>
               <button class="btn" id="draftDownloadCloud" type="button">Tải bản tài khoản</button>
             </details>
-            <div><button class="btn" id="draftUseCloud" type="button">Dùng bản tài khoản</button>
+            <div class="draft-panel-actions"><button class="btn" id="draftUseCloud" type="button">Dùng bản tài khoản</button>
               <button class="btn" id="draftUseLocal" type="button">Lưu bản đang mở</button></div>
             <p id="draftChoiceStatus" role="status"></p>
           </section>
           <details class="draft-conflict" id="draftRecovery" hidden>
-            <summary>Bản trên máy để xem lại</summary>
+            <summary><span class="draft-panel-icon" aria-hidden="true">↺</span> Bản trên máy để xem lại</summary>
             <p>Các bản đã được giữ lại trên thiết bị để bạn xem và sao chép khi cần.</p>
             <label for="draftRecoverySelect">Chọn bản trên máy</label>
             <select id="draftRecoverySelect"></select>
-            <textarea id="draftRecoveryCode" readonly aria-label="Bản nháp trên máy"></textarea>
-            <div><button class="btn" type="button" id="draftRecoveryCopy">Sao chép</button><button class="btn" type="button" id="draftRecoveryDownload">Tải bản này</button><button class="btn" type="button" id="draftRecoveryDelete">Xóa bản này</button></div>
+            <textarea id="draftRecoveryCode" readonly spellcheck="false" placeholder="Bản nháp chưa có nội dung." aria-label="Bản nháp trên máy"></textarea>
+            <div class="draft-panel-actions"><button class="btn" type="button" id="draftRecoveryCopy">Sao chép</button><button class="btn" type="button" id="draftRecoveryDownload">Tải bản này</button><button class="btn" type="button" id="draftRecoveryDelete">Xóa bản này</button></div>
             <p id="draftRecoveryStatus" role="status"></p>
           </details>
           <p class="code-keyboard-help" id="codeKeyboardHelp">Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>
