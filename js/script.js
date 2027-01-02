@@ -14,7 +14,7 @@ import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
 import { draftId, legacyDraftKey, clearTaskDrafts, offlineDraftAccount, offlineDraftOwnerKey, authStorageKey, setManagedDraft } from './code-drafts.js';
-import { createCloudCodeDrafts } from './cloud-code-drafts.js';
+import { claimDraftWriter, createCloudCodeDrafts } from './cloud-code-drafts.js';
 import { createDraftStorage } from './draft-storage.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
 import { persistCompletedGrade } from './grade-persistence.js';
@@ -441,13 +441,19 @@ persistScores();
 const SUPABASE_URL = "https://dcdvtpmihijzbieblwfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Fb40gK9h5FiDyJSI05nH0g_TmXM8W-m";
 let supabase = null;
+const draftAutoPreferenceKey = 'onluyencpp_draft_autosave_v1';
+let draftAutomatic = false;
+try { draftAutomatic = localStorage.getItem(draftAutoPreferenceKey) === 'on'; } catch { /* Mặc định lưu thủ công. */ }
 const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: () => currentUser ? supabase : null,
+  automatic: draftAutomatic, writerId: await claimDraftWriter(),
   isBlocked: (user, task) => failedDrafts.has(draftId(task, user)) || draftStorage.isBlocked(user, task),
   onStatus(user, task, state, detail) {
     if (draftOwnerId() !== user || current?.id !== task) return;
     if (failedDrafts.has(storageId(current))) { codeEditor.setSaved(false); return; }
     const messages = {
-      local: offlineDraftOwner ? 'Bản nháp tài khoản trên máy · Ngoại tuyến' : 'Đã lưu trên thiết bị · Chờ kết nối', syncing: 'Đang đồng bộ bản nháp…',
+      local: !draftAutomatic ? 'Đã giữ trên máy · Chạy hoặc chấm khi có mạng để lưu' :
+        offlineDraftOwner ? 'Bản nháp tài khoản trên máy · Ngoại tuyến' : 'Đã lưu trên thiết bị · Chờ kết nối', syncing: 'Đang đồng bộ bản nháp…',
+      manual: 'Đã lưu trên máy · Lưu tài khoản khi chạy hoặc chấm',
       pending: 'Đã lưu trên thiết bị · Chờ đồng bộ', synced: 'Đã lưu vào tài khoản',
       empty: 'Chưa có bản nháp trong tài khoản', recovered: 'Đã giữ bản khác trên máy để xem lại',
       conflict: 'Có hai bản khác nhau · Chọn bản để tiếp tục',
@@ -465,6 +471,44 @@ const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: ()
     if (draftOwnerId() === user && current?.id === task) refreshCodeDraft(false);
   }
 });
+function renderDraftSaveMode() {
+  $("draftSaveMode").setAttribute('aria-checked', String(draftAutomatic));
+  $("draftSaveModeHelp").textContent = draftAutomatic ? 'Lưu khi sửa code' : 'Lưu khi chạy hoặc chấm';
+}
+function applyDraftSaveMode(value) {
+  draftAutomatic = value;
+  cloudDrafts.setAutomatic(value);
+  renderDraftSaveMode();
+  if (!value && current && cloudDrafts.hasEdits(current.id)) {
+    $("codeSaveStatus").textContent = 'Đã giữ trên máy · Lưu tài khoản khi chạy hoặc chấm';
+  }
+}
+renderDraftSaveMode();
+$("draftSaveMode").onclick = () => {
+  applyDraftSaveMode(!draftAutomatic);
+  try { localStorage.setItem(draftAutoPreferenceKey, draftAutomatic ? 'on' : 'off'); } catch { /* Chỉ áp dụng trong phiên này. */ }
+};
+window.addEventListener('storage', event => {
+  if (event.key === draftAutoPreferenceKey) applyDraftSaveMode(event.newValue === 'on');
+});
+function saveAccountDraftForRun(task, code) {
+  if (!task || !draftOwnerId()) return;
+  try {
+    if (draftStorage.getItem('cppcode_' + storageId(task)) !== code) {
+      cloudDrafts.storeLocal(task.id, code);
+      cloudDrafts.edit(task.id);
+    }
+    void cloudDrafts.save(task.id).catch(error => {
+      if (current?.id !== task.id) return;
+      $("codeSaveStatus").textContent = error.message || 'Chưa lưu được vào tài khoản.';
+      $("codeSaveStatus").classList.add('save-error');
+    });
+  } catch (error) {
+    const status = $("codeSaveStatus");
+    status.textContent = error.message || 'Chưa lưu được bản nháp. Hãy tải code đang mở.';
+    status.classList.add('save-error');
+  }
+}
 function renderDraftRecovery() {
   if (!current) return;
   const conflict = $("draftChoice");
@@ -3042,6 +3086,7 @@ function scoreStatusClass(passed, total) {
 $("runone").onclick = async () => {
   const task = current;
   const code = $("code").value;
+  saveAccountDraftForRun(task, code);
   const stdin = $("stdin").value;
   const target = task.tests.find(
     (x) => normalize(x.input) === normalize(stdin),
@@ -3164,6 +3209,7 @@ $("runone").onclick = async () => {
 $("runall").onclick = async () => {
   const task = current;
   const code = $("code").value;
+  saveAccountDraftForRun(task, code);
   let job;
   try {
     job = createRun(task, code, "batch");

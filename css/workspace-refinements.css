@@ -333,6 +333,36 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
 .draft-conflict select { width: 100%; margin: 6px 0; }
 #draftRecovery > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+/* VI: Công tắc chỉ điều khiển lưu vào tài khoản, bản trên máy vẫn được giữ. */
+.draft-save-mode {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px;
+  margin: 5px 0 9px; color: var(--text); font: 600 12px/1.4 var(--font-sans);
+}
+.draft-mode-switch {
+  position: relative; flex: 0 0 34px; width: 34px; height: 20px; padding: 0;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--control-bg); cursor: pointer;
+}
+.draft-mode-switch span {
+  position: absolute; top: 3px; left: 3px; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--muted); transition: transform .16s ease;
+}
+.draft-mode-switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.draft-mode-switch[aria-checked="true"] span { background: var(--panel-raised); transform: translateX(14px); }
+.draft-mode-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.draft-mode-caption { color: var(--muted); font-size: 11px; font-weight: 400; }
+.draft-conflict { padding: 10px 12px; font: 400 13px/1.45 var(--font-sans); }
+.draft-conflict p { margin: 0 0 7px; font-size: 12px; }
+.draft-conflict summary { font-size: 13px; font-weight: 600; }
+.draft-conflict label { display: block; margin: 7px 0 3px; font-size: 12px; font-weight: 600; }
+.draft-conflict .btn, .draft-conflict select { font: 600 12px/1.35 var(--font-sans); }
+.draft-conflict .btn { min-height: 32px; padding: 5px 8px; }
+.draft-conflict textarea { font-size: 12px; line-height: 1.45; }
+.draft-conflict [role="status"]:empty { display: none; }
+@media (max-width: 480px) {
+  .draft-save-mode { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .draft-mode-switch span { transition: none; } }
+
 /* VI: Thông tin dung lượng mở ngay từ thanh trạng thái của trình soạn. */
 .editorbox .code-statusbar .draft-storage { position: relative; flex: 0 0 auto; }
 .editorbox .draft-storage > summary {
