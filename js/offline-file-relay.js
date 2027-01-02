@@ -50,10 +50,16 @@ export const offlineRelayMarkup = `
     <button type="button" class="btn file-relay-primary" data-local-read>Đọc mã</button>
     <div class="cpp-transfer-actions">
       <button type="button" class="btn" data-local-pick>Chọn file hoặc ảnh QR</button>
-      <button type="button" class="btn" data-local-camera>Quét camera</button>
+      <button type="button" class="btn" data-local-camera aria-controls="relayCameraPanel" aria-expanded="false">Quét camera</button>
     </div>
     <input type="file" data-local-input multiple accept=".onluyen,.cpp,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden>
-    <div class="file-relay-qr" data-local-camera-panel hidden>
+    <button type="button" class="btn" data-local-reset hidden>Đặt lại quét QR</button>
+  </section>`;
+
+export const relayCameraMarkup = `
+  <div class="file-relay-qr file-relay-camera-panel" id="relayCameraPanel" data-local-camera-panel role="region" aria-label="Camera quét QR" hidden>
+      <div class="file-relay-camera-head"><div><b>Quét mã QR</b><p>Hướng camera vào mã của máy gửi.</p></div>
+        <button type="button" class="btn" data-local-stop>Dừng camera</button></div>
       <div class="file-relay-scanner" data-scan-view>
         <video data-local-video autoplay playsinline muted></video>
         <div class="file-relay-scan-guide" aria-hidden="true">
@@ -76,10 +82,7 @@ export const offlineRelayMarkup = `
         </div>
       </div>
       <p data-scan-hint role="status">Đưa toàn bộ mã QR vào khung.</p>
-      <button type="button" class="btn" data-local-stop>Dừng camera</button>
-    </div>
-    <button type="button" class="btn" data-local-reset hidden>Đặt lại quét QR</button>
-  </section>`;
+  </div>`;
 
 const scripts = new Map();
 function loadScript(name, globalName) {
@@ -128,7 +131,7 @@ export async function renderRelayQr(canvas, text) {
 export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onOnlineCode }) {
   const find = selector => dialog.querySelector(selector);
   const collectors = new Map(), completed = new Set();
-  let packet = null, frames = null, frameIndex = 0, timer = null, stream = null, scanFrame = null, qrWorker = null;
+  let packet = null, frames = null, frameIndex = 0, timer = null, stream = null, scanFrame = null, qrWorker = null, cameraController = null;
   let generation = 0, cameraGeneration = 0, qrGenerator = null;
   const video = find('[data-local-video]');
   const picker = createRelayFilePicker({ dialog, onChange(valid) {
@@ -157,6 +160,10 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
   function resetCollectors() { collectors.clear(); completed.clear(); }
   function stopCamera() {
     cameraGeneration++;
+    cameraController?.abort(); cameraController = null;
+    delete dialog.dataset.cameraMode;
+    find('[data-local-camera]').setAttribute('aria-expanded', 'false');
+    find('[data-relay-scan]').setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(scanFrame); scanFrame = null;
     qrWorker?.terminate(); qrWorker = null;
     stream?.getTracks().forEach(track => track.stop()); stream = null;
@@ -220,11 +227,12 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     showReceived(files);
     status('Đã đọc ' + files.length + ' tệp ngoại tuyến. Chọn tệp để tải hoặc mở.');
   }
-  async function acceptQr(text, version) {
+  async function acceptQr(text, version, onlineOnly = false, signal) {
     if (text.startsWith('ONLR1:')) {
-      await onOnlineCode(text.slice(6));
+      await onOnlineCode(text.slice(6), signal);
       return true;
     }
+    if (onlineOnly) throw Error('Hãy quét QR được tạo ở mục Qua máy chủ.');
     if (text.startsWith('ONLQ2:')) {
       await receiveCode(readCompactQr(text), version);
       return true;
@@ -341,9 +349,11 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     } catch (error) { errors.push(file.name + ': ' + error.message); }
     if (errors.length && version === generation) status(errors.join(' · '), 'error');
   };
-  find('[data-local-camera]').onclick = async () => {
+  async function startCamera(onlineOnly = false) {
     stopCamera();
     const current = cameraGeneration, version = generation;
+    const currentController = new AbortController(); cameraController = currentController;
+    find(onlineOnly ? '[data-relay-scan]' : '[data-local-camera]').setAttribute('aria-expanded', 'true');
     const active = () => current === cameraGeneration && version === generation && dialog.open;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error('Camera cần HTTPS hoặc localhost. Bạn có thể chọn ảnh QR.');
@@ -361,6 +371,9 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
         opened.getTracks().forEach(track => track.stop()); return;
       }
       stream = opened; video.srcObject = stream; find('[data-local-camera-panel]').hidden = false;
+      dialog.dataset.cameraMode = onlineOnly ? 'online' : 'local';
+      if (onlineOnly) find('[data-local-camera-panel]').scrollIntoView({ block: 'nearest',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       const decode = await loadScript('jsQR-1.4.0-onlscan1.js', 'onlQrDecoder');
       if (!active()) return;
       await video.play();
@@ -413,7 +426,7 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
           busy = false; gate.reset(); setScanState(''); return;
         }
         try {
-          const complete = await acceptQr(text, version);
+          const complete = await acceptQr(text, version, onlineOnly, currentController.signal);
           if (!active()) return;
           setScanState('success', complete ? 'Đã nhận tệp' : 'Đã nhận khung QR');
           await new Promise(resolve => setTimeout(resolve, 850));
@@ -536,10 +549,11 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
         status(message, 'error');
       }
     }
-  };
+  }
+  find('[data-local-camera]').onclick = () => void startCamera();
   find('[data-local-stop]').onclick = stopCamera;
   find('[data-local-reset]').onclick = () => {
     stopCamera(); resetCollectors(); find('[data-local-reset]').hidden = true; status('Đã đặt lại quét QR.');
   };
-  return { reset, suspend, selectedFiles };
+  return { reset, suspend, selectedFiles, startCamera, stopCamera };
 }

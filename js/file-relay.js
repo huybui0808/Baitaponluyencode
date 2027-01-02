@@ -1,5 +1,5 @@
 import { safeCppName, composeUrl, validateMessage } from './gmail-message.js';
-import { relayFilePickerMarkup, offlineRelayMarkup, initOfflineRelay, renderRelayQr } from './offline-file-relay.js';
+import { relayFilePickerMarkup, offlineRelayMarkup, relayCameraMarkup, initOfflineRelay, renderRelayQr } from './offline-file-relay.js';
 import { createOfflineBundle, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
 
@@ -231,16 +231,28 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     </section>
     <section data-relay-receive hidden>
       <div data-relay-online-receive>
-      <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
-        <textarea id="fileRelayCode" rows="3" maxlength="1000" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mỗi mã trên một dòng"></textarea></div>
-      <p class="file-relay-hint">Một mã nhận cho tất cả bài đã chọn. Mã cũ vẫn có thể dán mỗi mã một dòng.</p>
-      <button type="button" class="btn file-relay-primary" data-relay-claim>Nhận file</button>
+      <button type="button" class="btn file-relay-scan-button" data-relay-scan aria-controls="relayCameraPanel" aria-expanded="false">
+        <span class="file-relay-scan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
+          <path d="M8 8h3v3H8zm5 0h3v3h-3zm-5 5h3v3H8zm5 0h3v3h-3z"/>
+        </svg></span>
+        <span class="file-relay-scan-copy"><b>Quét QR</b><small>Dùng camera để nhận file từ máy chủ</small></span>
+        <svg class="file-relay-scan-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <div data-relay-manual>
+        <div class="file-relay-or"><span>Hoặc nhập mã</span></div>
+        <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
+          <textarea id="fileRelayCode" rows="2" maxlength="1000" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mỗi mã trên một dòng"></textarea></div>
+        <p class="file-relay-hint">Một mã nhận cho tất cả bài đã chọn. Mã cũ vẫn có thể dán mỗi mã một dòng.</p>
+        <button type="button" class="btn file-relay-primary" data-relay-claim>Nhận file</button>
+      </div>
       </div>
       <div class="file-relay-result" data-relay-received hidden><span>File đã nhận</span><b data-relay-received-name></b>
         <div class="file-relay-file-list" data-relay-received-list hidden></div>
         <div class="cpp-transfer-actions"><button type="button" class="btn" data-relay-download>Tải .cpp</button>
         <button type="button" class="btn" data-relay-open>Mở trong trình soạn thảo riêng</button></div></div>
     </section>
+    ${relayCameraMarkup}
     <p data-relay-status role="status" aria-live="polite"></p>
     <button type="button" class="btn file-relay-fallback" data-relay-fallback hidden>Chuyển sang ngoại tuyến</button>
     <p class="feedback-line"><button type="button" class="feedback-link" data-feedback="file">Báo lỗi chuyển file</button></p>`;
@@ -289,11 +301,19 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     showReceived(files, false);
     status('Đã đọc ' + files.length + ' tệp. Chọn Mở để sử dụng.');
   }
-  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, async onOnlineCode(value) {
+  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, async onOnlineCode(value, signal) {
     const code = normalizeRelayCode(value), currentSession = session;
-    await claimCodes([code], AbortSignal.timeout(180000), currentSession);
-    if (currentSession === session && dialog.open) updateMethod('online');
+    const timeout = AbortSignal.timeout(180000);
+    const requestSignal = signal ? (typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal) : timeout;
+    await claimCodes([code], requestSignal, currentSession);
+    if (!requestSignal.aborted && currentSession === session && dialog.open) updateMethod('online');
   } });
+  find('[data-relay-scan]').onclick = () => {
+    if (find('[data-relay-scan]').getAttribute('aria-expanded') === 'true') { local.stopCamera(); return; }
+    if (!navigator.onLine) { status('Cần kết nối mạng để nhận file từ máy chủ.', 'error'); return; }
+    status('');
+    void local.startCamera(true);
+  };
   let direction = 'send', method = 'online';
   const updateMethod = value => {
     method = value;
@@ -416,7 +436,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     const expiry = find('[data-relay-expiry]');
     expiry.hidden = !Number.isFinite(expiresAt) || expiresAt <= 0;
     if (!expiry.hidden) expiry.textContent = 'Hết hạn lúc ' + new Date(expiresAt * 1000).toLocaleString('vi-VN') + ' (giờ thiết bị).';
-    find('[data-relay-qr-caption]').textContent = 'Một QR · ' + files.length + ' tệp. Máy nhận có thể quét trong Ngoại tuyến.';
+    find('[data-relay-qr-caption]').textContent = 'Một QR · ' + files.length + ' tệp. Máy nhận chọn Nhận bằng mã → Quét QR.';
     find('[data-relay-result]').hidden = false;
     find('[data-relay-qr-panel]').hidden = !qrReady;
     status(qrReady ? 'Đã tạo một QR cho ' + files.length + ' tệp.' : 'Đã tạo mã nhận. Chưa tải được QR, bạn có thể chia sẻ mã.');
@@ -435,7 +455,8 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     catch (error) { status(error.message, 'error'); }
   };
   find('[data-relay-claim]').onclick = () => void run(async signal => {
-    if (!navigator.onLine) { local.suspend(); updateMethod('local'); status('Đang ngoại tuyến. Hãy dán mã hoặc chọn file chuyển.'); return; }
+    local.suspend();
+    if (!navigator.onLine) { updateMethod('local'); status('Đang ngoại tuyến. Hãy dán mã hoặc chọn file chuyển.'); return; }
     find('[data-relay-received]').hidden = true; received = [];
     const access = relayAccess(location, globalThis.isSecureContext, !!globalThis.crypto?.subtle);
     if (access.error) throw Error(access.error);
