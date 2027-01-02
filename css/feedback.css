@@ -7,8 +7,6 @@
 }
 .context-heading h1, .context-heading h2, .context-heading h3 { margin-block: 0; }
 .titleline .context-actions { align-items: center; }
-.file-meta { justify-content: space-between; }
-.file-meta .file-load-status:empty { display: none; }
 button.feedback-link {
   display: inline-block;
   padding: 4px 0;

@@ -265,9 +265,6 @@ function taskSample(task) {
   };
 }
 
-const NUMERIC_VALUE = "[+-]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)(?:[eE][+-]?\\d+)?";
-const VALUE_LINE = new RegExp(`^${NUMERIC_VALUE}(?:\\s+${NUMERIC_VALUE})*$`);
-
 // VI: Suy ra lời nhắc, nhóm dữ liệu nhập và nhãn kết quả từ màn hình mẫu.
 // Các giá trị ở phần lời nhắc phải khớp input mẫu hoặc input test đầu.
 // EN: Infer prompts, stdin grouping, and result labels from the sample screen.

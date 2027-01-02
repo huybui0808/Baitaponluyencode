@@ -211,3 +211,9 @@
     line-height: 1.45;
   }
 }
+
+.brand-mobile-journey::before { content: "\00b7 "; }
+@media (max-width: 420px) {
+  header .brand-mobile-journey { display: block; font-size: 11px; line-height: 1.15; }
+  header .brand-mobile-journey::before { content: none; }
+}

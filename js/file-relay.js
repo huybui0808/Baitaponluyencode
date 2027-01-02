@@ -1,5 +1,5 @@
 import { safeCppName, composeUrl, validateMessage } from './gmail-message.js';
-import { relayFilePickerMarkup, offlineRelayMarkup, relayCameraMarkup, initOfflineRelay, renderRelayQr } from './offline-file-relay.js';
+import { relayFilePickerMarkup, offlineRelayMarkup, relayCameraMarkup, initOfflineRelay, renderRelayQr, readRelayQrImage } from './offline-file-relay.js';
 import { createOfflineBundle, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
 
@@ -90,12 +90,9 @@ async function decryptRelayPlain(packet, code) {
 }
 
 export async function decryptRelayFile(packet, code) {
-  const plain = await decryptRelayPlain(packet, code);
-  if (plain.length < 4) throw Error('File nhận không hợp lệ.');
-  const length = new DataView(plain.buffer).getUint16(1);
-  if (plain[0] !== 1 || !length || length > 512 || plain.length <= 3 + length || plain.length - 3 - length > RELAY_MAX_FILE) throw Error('File nhận không hợp lệ.');
-  const name = decoder.decode(plain.slice(3, 3 + length));
-  return { name: safeCppName(name), code: decoder.decode(plain.slice(3 + length)) };
+  const files = await decryptRelayFiles(packet, code);
+  if (files.length !== 1) throw Error('File nhận không hợp lệ.');
+  return files[0];
 }
 
 export async function decryptRelayFiles(packet, code) {
@@ -231,14 +228,23 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     </section>
     <section data-relay-receive hidden>
       <div data-relay-online-receive>
+      <div class="file-relay-qr-actions">
       <button type="button" class="btn file-relay-scan-button" data-relay-scan aria-controls="relayCameraPanel" aria-expanded="false">
         <span class="file-relay-scan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
           <path d="M8 8h3v3H8zm5 0h3v3h-3zm-5 5h3v3H8zm5 0h3v3h-3z"/>
         </svg></span>
-        <span class="file-relay-scan-copy"><b>Quét QR</b><small>Dùng camera để nhận file từ máy chủ</small></span>
-        <svg class="file-relay-scan-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        <span class="file-relay-scan-copy"><b>Quét QR</b><small>Dùng camera</small></span>
       </button>
+      <button type="button" class="btn file-relay-scan-button" data-relay-pick-qr>
+        <span class="file-relay-scan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/>
+          <path d="m4 17 5-5 4 4 3-3 5 5"/>
+        </svg></span>
+        <span class="file-relay-scan-copy"><b>Chọn ảnh QR</b><small>Ảnh đã lưu</small></span>
+      </button>
+      <input type="file" data-relay-qr-input accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
       <div data-relay-manual>
         <div class="file-relay-or"><span>Hoặc nhập mã</span></div>
         <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
@@ -313,6 +319,22 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     if (!navigator.onLine) { status('Cần kết nối mạng để nhận file từ máy chủ.', 'error'); return; }
     status('');
     void local.startCamera(true);
+  };
+  find('[data-relay-pick-qr]').onclick = () => {
+    local.suspend(); find('[data-relay-qr-input]').click();
+  };
+  find('[data-relay-qr-input]').onchange = event => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file || !dialog.open) return;
+    void run(async signal => {
+      local.suspend();
+      find('[data-relay-received]').hidden = true; received = [];
+      if (!navigator.onLine) throw Error('Cần kết nối mạng để nhận file từ máy chủ.');
+      const text = await readRelayQrImage(file);
+      if (signal.aborted) return;
+      if (!text.startsWith('ONLR1:')) throw Error('Ảnh không chứa QR nhận file qua máy chủ.');
+      await claimCodes([normalizeRelayCode(text.slice(6))], signal);
+    });
   };
   let direction = 'send', method = 'online';
   const updateMethod = value => {
@@ -436,7 +458,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     const expiry = find('[data-relay-expiry]');
     expiry.hidden = !Number.isFinite(expiresAt) || expiresAt <= 0;
     if (!expiry.hidden) expiry.textContent = 'Hết hạn lúc ' + new Date(expiresAt * 1000).toLocaleString('vi-VN') + ' (giờ thiết bị).';
-    find('[data-relay-qr-caption]').textContent = 'Một QR · ' + files.length + ' tệp. Máy nhận chọn Nhận bằng mã → Quét QR.';
+    find('[data-relay-qr-caption]').textContent = 'Một QR · ' + files.length + ' tệp. Máy nhận quét hoặc chọn ảnh QR.';
     find('[data-relay-result]').hidden = false;
     find('[data-relay-qr-panel]').hidden = !qrReady;
     status(qrReady ? 'Đã tạo một QR cho ' + files.length + ' tệp.' : 'Đã tạo mã nhận. Chưa tải được QR, bạn có thể chia sẻ mã.');
@@ -456,7 +478,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
   };
   find('[data-relay-claim]').onclick = () => void run(async signal => {
     local.suspend();
-    if (!navigator.onLine) { updateMethod('local'); status('Đang ngoại tuyến. Hãy dán mã hoặc chọn file chuyển.'); return; }
+    if (!navigator.onLine) { updateMethod('local'); status('Đang ngoại tuyến. Hãy dán mã hoặc chọn ảnh QR.'); return; }
     find('[data-relay-received]').hidden = true; received = [];
     const access = relayAccess(location, globalThis.isSecureContext, !!globalThis.crypto?.subtle);
     if (access.error) throw Error(access.error);

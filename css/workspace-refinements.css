@@ -72,8 +72,7 @@ body > header {
 body > header .top { max-width: 1404px; margin-inline: auto; min-height: 44px; }
 body > header .brand { color: var(--nav-ink); font-size: 19px; }
 body > header .brand-full > span { color: var(--nav-muted); }
-body > header #siteTaskSummary,
-body > header .auth-note { color: var(--nav-muted); font-size: 12px; }
+body > header #siteTaskSummary { color: var(--nav-muted); font-size: 12px; }
 body > header .header-actions { gap: 10px; }
 body > header :is(.theme-trigger, .menu-trigger, .streak-nav),
 body > header .streak-nav[data-tier="0"] {
@@ -129,7 +128,6 @@ body > header .theme-options { background: var(--panel-raised); }
   body > header .header-actions { gap: 6px; }
   body > header :is(.theme-trigger, .menu-trigger, .streak-nav),
   body > header .streak-nav[data-tier="0"] { min-height: 34px; padding: 3px 7px; }
-  body > header .auth-note { font-size: 11px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side { padding: 12px; max-height: 332px; border-radius: 14px; }
   .side .search { padding: 8px 10px; font-size: 14px; }
   .side .filter { gap: 6px; margin: 8px 0 10px; }

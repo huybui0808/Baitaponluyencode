@@ -6,7 +6,7 @@ const MAX_CODE = 1401000;
 export const OFFLINE_MAX_FILES = 20;
 const MAX_BUNDLE_RAW = OFFLINE_MAX_FILE + OFFLINE_MAX_FILES * 518 + 3;
 const MAX_BUNDLE_CODE = Math.ceil(MAX_BUNDLE_RAW * 4 / 3) + 100;
-const FRAME_SIZE = 700, MAX_FRAMES = 64;
+const MAX_FRAMES = 64;
 const COMPACT_QR_LIMIT = 2000;
 const base45Alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true });
@@ -192,14 +192,6 @@ export async function readOfflineCodes(input) {
   const files = (await Promise.all(groups.map(readOfflineBundle))).flat();
   if (files.length > OFFLINE_MAX_FILES) throw Error('Chọn tối đa 20 tệp.');
   return files;
-}
-
-export function offlineQrFrames(code) {
-  const total = Math.ceil(code.length / FRAME_SIZE);
-  if (!total || total > MAX_FRAMES) return null;
-  const id = checksum(encoder.encode(code));
-  return Array.from({ length: total }, (_, i) =>
-    ['ONLQ1', id, i + 1, total, code.slice(i * FRAME_SIZE, (i + 1) * FRAME_SIZE)].join('.'));
 }
 
 // VI: Chỉ tạo một QR khi toàn bộ mã vừa một khung.

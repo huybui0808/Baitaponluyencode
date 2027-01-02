@@ -7,10 +7,6 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.auth-note {
-  color: var(--muted);
-  font-size: 12px;
-}
 .user-chip {
   max-width: 180px;
   overflow: hidden;
@@ -143,8 +139,7 @@ body.no-scroll {
   background: var(--active-bg);
   color: var(--active-text);
 }
-#authForm label,
-.lb-select-row label {
+#authForm label {
   display: block;
   margin: 10px 0 4px;
   color: var(--muted);
@@ -163,12 +158,6 @@ body.no-scroll {
 #authForm input:focus,
 #lbProblem:focus {
   border-color: var(--accent);
-}
-.lb-select-row {
-  margin-bottom: 10px;
-}
-.lb-select-row label {
-  margin-top: 0;
 }
 .auth-submit {
   width: 100%;

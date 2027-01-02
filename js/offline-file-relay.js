@@ -1,4 +1,4 @@
-import { createOfflineBundle, readOfflineCodes, offlineSingleQr, offlineCompactQr, readCompactQr, createQrCollector, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
+import { createOfflineBundle, readOfflineCodes, offlineSingleQr, offlineCompactQr, readCompactQr, createQrCollector, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { safeCppName } from './gmail-message.js';
 import { createRelayFilePicker } from './relay-file-picker.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
@@ -30,29 +30,36 @@ export const offlineRelayMarkup = `
         <button type="button" class="btn" data-local-qr aria-expanded="false">Hiện mã QR</button>
         <button type="button" class="btn" data-local-save-qr hidden>Lưu mã QR</button>
       </div>
-      <p class="file-relay-hint" data-local-qr-unavailable hidden>Gói quá lớn cho một QR. Hãy tải file chuyển hoặc dùng Qua máy chủ để nhận bằng một QR.</p>
+      <p class="file-relay-hint" data-local-qr-unavailable hidden>Gói quá lớn cho một QR. Hãy chia sẻ mã để người nhận dán vào mục Ngoại tuyến, hoặc dùng Qua máy chủ.</p>
       <div class="file-relay-qr" data-local-qr-panel hidden>
         <canvas data-local-canvas aria-label="Mã QR chuyển file"></canvas>
-        <p data-local-frame role="status"></p>
         <p data-local-qr-version>Máy nhận cần phiên bản mới để đọc QR tối ưu này.</p>
-        <div class="cpp-transfer-actions" data-local-controls hidden>
-          <button type="button" class="btn" data-local-prev>Khung trước</button>
-          <button type="button" class="btn" data-local-next>Khung sau</button>
-          <button type="button" class="btn" data-local-pause aria-pressed="false">Tự chạy</button>
-        </div>
       </div>
     </div>
     <p class="file-relay-hint">Mã và file chuyển chứa mã nguồn có thể đọc được. Chỉ chia sẻ với người bạn tin cậy.</p>
   </section>
   <section data-local-receive hidden>
+    <div class="file-relay-qr-actions file-relay-local-actions">
+      <button type="button" class="btn file-relay-scan-button" data-local-camera aria-controls="relayCameraPanel" aria-expanded="false">
+        <span class="file-relay-scan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
+          <path d="M8 8h3v3H8zm5 0h3v3h-3zm-5 5h3v3H8zm5 0h3v3h-3z"/>
+        </svg></span>
+        <span class="file-relay-scan-copy"><b>Quét QR</b><small>Dùng camera</small></span>
+      </button>
+      <button type="button" class="btn file-relay-scan-button" data-local-pick-qr>
+        <span class="file-relay-scan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/>
+          <path d="m4 17 5-5 4 4 3-3 5 5"/>
+        </svg></span>
+        <span class="file-relay-scan-copy"><b>Chọn ảnh QR</b><small>Ảnh đã lưu</small></span>
+      </button>
+    </div>
+    <input type="file" data-local-qr-input multiple accept="image/png,image/jpeg,image/webp" hidden>
+    <div class="file-relay-or"><span>Hoặc nhập mã</span></div>
     <div class="cpp-transfer-field"><label for="localRelayInput">Mã ngoại tuyến</label>
       <textarea id="localRelayInput" rows="3" spellcheck="false" placeholder="Dán mã ONL1 hoặc ONL2, mỗi mã trên một dòng"></textarea></div>
     <button type="button" class="btn file-relay-primary" data-local-read>Đọc mã</button>
-    <div class="cpp-transfer-actions">
-      <button type="button" class="btn" data-local-pick>Chọn file hoặc ảnh QR</button>
-      <button type="button" class="btn" data-local-camera aria-controls="relayCameraPanel" aria-expanded="false">Quét camera</button>
-    </div>
-    <input type="file" data-local-input multiple accept=".onluyen,.cpp,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden>
     <button type="button" class="btn" data-local-reset hidden>Đặt lại quét QR</button>
   </section>`;
 
@@ -100,6 +107,26 @@ function loadScript(name, globalName) {
   return scripts.get(name);
 }
 
+export async function readRelayQrImage(file) {
+  if (!file || file.size > 8 * 1024 * 1024) throw Error('Ảnh QR tối đa 8 MB.');
+  const decode = await loadScript('jsQR-1.4.0.js', 'jsQR');
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw Error('Không đọc được ảnh. Hãy chọn ảnh PNG, JPEG hoặc WebP.'); }
+  let image;
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  } finally { bitmap.close(); }
+  const result = decode(image.data, image.width, image.height);
+  if (!result) throw Error('Không tìm thấy QR trong ảnh.');
+  return result.data;
+}
+
 function packetFile(code, name) {
   return new File([code], safeCppName(name).replace(/\.cpp$/i, '') + '.onluyen', { type: 'text/plain;charset=utf-8' });
 }
@@ -131,11 +158,11 @@ export async function renderRelayQr(canvas, text) {
 export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onOnlineCode }) {
   const find = selector => dialog.querySelector(selector);
   const collectors = new Map(), completed = new Set();
-  let packet = null, frames = null, frameIndex = 0, timer = null, stream = null, scanFrame = null, qrWorker = null, cameraController = null;
-  let generation = 0, cameraGeneration = 0, qrGenerator = null;
+  let packet = null, stream = null, scanFrame = null, qrWorker = null, cameraController = null;
+  let generation = 0, cameraGeneration = 0;
   const video = find('[data-local-video]');
   const picker = createRelayFilePicker({ dialog, onChange(valid) {
-    generation++; packet = frames = null; stopFrames(); setQrVisible(false);
+    generation++; packet = null; setQrVisible(false);
     find('[data-local-create]').disabled = find('[data-relay-create]').disabled = !valid;
     find('[data-local-result]').hidden = find('[data-relay-result]').hidden = true;
   } });
@@ -152,8 +179,8 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     const available = Boolean(localQrFrame(find('#localRelayCode').value));
     find('[data-local-qr]').hidden = !available;
     const hint = find('[data-local-qr-unavailable]');
-    hint.textContent = legacy ? 'Mã quá dài cho QR bản cũ. Bỏ chọn tùy chọn tương thích hoặc tải file chuyển.'
-      : 'Gói quá lớn cho một QR. Hãy tải file chuyển hoặc dùng Qua máy chủ để nhận bằng một QR.';
+    hint.textContent = legacy ? 'Mã quá dài cho QR bản cũ. Bỏ chọn tùy chọn tương thích hoặc chia sẻ mã để người nhận dán vào.'
+      : 'Gói quá lớn cho một QR. Hãy chia sẻ mã để người nhận dán vào mục Ngoại tuyến, hoặc dùng Qua máy chủ.';
     hint.hidden = available;
     find('[data-local-qr-version]').hidden = legacy;
   }
@@ -174,34 +201,17 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     find('[data-scan-retry]').hidden = true;
     find('[data-scan-retry]').onclick = null;
   }
-  function updateFrameControls() {
-    const multiple = Boolean(frames && frames.length > 1);
-    find('[data-local-controls]').hidden = !multiple;
-    find('[data-local-prev]').disabled = !multiple || frameIndex === 0;
-    find('[data-local-next]').disabled = !multiple || frameIndex === frames.length - 1;
-    const play = find('[data-local-pause]');
-    play.textContent = timer ? 'Tạm dừng' : 'Tự chạy';
-    play.setAttribute('aria-pressed', String(Boolean(timer)));
-    find('[data-local-frame]').setAttribute('aria-live', timer ? 'off' : 'polite');
-  }
-  function stopFrames() { clearInterval(timer); timer = null; updateFrameControls(); }
   function suspend() {
-    generation++; stopCamera(); stopFrames();
+    generation++; stopCamera();
   }
   function reset() {
-    generation++; stopCamera(); stopFrames(); resetCollectors();
+    generation++; stopCamera(); resetCollectors();
     find('[data-local-reset]').hidden = true;
-    packet = frames = qrGenerator = null; frameIndex = 0;
+    packet = null;
     setQrVisible(false);
     find('[data-local-result]').hidden = find('[data-local-qr-panel]').hidden = true;
-    find('#localRelayCode').value = find('#localRelayInput').value = find('[data-local-input]').value = '';
+    find('#localRelayCode').value = find('#localRelayInput').value = find('[data-local-qr-input]').value = '';
     refreshFiles();
-  }
-  function drawFrame() {
-    if (!frames || !qrGenerator) return;
-    paintRelayQr(find('[data-local-canvas]'), frames[frameIndex], qrGenerator);
-    find('[data-local-frame]').textContent = 'QR ' + (frameIndex + 1) + '/' + frames.length;
-    updateFrameControls();
   }
   function setQrVisible(visible) {
     find('[data-local-qr-panel]').hidden = !visible;
@@ -209,17 +219,6 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     const toggle = find('[data-local-qr]');
     toggle.textContent = visible ? 'Ẩn mã QR' : 'Hiện mã QR';
     toggle.setAttribute('aria-expanded', String(visible));
-  }
-  function advance(step, wrap = false) {
-    if (!frames) return;
-    frameIndex = wrap ? (frameIndex + step + frames.length) % frames.length
-      : Math.max(0, Math.min(frames.length - 1, frameIndex + step));
-    drawFrame();
-  }
-  function playFrames() {
-    stopFrames();
-    if (frames?.length > 1) timer = setInterval(() => advance(1, true), 1400);
-    updateFrameControls();
   }
   async function receiveCode(code, version = generation) {
     const files = await readOfflineCodes(code);
@@ -256,7 +255,7 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
   }
   find('[data-local-create]').onclick = async () => {
     const version = ++generation;
-    stopFrames(); find('[data-local-result]').hidden = find('[data-local-qr-panel]').hidden = true;
+    find('[data-local-result]').hidden = find('[data-local-qr-panel]').hidden = true;
     try {
       const files = selectedFiles();
       const code = await createOfflineBundle(files, { compress: !find('[data-local-plain]').checked });
@@ -269,7 +268,7 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     } catch (error) { if (version === generation) status(error.message, 'error'); }
   };
   find('[data-local-legacy-qr]').onchange = () => {
-    generation++; stopFrames(); frames = null; setQrVisible(false);
+    generation++; setQrVisible(false);
     if (find('#localRelayCode').value) updateQrAvailability();
   };
   find('[data-local-copy]').onclick = async () => {
@@ -282,73 +281,41 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     const canvas = find('[data-local-canvas]');
     canvas.toBlob(blob => {
       if (!blob) { status('Không lưu được ảnh QR.', 'error'); return; }
-      saveFile(new File([blob], 'onluyen-qr-' + (frameIndex + 1) + '.png', { type: 'image/png' }));
+      saveFile(new File([blob], 'onluyen-qr-1.png', { type: 'image/png' }));
       status('Đã yêu cầu lưu ảnh QR hiện tại.');
     }, 'image/png');
   };
   find('[data-local-qr]').onclick = async () => {
     const version = generation;
-    if (!find('[data-local-qr-panel]').hidden) { stopFrames(); setQrVisible(false); return; }
+    if (!find('[data-local-qr-panel]').hidden) { setQrVisible(false); return; }
     try {
       const frame = localQrFrame(find('#localRelayCode').value);
       if (!frame) throw Error('Gói quá lớn cho một QR. Hãy dùng file chuyển.');
-      frames = [frame];
-      qrGenerator = await loadScript('qrcode-generator-1.4.4.js', 'qrcode');
+      const qrGenerator = await loadScript('qrcode-generator-1.4.4.js', 'qrcode');
       if (version !== generation || !dialog.open) return;
-      frameIndex = 0; drawFrame(); setQrVisible(true);
-      stopFrames();
+      paintRelayQr(find('[data-local-canvas]'), frame, qrGenerator); setQrVisible(true);
     } catch (error) { if (version === generation) status(error.message, 'error'); }
-  };
-  find('[data-local-prev]').onclick = () => { stopFrames(); advance(-1); };
-  find('[data-local-next]').onclick = () => { stopFrames(); advance(1); };
-  find('[data-local-pause]').onclick = () => {
-    if (timer) stopFrames();
-    else playFrames();
   };
   find('[data-local-read]').onclick = async () => {
     const version = generation;
     try { await receiveCode(find('#localRelayInput').value, version); }
     catch (error) { if (version === generation) status(error.message, 'error'); }
   };
-  find('[data-local-pick]').onclick = () => find('[data-local-input]').click();
-  find('[data-local-input]').onchange = async event => {
+  find('[data-local-pick-qr]').onclick = () => find('[data-local-qr-input]').click();
+  const receiveSelectedFiles = async event => {
     const files = [...event.target.files], version = generation;
     event.target.value = '';
     if (!files.length) return;
-    if (files.length > 64) { status('Chọn tối đa 64 ảnh hoặc tệp mỗi lượt.', 'error'); return; }
+    if (files.length > 64) { status('Chọn tối đa 64 ảnh mỗi lượt.', 'error'); return; }
     const errors = [];
     for (const file of files) try {
       if (version !== generation || !dialog.open) return;
-      if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
-        if (file.size > 8 * 1024 * 1024) throw Error('Ảnh QR tối đa 8 MB.');
-        const decode = await loadScript('jsQR-1.4.0.js', 'jsQR');
-        const bitmap = await createImageBitmap(file);
-        let image;
-        try {
-          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-          const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-          image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        } finally { bitmap.close(); }
-        const result = decode(image.data, image.width, image.height);
-        if (!result) throw Error('Không tìm thấy QR trong ảnh.');
-        if (version === generation) await acceptQr(result.data, version);
-      } else {
-        if (file.size > 1450000) throw Error('File chuyển quá lớn.');
-        if (/\.cpp$/i.test(file.name)) {
-          if (file.size > OFFLINE_MAX_FILE) throw Error('File C++ tối đa 1 MB.');
-          const code = await file.text();
-          if (!code || version !== generation || !dialog.open) return;
-          showReceived([{ name: safeCppName(file.name), code }]); status('Đã đọc file C++ trên thiết bị.');
-        } else if (/\.onluyen$/i.test(file.name)) {
-          await receiveCode(await file.text(), version);
-        } else throw Error('Hãy chọn file .onluyen, .cpp hoặc ảnh QR.');
-      }
+      const text = await readRelayQrImage(file);
+      if (version === generation) await acceptQr(text, version);
     } catch (error) { errors.push(file.name + ': ' + error.message); }
     if (errors.length && version === generation) status(errors.join(' · '), 'error');
   };
+  find('[data-local-qr-input]').onchange = receiveSelectedFiles;
   async function startCamera(onlineOnly = false) {
     stopCamera();
     const current = cameraGeneration, version = generation;

@@ -146,21 +146,6 @@
   color: var(--active-text);
   background: var(--active-bg);
 }
-.playground-more-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 5px);
-  z-index: 6;
-  display: grid;
-  gap: 4px;
-  min-width: 120px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-raised);
-  box-shadow: var(--card-shadow);
-}
-.playground-more-menu .btn { text-align: left; }
 .playground-settings-panel {
   position: absolute;
   right: 0;
@@ -309,10 +294,6 @@
 .playground-result pre:empty::before { content: "Chưa có output"; color: var(--muted); font: 13px var(--font-sans); }
 .playground-result #runerror { min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .playground-result #errorSection { margin-top: 10px; }
-.playground-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
-.playground-more[open] .playground-more-menu {
-  animation: pg-reveal 150ms var(--pg-ease) both;
-}
 @keyframes pg-reveal {
   from { opacity: 0; transform: translateY(-3px); }
   to { opacity: 1; transform: translateY(0); }

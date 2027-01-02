@@ -616,21 +616,6 @@
   background: var(--field-bg);
   color: var(--text);
 }
-.member-search-results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.member-search-results:empty {
-  display: none;
-}
-.member-search-results .lb-profile-link {
-  padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-}
 .profile-level-track {
   height: 8px;
   overflow: hidden;
