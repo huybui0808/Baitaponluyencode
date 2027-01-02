@@ -34,6 +34,7 @@ export function feedbackFailure(status, code, management = false) {
 }
 
 export async function sendFeedback(report, location, fetcher = fetch, token = null) {
+  if (!token) throw feedbackFailure(401, 'auth');
   const endpoint = feedbackEndpoint(location);
   for (let attempt = 0; attempt < 2; attempt++) {
     let response;

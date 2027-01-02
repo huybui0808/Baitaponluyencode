@@ -44,7 +44,6 @@ function createDialog() {
         <textarea id="feedbackExpected" rows="2" maxlength="1500" placeholder="Bạn mong website hoạt động thế nào?"></textarea></div>
       <div class="feedback-actions">
         <button type="submit" class="btn" data-feedback-send>Gửi báo cáo</button>
-        <button type="button" class="btn" data-feedback-anonymous hidden>Gửi không gắn tài khoản</button>
         <button type="button" class="btn" data-feedback-copy>Sao chép báo cáo</button>
       </div>
       <textarea class="feedback-copy-area" data-feedback-copy-area readonly aria-label="Báo cáo để sao chép" hidden></textarea>
@@ -68,7 +67,6 @@ function createDialog() {
     saveFeedbackDrafts(drafts);
   };
   const close = find('[data-feedback-close]'), send = find('[data-feedback-send]');
-  const anonymous = find('[data-feedback-anonymous]');
   close.onclick = () => { if (!pending) dialog.close(); };
   dialog.addEventListener('cancel', event => { if (pending) event.preventDefault(); });
   dialog.addEventListener('close', () => { if (!submitted) save(); });
@@ -78,42 +76,48 @@ function createDialog() {
     dialog.close();
   });
   find('form').addEventListener('input', () => {
-    if (submitted) { submitted = false; attempt = null; send.disabled = anonymous.disabled = false; send.textContent = 'Gửi báo cáo'; }
+    if (submitted) { submitted = false; attempt = null; send.disabled = !storedFeedbackAccount(); send.textContent = 'Gửi báo cáo'; }
     save();
   });
-  async function submit(withoutAccount = false) {
+  async function submit() {
     if (pending || submitted) return;
     if (!key.startsWith((storedFeedbackAccount() || 'guest') + ':')) {
       status('Tài khoản đã thay đổi. Hãy đóng và mở lại báo cáo.'); return;
     }
+    const account = storedFeedbackAccount(), submissionKey = key;
+    if (!account) { status('Hãy đăng nhập để gửi báo cáo.'); return; }
     if (!subject.value.trim() || !message.value.trim()) { status('Nhập tiêu đề và mô tả trước khi gửi.'); return; }
     if (!navigator.onLine) { save(); status('Đang ngoại tuyến. Bản nháp được giữ trong tab để gửi khi có mạng.'); return; }
     const data = { kind, subject: subject.value.trim(), message: message.value.trim(),
       // Tương thích máy chủ cũ; máy chủ mới bỏ qua trường vị trí.
       steps: steps.value.trim(), expected: expected.value.trim(), context: 'ONLUYENC++' };
-    const fingerprint = JSON.stringify([data, withoutAccount]);
+    const fingerprint = JSON.stringify(data);
     try {
       if (attempt?.fingerprint !== fingerprint) attempt = { fingerprint, id: feedbackId() };
-      pending = true; close.disabled = send.disabled = anonymous.disabled = true; send.textContent = 'Đang gửi…';
+      pending = true; close.disabled = send.disabled = true; send.textContent = 'Đang gửi…';
       for (const field of [subject, message, steps, expected]) field.readOnly = true;
       status('Đang gửi báo cáo qua web.');
-      const token = withoutAccount ? null : await feedbackToken();
-      if (!withoutAccount && storedFeedbackAccount() && !token) throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để gửi báo cáo.');
+      const token = await feedbackToken(account);
+      if (!token) throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để gửi báo cáo.');
+      if (storedFeedbackAccount() !== account || key !== submissionKey) {
+        throw Error('Tài khoản đã thay đổi. Hãy đóng và mở lại báo cáo.');
+      }
       await sendFeedback({ ...data, id: attempt.id }, location, fetch, token);
+      if (storedFeedbackAccount() !== account || key !== submissionKey) return;
       submitted = true; drafts.delete(key); saveFeedbackDrafts(drafts); send.textContent = 'Đã gửi';
-      status(withoutAccount ? 'Đã gửi báo cáo không gắn tài khoản.' : 'Đã gửi báo cáo đến quản trị viên.');
+      status('Đã gửi báo cáo đến quản trị viên.');
     } catch (error) {
+      if (storedFeedbackAccount() !== account || key !== submissionKey) return;
       if (error.code === 'conflict') attempt = null;
       status(error.message || 'Chưa gửi được báo cáo.'); save();
     }
     finally {
-      pending = false; close.disabled = false; send.disabled = anonymous.disabled = submitted;
+      pending = false; close.disabled = false; send.disabled = submitted || !storedFeedbackAccount();
       if (!submitted) send.textContent = 'Gửi báo cáo';
       for (const field of [subject, message, steps, expected]) field.readOnly = false;
     }
   }
   find('form').onsubmit = event => { event.preventDefault(); void submit(); };
-  anonymous.onclick = () => { if (find('form').reportValidity()) void submit(true); };
   find('[data-feedback-copy]').onclick = async () => {
     const text = subject.value.trim() + '\n\n' + body();
     try { await navigator.clipboard.writeText(text); status('Đã sao chép báo cáo.'); }
@@ -130,14 +134,13 @@ function createDialog() {
     for (const draftKey of drafts.keys()) if (!draftKey.startsWith(prefix)) drafts.delete(draftKey);
     for (const [draftKey, draft] of feedbackDrafts()) if (!drafts.has(draftKey)) drafts.set(draftKey, draft);
     const draft = drafts.get(key);
-    attempt = draft?.attempt ?? null; submitted = false; send.disabled = false; send.textContent = 'Gửi báo cáo';
-    anonymous.hidden = !storedFeedbackAccount(); anonymous.disabled = false;
+    attempt = draft?.attempt ?? null; submitted = false; send.disabled = !storedFeedbackAccount(); send.textContent = 'Gửi báo cáo';
     subject.value = draft?.subject ?? 'ONLUYENC++ - ' + subjects[kind];
     message.value = draft?.message ?? ''; steps.value = draft?.steps ?? ''; expected.value = draft?.expected ?? '';
     message.placeholder = hints[kind];
     find('[data-feedback-copy-area]').hidden = true;
-    status(draft ? 'Đã khôi phục bản nháp.' : storedFeedbackAccount()
-      ? 'Gửi báo cáo sẽ gắn tài khoản. Bạn có thể chọn gửi không gắn tài khoản.' : '');
+    status(!storedFeedbackAccount() ? 'Hãy đăng nhập để gửi báo cáo. Bạn vẫn có thể sao chép nội dung.'
+      : draft ? 'Đã khôi phục bản nháp.' : 'Báo cáo sẽ được gửi cùng tài khoản của bạn.');
     dialog.showModal();
   } };
 }

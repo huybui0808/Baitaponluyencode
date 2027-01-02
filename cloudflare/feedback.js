@@ -43,7 +43,7 @@ async function identifyAccount(request, requireSuper, fetcher) {
     if (typeof locked !== 'boolean') throw Error('role_unavailable');
     if (roleValue !== 'super_admin' || locked) throw Object.assign(Error(), { status: 403 });
   }
-  return { id: user.id, email: typeof user.email === 'string' && user.email.length <= 254 && !/[\r\n]/.test(user.email) ? user.email : null };
+  return { id: user.id, anonymous: user.is_anonymous === true, email: typeof user.email === 'string' && user.email.length <= 254 && !/[\r\n]/.test(user.email) ? user.email : null };
 }
 
 function allowedOrigin(origin) {
@@ -109,6 +109,7 @@ export async function handleFeedback(request, env, fetcher = fetch, ctx = null) 
     let user;
     try { user = await identify(request, false, fetcher); }
     catch (error) { return fail(error.status || 503, error.status === 401 ? 'auth' : error.code || 'unavailable'); }
+    if (!user || user.anonymous || !user.email) return fail(401, 'auth');
     let report;
     try {
       const data = await readBody(request);

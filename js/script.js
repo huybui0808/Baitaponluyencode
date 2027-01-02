@@ -13,11 +13,16 @@ import { renderCppHighlight } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
-import { draftId, legacyDraftKey, clearTaskDrafts } from './code-drafts.js';
+import { draftId, legacyDraftKey, clearTaskDrafts, offlineDraftAccount, offlineDraftOwnerKey, authStorageKey, setManagedDraft } from './code-drafts.js';
 import { createCloudCodeDrafts } from './cloud-code-drafts.js';
+import { createDraftStorage } from './draft-storage.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
 import { persistCompletedGrade } from './grade-persistence.js';
 import { initPasswordVisibility, resetPasswordVisibility } from './password-visibility.js';
+const draftStorage = createDraftStorage({ legacy: localStorage,
+  onChange: key => window.dispatchEvent(new CustomEvent('draft-storage-change', { detail: key })),
+  onFault: (task, message) => window.dispatchEvent(new CustomEvent('draft-storage-fault', { detail: { task, message } }))
+});
 initPasswordVisibility(document);
 initOfflineCompilerStatus();
 // Logic giao dien, chay code, cham diem va luu tien do.
@@ -353,12 +358,12 @@ let accountSuspended = false;
 let confirmSignupOnce = false;
 let currentUser = null; // Người dùng Supabase đang đăng nhập (null = khách)
 let draftOwnerVersion = 0;
-const offlineDraftOwnerKey = 'onluyencpp_last_draft_owner_v1';
 let offlineDraftOwner = null;
 try {
-  const previous = localStorage.getItem(offlineDraftOwnerKey);
-  if (!navigator.onLine && /^[0-9a-f-]{36}$/i.test(previous || '')) offlineDraftOwner = previous;
+  if (!navigator.onLine) offlineDraftOwner = offlineDraftAccount(localStorage);
 } catch {}
+await draftStorage.activate(offlineDraftOwner);
+let draftActivation = 0, draftSwitching = false;
 const draftOwnerId = () => currentUser?.id || offlineDraftOwner || null;
 const failedDrafts = new Map();
 function scoreStoreKey(key, userId = currentUser?.id) {
@@ -392,6 +397,7 @@ async function reconcileProblemLearningResets() {
         }
       }
       localStorage.removeItem(`cppcode_v2_${id}`);
+      await draftStorage.clearTask(Number(id));
       clearTaskDrafts(localStorage, id);
       for (const [key, draft] of failedDrafts) if (String(draft.task) === id) failedDrafts.delete(key);
       const history = readStore(SCORE_HISTORY_KEY);
@@ -435,38 +441,122 @@ persistScores();
 const SUPABASE_URL = "https://dcdvtpmihijzbieblwfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Fb40gK9h5FiDyJSI05nH0g_TmXM8W-m";
 let supabase = null;
-const cloudDrafts = createCloudCodeDrafts({ storage: localStorage, getClient: () => currentUser ? supabase : null,
-  isBlocked: (user, task) => failedDrafts.has(draftId(task, user)),
+const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: () => currentUser ? supabase : null,
+  isBlocked: (user, task) => failedDrafts.has(draftId(task, user)) || draftStorage.isBlocked(user, task),
   onStatus(user, task, state, detail) {
     if (draftOwnerId() !== user || current?.id !== task) return;
     if (failedDrafts.has(storageId(current))) { codeEditor.setSaved(false); return; }
     const messages = {
       local: offlineDraftOwner ? 'Bản nháp tài khoản trên máy · Ngoại tuyến' : 'Đã lưu trên thiết bị · Chờ kết nối', syncing: 'Đang đồng bộ bản nháp…',
       pending: 'Đã lưu trên thiết bị · Chờ đồng bộ', synced: 'Đã lưu vào tài khoản',
-      conflict: 'Có hai bản nháp khác nhau · Hãy chọn bản cần giữ', reset: 'Bài đã được đặt lại bản nháp',
+      empty: 'Chưa có bản nháp trong tài khoản', recovered: 'Đã giữ bản khác trên máy để xem lại',
+      conflict: 'Có hai bản khác nhau · Chọn bản để tiếp tục',
       unavailable: 'Đồng bộ tài khoản chưa bật',
       error: 'Chưa đồng bộ được · Hãy kiểm tra kết nối'
     };
     const status = $("codeSaveStatus");
-    status.textContent = state === 'error' && /(?:1|10) MB/.test(detail || '') ? detail : messages[state] || '';
-    status.classList.toggle('save-error', state === 'error' || state === 'conflict' || state === 'unavailable');
+    status.textContent = draftStorage.pending && ['pending', 'local'].includes(state)
+      ? 'Đang lưu trên thiết bị…' : state === 'error' && detail ? detail : messages[state] || '';
+    status.classList.toggle('save-error', ['error', 'unavailable', 'conflict'].includes(state));
     status.title = detail || '';
-    $("draftConflict").hidden = state !== 'conflict';
-    $("draftConflictText").textContent = detail === 'reset' ? 'Bài đã được đặt lại. Bản trên máy chưa được đồng bộ. Chọn bản cần giữ.' : 'Hai bản nháp khác nhau trên thiết bị và tài khoản. Chọn bản cần giữ.';
-    $("draftCloudPreview").value = state === 'conflict' ? cloudDrafts.conflictCode(task) : '';
+    renderDraftRecovery();
   },
   onRemote(user, task) {
     if (draftOwnerId() === user && current?.id === task) refreshCodeDraft(false);
   }
 });
-$("draftKeepLocal").onclick = () => cloudDrafts.resolve(current.id, 'local');
-$("draftUseCloud").onclick = () => cloudDrafts.resolve(current.id, 'cloud');
-if (offlineDraftOwner) cloudDrafts.activate(offlineDraftOwner);
-$("useGuestDraft").onclick = () => {
-  offlineDraftOwner = null;
-  try { localStorage.removeItem(offlineDraftOwnerKey); } catch {}
-  cloudDrafts.activate(currentUser?.id || null); refreshCodeDraft();
+function renderDraftRecovery() {
+  if (!current) return;
+  const conflict = $("draftChoice");
+  conflict.hidden = !cloudDrafts.hasConflict(current.id);
+  $("draftCloudCode").value = cloudDrafts.conflictCode(current.id) ?? '';
+  $("draftCloudEmpty").hidden = cloudDrafts.conflictCode(current.id) !== null;
+  $("draftDownloadCloud").disabled = cloudDrafts.conflictCode(current.id) === null;
+  const copies = cloudDrafts.recoveries(current.id);
+  const select = $("draftRecoverySelect"), panel = $("draftRecovery");
+  panel.hidden = !copies.length;
+  const previous = select.value;
+  select.replaceChildren(...copies.map((copy, i) => {
+    const option = document.createElement('option');
+    option.value = String(i);
+    option.textContent = 'Bản ' + (i + 1) + ' · ' + new Date(copy.savedAt).toLocaleString('vi-VN');
+    return option;
+  }));
+  select.value = copies.some((_, i) => String(i) === previous) ? previous : String(copies.length - 1);
+  $("draftRecoveryCode").value = copies[Number(select.value)]?.code ?? '';
+}
+$("draftRecoverySelect").onchange = () => {
+  $("draftRecoveryCode").value = cloudDrafts.recoveries(current.id)[Number($("draftRecoverySelect").value)]?.code ?? '';
 };
+$("draftRecoveryCopy").onclick = async () => {
+  try { await copyTextToClipboard($("draftRecoveryCode").value); $("draftRecoveryStatus").textContent = 'Đã sao chép.'; }
+  catch { $("draftRecoveryCode").focus(); $("draftRecoveryCode").select(); $("draftRecoveryStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
+};
+$("draftRecoveryDelete").onclick = () => {
+  if (!confirm('Xóa bản trên máy đã chọn? Thao tác này không thể hoàn tác.')) return;
+  cloudDrafts.removeRecovery(current.id, Number($("draftRecoverySelect").value));
+  renderDraftRecovery();
+  $("draftRecoveryStatus").textContent = 'Đã xóa bản đã chọn.';
+};
+for (const [button, choice] of [["draftUseCloud", 'cloud'], ["draftUseLocal", 'local']]) {
+  $(button).onclick = async () => {
+    if (!current || !confirm(choice === 'cloud'
+      ? 'Dùng bản tài khoản? Bản đang mở sẽ được giữ trong mục xem lại nếu khác.'
+      : 'Dùng bản đang mở để lưu vào tài khoản? Bản tài khoản hiện tại sẽ được giữ trên máy để xem lại.')) return;
+    const task = current.id, version = draftOwnerVersion;
+    $(button).disabled = true;
+    try {
+      const resolved = await cloudDrafts.resolve(task, choice);
+      if (current?.id === task && draftOwnerVersion === version) {
+        $("draftChoiceStatus").textContent = resolved ? 'Đã chọn bản.' : 'Bản tài khoản hoặc bản đang mở đã thay đổi. Hãy kiểm tra lại.';
+        renderDraftRecovery();
+      }
+    } catch (error) {
+      if (current?.id === task && draftOwnerVersion === version) $("draftChoiceStatus").textContent = error.message;
+    } finally { $(button).disabled = false; }
+  };
+}
+function downloadDraftCode(code, suffix = '') {
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = 'bai-' + current.id + suffix + '.cpp';
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("downloadCppDraft").onclick = () => downloadDraftCode($("code").value);
+$("draftDownloadCloud").onclick = () => {
+  if (current && cloudDrafts.conflictCode(current.id) !== null)
+    downloadDraftCode($("draftCloudCode").value, '-tai-khoan');
+};
+$("draftRecoveryDownload").onclick = () => downloadDraftCode($("draftRecoveryCode").value, '-khoi-phuc');
+async function showDraftStorageUsage() {
+  const label = $("draftStorageUsage");
+  const version = draftOwnerVersion;
+  const size = (draftStorage.usage() / 1048576).toFixed(2);
+  let quota = '';
+  try {
+    const estimate = await navigator.storage?.estimate?.();
+    if (estimate?.quota) quota = ' Dung lượng website đã dùng khoảng ' +
+      ((estimate.usage || 0) / 1048576).toFixed(1) + ' / ' + (estimate.quota / 1048576).toFixed(0) + ' MiB.' +
+      ((estimate.usage || 0) / estimate.quota >= 0.85 ? ' Gần đầy, hãy tải các bản chưa đồng bộ.' : '');
+  } catch { /* Trình duyệt có thể không cung cấp ước lượng. */ }
+  if (version !== draftOwnerVersion) return;
+  label.textContent = 'Bản nháp của tài khoản đang mở khoảng ' + size + ' MiB. ' +
+    (draftStorage.isIndexedDB ? 'Đang dùng IndexedDB.' : 'Đang dùng bộ nhớ dự phòng có giới hạn.') + quota;
+}
+$("draftStorageInfo").addEventListener('toggle', () => {
+  if ($("draftStorageInfo").open) void showDraftStorageUsage();
+});
+$("draftPersistStorage").onclick = async () => {
+  try {
+    const persisted = await navigator.storage?.persist?.();
+    await showDraftStorageUsage();
+    $("draftStorageUsage").textContent += persisted ? ' Đã được cấp lưu trữ bền vững.'
+      : ' Trình duyệt chưa cấp lưu trữ bền vững.';
+  } catch { $("draftStorageUsage").textContent = 'Không yêu cầu được lưu trữ bền vững trên trình duyệt này.'; }
+};
+if (offlineDraftOwner) cloudDrafts.activate(offlineDraftOwner);
 setFeedbackClient(() => supabase);
 let supabaseInitPromise = null;
 const checkSiteAnnouncements = initSiteAnnouncements(() => supabase, () => currentUser);
@@ -986,23 +1076,78 @@ async function refreshSuspensionStatus() {
 $("dismissSuspensionNotice")?.addEventListener("click", () => { suspensionDismissed = true; renderSuspensionNotice(); });
 window.addEventListener("online", async () => {
   await Promise.all([initializeSupabase(), refreshPublishedTasksInBackground()]);
+  if (!currentUser && supabase) {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (!error && data.session) await handleSession(data.session);
+    } catch { /* Chờ phiên đăng nhập được khôi phục. */ }
+  }
   await refreshSuspensionStatus();
   await refreshAccountProgress();
   void cloudDrafts.retry();
+  if (currentUser && current) cloudDrafts.open(current.id);
 });
-window.addEventListener("focus", () => { void refreshAccountProgress(); void cloudDrafts.retry(); });
-window.addEventListener('storage', event => {
-  if (event.key === offlineDraftOwnerKey && !event.newValue && offlineDraftOwner) {
-    offlineDraftOwner = null; cloudDrafts.activate(null); refreshCodeDraft(); return;
+window.addEventListener("offline", () => {
+  cloudDrafts.disconnect();
+  if ((currentUser || offlineDraftOwner) && !offlineDraftAccount(localStorage)) {
+    void handleSession(null, true);
+    return;
   }
-  if (current && event.key === 'cppcode_' + storageId(current)) refreshCodeDraft();
+  if (current && draftOwnerId()) cloudDrafts.open(current.id);
 });
+window.addEventListener("focus", () => {
+  void refreshAccountProgress(); void cloudDrafts.retry();
+  if (currentUser && current && navigator.onLine) cloudDrafts.open(current.id);
+});
+window.addEventListener('storage', event => {
+  if (event.key === null || event.key === authStorageKey || event.key === offlineDraftOwnerKey) {
+    const cached = offlineDraftAccount(localStorage);
+    if ((offlineDraftOwner && cached !== offlineDraftOwner) ||
+        (currentUser && cached !== currentUser.id)) {
+      void handleSession(null, true);
+      return;
+    }
+  }
+  if (draftStorage.isIndexedDB && /^(?:cppcode_v3_|onluyencpp_cloud_draft_v1:|onluyencpp_draft_recovery_v1:)/.test(event.key || '')) {
+    void draftStorage.legacyChanged(event.key); return;
+  }
+  if (current && event.key === 'cppcode_' + storageId(current)) {
+    if (draftOwnerId()) {
+      if (!cloudDrafts.hasEdits(current.id) && !failedDrafts.has(storageId(current))) refreshCodeDraft(false);
+      cloudDrafts.open(current.id);
+    }
+    else if (!failedDrafts.has(storageId(current))) refreshCodeDraft();
+  }
+});
+window.addEventListener('draft-storage-change', event => {
+  if (!current || event.detail !== 'cppcode_' + storageId(current)) {
+    if (current) renderDraftRecovery();
+    return;
+  }
+  if (!cloudDrafts.hasEdits(current.id) && !failedDrafts.has(storageId(current))) refreshCodeDraft(false);
+  if (draftOwnerId()) cloudDrafts.open(current.id);
+});
+window.addEventListener('draft-storage-fault', event => {
+  const { task, message } = event.detail;
+  if (task === null || current?.id === task) {
+    const status = $("codeSaveStatus");
+    status.textContent = message; status.classList.add('save-error');
+    if (task !== null && current) failedDrafts.set(storageId(current),
+      { task, owner: draftOwnerId(), code: $("code").value });
+    if (current) renderDraftRecovery();
+  }
+});
+setInterval(() => {
+  if (!navigator.onLine && (currentUser || offlineDraftOwner) &&
+      offlineDraftAccount(localStorage) !== draftOwnerId()) void handleSession(null, true);
+}, 30000);
 function retryFailedDrafts() {
   for (const [id, draft] of failedDrafts) {
     if (draft.owner !== draftOwnerId()) continue;
     try {
+      if (draftStorage.isBlocked(draft.owner || 'guest', draft.task)) continue;
       if (draft.owner) cloudDrafts.storeLocal(draft.task, draft.code);
-      else localStorage.setItem('cppcode_' + id, draft.code);
+      else setManagedDraft(draftStorage, 'cppcode_' + id, draft.code);
       failedDrafts.delete(id);
       if (draft.owner) cloudDrafts.edit(draft.task);
       if (current && storageId(current) === id && !draft.owner) codeEditor.setSaved(true);
@@ -1011,35 +1156,49 @@ function retryFailedDrafts() {
 }
 setInterval(retryFailedDrafts, 10000);
 setInterval(() => {
-  if (currentUser && navigator.onLine && !document.hidden) void cloudDrafts.retry(false);
+  if (currentUser && navigator.onLine && !document.hidden) {
+    void cloudDrafts.retry(false);
+    if (current) cloudDrafts.open(current.id);
+  }
 }, 60000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     void refreshSuspensionStatus();
     void refreshAccountProgress();
+    if (currentUser && current && navigator.onLine) cloudDrafts.open(current.id);
   }
 });
 setInterval(async () => {
   if (document.hidden) return;
   await refreshSuspensionStatus();
 }, 30000);
-async function handleSession(session) {
+async function handleSession(session, preserveStoredOwner = false) {
   const user = session?.user || null;
   const hadOfflineOwner = Boolean(offlineDraftOwner);
   offlineDraftOwner = null;
   try {
     if (user) localStorage.setItem(offlineDraftOwnerKey, user.id);
-    else localStorage.removeItem(offlineDraftOwnerKey);
+    else if (!preserveStoredOwner) localStorage.removeItem(offlineDraftOwnerKey);
   } catch {}
   if (currentUser && !user) clearFeedbackDrafts();
   if (!user || (cachedFeedbackHistory() && cachedFeedbackHistory().accountId !== user.id)) clearFeedbackHistory();
-  if (currentUser?.id !== user?.id) {
+  if (currentUser?.id !== user?.id || hadOfflineOwner || draftSwitching) {
+    const activation = ++draftActivation;
+    draftSwitching = true;
     closeFeedbackAdmin(); myRole = "student"; currentUser = user; draftOwnerVersion++;
-    cloudDrafts.activate(user?.id || null);
+    cloudDrafts.activate(null);
+    $("codeEditor").inert = true;
+    document.querySelector('.editortop').inert = true;
+    codeEditor.setTask('draft-loading', starter);
     for (const job of activeRuns.values()) job.controller.abort();
-    runViews.clear(); refreshCodeDraft(); renderRunViewForCurrentTask();
-  } else if (hadOfflineOwner) {
-    cloudDrafts.activate(user?.id || null); refreshCodeDraft();
+    runViews.clear();
+    await draftStorage.activate(user?.id || null);
+    if (activation !== draftActivation) return;
+    cloudDrafts.activate(user?.id || null);
+    draftSwitching = false;
+    $("codeEditor").inert = false;
+    document.querySelector('.editortop').inert = false;
+    refreshCodeDraft(); renderRunViewForCurrentTask();
   }
   if (user) void cloudDrafts.retry();
   if (!user) {
@@ -2185,16 +2344,17 @@ function storageId(task) {
 function loadSavedCode(task) {
   const failed = failedDrafts.get(storageId(task));
   if (failed) return failed.code;
-  try { return localStorage.getItem("cppcode_" + storageId(task)); } catch { return null; }
+  try { return draftStorage.getItem("cppcode_" + storageId(task)); } catch { return null; }
 }
 function refreshCodeDraft(syncCloud = true) {
   if (!current) return;
   const saved = loadSavedCode(current);
   codeEditor.setTask(storageId(current), saved === null ? starter : saved);
   if (failedDrafts.has(storageId(current))) codeEditor.setSaved(false);
-  $("draftConflict").hidden = true;
+  renderDraftRecovery();
+  $("legacyDraftPreview").hidden = true;
+  $("legacyDraftCode").value = $("legacyDraftStatus").textContent = '';
   if (syncCloud && draftOwnerId()) cloudDrafts.open(current.id);
-  $("useGuestDraft").hidden = !offlineDraftOwner;
   const restore = $("restoreLegacyDraft");
   restore.hidden = saved !== null || Number(readStore(PROBLEM_RESET_VERSION_KEY)[current.id] || 0) > 0 ||
     !legacyDraftKey(localStorage, current, draftOwnerId());
@@ -2611,7 +2771,8 @@ initCppFileTransfer($("sendCppFile"), currentTransferFile, openTransferredFiles,
 $("cppFileInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   const status = $("fileLoadStatus");
-  if (!file) return;
+  if (!file || !current) return;
+  const task = current.id, version = draftOwnerVersion, previous = $("code").value;
   if (!/\.cpp$/i.test(file.name)) {
     status.textContent = "Chỉ nhận tệp có đuôi .cpp.";
     status.classList.add("err");
@@ -2626,7 +2787,10 @@ $("cppFileInput").addEventListener("change", async (event) => {
   }
   try {
     const code = await file.text();
+    if (current?.id !== task || draftOwnerVersion !== version || $("code").value !== previous)
+      throw Error('Bài, tài khoản hoặc code đã thay đổi. Hãy chọn lại tệp.');
     if (!code.trim()) throw new Error("Tệp đang trống.");
+    if (previous && previous !== code && !confirm('Thay code đang mở bằng nội dung tệp?')) return;
     $("code").value = code.replace(/^\uFEFF/, "");
     $("code").dispatchEvent(new Event("input", { bubbles: true }));
     status.textContent = `Đã nạp ${file.name}. Mã nguồn nằm trong trình duyệt; hãy chọn test chạy thử hoặc bấm Chấm điểm.`;
@@ -2639,36 +2803,54 @@ $("cppFileInput").addEventListener("change", async (event) => {
   }
 });
 $("code").addEventListener("input", () => {
+  if (draftSwitching) return;
   codeEditor.syncFromTextarea();
   $("restoreLegacyDraft").hidden = true;
+  $("legacyDraftPreview").hidden = true;
+  $("legacyDraftCode").value = '';
   try {
     if (draftOwnerId()) cloudDrafts.storeLocal(current.id, $("code").value);
-    else localStorage.setItem("cppcode_" + storageId(current), $("code").value);
+    else setManagedDraft(draftStorage, "cppcode_" + storageId(current), $("code").value);
     failedDrafts.delete(storageId(current));
-    codeEditor.setSaved(true);
+    const task = current.id, owner = draftOwnerId(), version = draftOwnerVersion, source = $("code").value;
+    if (draftStorage.isIndexedDB) {
+      $("codeSaveStatus").textContent = 'Đang lưu trên thiết bị…';
+      void draftStorage.flush(owner || 'guest', task).then(ok => {
+        if (ok && version === draftOwnerVersion && current?.id === task && $("code").value === source &&
+            $("codeSaveStatus").textContent === 'Đang lưu trên thiết bị…') codeEditor.setSaved(true);
+      });
+    } else codeEditor.setSaved(true);
     if (draftOwnerId()) cloudDrafts.edit(current.id);
-  } catch (_) {
+  } catch (error) {
     failedDrafts.set(storageId(current), { task: current.id, owner: draftOwnerId(), code: $("code").value });
     codeEditor.setSaved(false);
+    $("codeSaveStatus").textContent = error?.name === 'QuotaExceededError'
+      ? 'Bộ nhớ đầy. Hãy tải code đang mở để tránh mất dữ liệu.'
+      : (error?.message || 'Chưa lưu được. Hãy tải code đang mở.');
+    $("codeSaveStatus").classList.add('save-error');
   }
 });
 $("restoreLegacyDraft").onclick = () => {
-  if (!current || !confirm("Bản nháp cũ có thể thuộc người khác trên máy này. Chỉ khôi phục nếu đó là bản của bạn.")) return;
+  if (!current || !confirm("Bản nháp cũ có thể thuộc người khác trên máy này. Bạn có muốn xem bản này?")) return;
   try {
     const key = legacyDraftKey(localStorage, current, draftOwnerId());
     const source = key && localStorage.getItem(key);
     if (source === null || !key) return;
-    if (draftOwnerId()) cloudDrafts.storeLocal(current.id, source);
-    else localStorage.setItem("cppcode_" + storageId(current), source);
-    if (draftOwnerId()) cloudDrafts.edit(current.id);
-    refreshCodeDraft();
-    $("fileLoadStatus").textContent = "Đã khôi phục bản nháp cũ cho tài khoản hiện tại.";
-  } catch { $("fileLoadStatus").textContent = "Không lưu được bản nháp trên trình duyệt."; }
+    $("legacyDraftCode").value = source;
+    $("legacyDraftStatus").textContent = '';
+    $("legacyDraftPreview").hidden = false;
+  } catch { $("fileLoadStatus").textContent = "Không đọc được bản nháp trên trình duyệt."; }
+};
+$("legacyDraftCopy").onclick = async () => {
+  try { await copyTextToClipboard($("legacyDraftCode").value); $("legacyDraftStatus").textContent = 'Đã sao chép.'; }
+  catch { $("legacyDraftCode").focus(); $("legacyDraftCode").select(); $("legacyDraftStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
 };
 $("resetcode").onclick = () => {
+  if ($("code").value !== starter && !confirm('Khôi phục code mẫu và thay code đang mở?')) return;
   codeEditor.replaceSource(starter);
 };
 $("clearcode").onclick = () => {
+  if ($("code").value && !confirm('Xóa code đang mở? Bạn có thể tải code trước khi xóa.')) return;
   codeEditor.replaceSource("");
 };
 
@@ -3106,7 +3288,7 @@ $("cancelrun").onclick = () => {
 
 // Cảnh báo trước khi rời hẳn/tải lại trang. Chuyển bài trong trang hoặc chuyển tab trình duyệt không dừng phiên chấm.
 window.addEventListener("beforeunload", (event) => {
-  if (activeRuns.size > 0 || failedDrafts.size > 0) {
+  if (activeRuns.size > 0 || failedDrafts.size > 0 || draftStorage.hasUnsaved) {
     event.preventDefault();
     event.returnValue = "";
   }
