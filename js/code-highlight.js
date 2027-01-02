@@ -29,3 +29,31 @@ export function renderCppHighlight(source, target) {
   html.push(escapeHTML(source.slice(cursor)));
   target.innerHTML = html.join("") + (source.endsWith("\n") ? " " : "\n");
 }
+
+const previewSources = new WeakMap();
+
+// VI: Giữ textarea làm nguồn sao chép, phần xem dùng màu cú pháp của trình soạn.
+// EN: Keep the original text for copying while rendering a selectable, themed preview.
+export function updateCppPreview(field, source) {
+  const preview = field.nextElementSibling;
+  const code = preview?.querySelector('code');
+  field.value = source ?? '';
+  if (!code) return;
+  preview.hidden = source === null || source === undefined;
+  if (previewSources.get(code) === source) return;
+  previewSources.set(code, source);
+  preview.classList.toggle('is-empty', !source);
+  if (source) renderCppHighlight(source, code);
+  else code.replaceChildren();
+}
+
+export function selectCppPreview(field) {
+  const pre = field.nextElementSibling?.querySelector('pre');
+  if (!pre) return;
+  pre.focus();
+  const range = document.createRange();
+  range.selectNodeContents(pre);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}

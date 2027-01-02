@@ -151,7 +151,7 @@ body {
   color: var(--text);
   font: 15px/1.55 var(--font-sans);
 }
-header {
+body > header {
   padding: 28px max(20px, calc((100% - 1440px) / 2));
   border-bottom: 1px solid var(--line);
   background: var(--header-bg);
@@ -868,7 +868,7 @@ textarea#stdin {
 }
 .taskbtn .taskbtn-text small {
   color: inherit;
-  opacity: 0.76;
+  opacity: 1;
 }
 .task-state-mark {
   flex: 0 0 10px;

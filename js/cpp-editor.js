@@ -36,6 +36,7 @@ export function createCppEditor({ textarea, host, shell,
     try { localStorage.setItem('onluyencpp_editor_settings', JSON.stringify({ fontSize, wrapping, editorHeight, editorTheme, editorMode })); } catch {}
   };
   const applyTheme = () => {
+    document.documentElement.dataset.editorTheme = editorTheme;
     if (shell) shell.dataset.editorTheme = editorTheme;
     if (themeInput) themeInput.value = editorTheme;
   };

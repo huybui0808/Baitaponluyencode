@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { catalogNumber, curateCatalog, toRuntimeTask, toBundledTask } from "../../js/catalog-order.js";
 
 const root = process.cwd();
 const clientSource = fs.readFileSync(path.join(root, "js", "script.js"), "utf8");
@@ -56,14 +57,14 @@ for (const number of oldPartNumbers) {
   const partPath = path.join(root, "data", "part" + number + ".json");
   const part = JSON.parse(fs.readFileSync(partPath, "utf8"));
   if (!Array.isArray(part)) throw new Error("data/part" + number + ".json is not a list.");
-  originalParts.push(part);
+  originalParts.push(part.map(toRuntimeTask));
 }
 const originalById = new Map(originalParts.flat().map((task) => [task.id, task]));
 const ids = new Set();
 let maxPart = 0;
 const groups = [];
 
-for (const row of rows) {
+for (const row of curateCatalog(rows)) {
   const partNumber = Number(/^Phần\s+(\d+)(?:\s|\b)/u.exec(row.section || "")?.[1]);
   if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 99) {
     throw new Error("Problem " + row.id + " has an invalid section number.");
@@ -101,7 +102,7 @@ for (const row of rows) {
 }
 
 const parts = Array.from({ length: maxPart }, (_, index) =>
-  (groups[index] || []).sort((a, b) => a.id - b.id));
+  (groups[index] || []).sort((a, b) => catalogNumber(a.id) - catalogNumber(b.id)));
 let changedFiles = 0;
 function writeIfChanged(filePath, content) {
   const current = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : null;
@@ -113,6 +114,6 @@ function writeIfChanged(filePath, content) {
 writeIfChanged(manifestPath, JSON.stringify({ parts: parts.map((_, index) => index + 1) }, null, 2) + "\n");
 for (let index = 0; index < parts.length; index++) {
   const filePath = path.join(root, "data", "part" + (index + 1) + ".json");
-  writeIfChanged(filePath, JSON.stringify(parts[index], null, 2) + "\n");
+  writeIfChanged(filePath, JSON.stringify(parts[index].map(toBundledTask), null, 2) + "\n");
 }
 console.log("Published problems: " + rows.length + "; changed offline files: " + changedFiles + ".");

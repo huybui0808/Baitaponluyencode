@@ -17,7 +17,7 @@
   }
   .info-copy, .problem-copy, .notice { line-height: 1.65; }
   input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: max(16px, 1em); }
-  header {
+  body > header {
     position: sticky;
     top: 0;
     padding: 10px 14px;

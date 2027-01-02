@@ -789,7 +789,7 @@ a {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     font-family: var(--font-sans);
-    font-weight: 500;
+    font-weight: 550;
     -webkit-font-smoothing: auto;
   }
   .adm-modal, .adm-nav {
@@ -810,14 +810,14 @@ a {
   .adm-modal .adm-panel :is(input.adm-input, select.adm-select, textarea.adm-textarea) {
     font-family: var(--font-sans);
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 550;
     line-height: 1.65;
     color: var(--text);
   }
   .adm-modal .adm-panel :is(#fSin, #fSout, #tPasteBox, textarea[data-f]) {
     font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.65;
     font-variant-ligatures: none;
   }
@@ -833,6 +833,6 @@ a {
   .adm-modal .adm-panel .adm-code-view {
     font-family: "Onluyen Code", ui-monospace, Consolas, monospace;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 600;
   }
 }

@@ -45,6 +45,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
   let owner = null, generation = 0, index = new Set();
   const writer = writerId || globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random();
   const pending = new Map(), running = new Map(), bases = new Map(), edits = new Map(), conflicts = new Map(), verified = new Map();
+  const liveEdits = new Set();
   const sourceKey = (user, task) => 'cppcode_' + draftId(task, user);
   const metaKey = (user, task) => metaPrefix + user + ':' + task;
   const recoveryKey = (user, task) => recoveryPrefix + user + ':' + task;
@@ -94,14 +95,14 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
   const sameContent = (base, remote, hash) => Boolean(base?.hash && hash && base.hash === hash && base.reset === remote.reset_version);
   const knownBase = (id, meta) => bases.get(id) || (Number.isSafeInteger(meta?.revision) && meta.revision >= 0 &&
     Number.isSafeInteger(meta?.reset) && meta.reset >= 0 ? { revision: meta.revision, reset: meta.reset, ...(meta.hash ? { hash: meta.hash } : {}) } : undefined);
-  function adopt(user, task, remote, hash, forceRefresh = false) {
+  function adopt(user, task, remote, hash, forceRefresh = false, knownClean = false) {
     const id = key(user, task), name = sourceKey(user, task), local = storage.getItem(name);
-    const archived = local !== null && local !== remote.source_code && verified.get(id) !== local;
+    const archived = local !== null && local !== remote.source_code && !knownClean && verified.get(id) !== local;
     if (archived) archive(user, task, local);
     if (remote.source_code === null) storage.removeItem(name);
     else setManagedDraft(storage, name, remote.source_code);
     writeMeta(user, task, { ...baseOf(remote, hash), dirty: false });
-    bases.set(id, baseOf(remote, hash)); verified.set(id, remote.source_code); edits.delete(id); conflicts.delete(id);
+    bases.set(id, baseOf(remote, hash)); verified.set(id, remote.source_code); edits.delete(id); conflicts.delete(id); liveEdits.delete(id);
     if (remote.revision > 0) index.add(Number(task)); else index.delete(Number(task));
     if (forceRefresh || local !== remote.source_code) onRemote(user, Number(task), remote.source_code);
     report(user, task, archived ? 'recovered' : remote.source_code === null ? 'empty' : 'synced');
@@ -134,6 +135,19 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       const local = storage.getItem(sourceKey(user, task)), meta = read(metaKey(user, task));
       if (explicit && expectedCode !== undefined && local !== expectedCode) {
         report(user, task, 'manual'); return;
+      }
+      // VI: Khi mở lại, lấy phiên bản tài khoản mới hơn và giữ bản chưa gửi để xem lại.
+      // EN: A stale draft from a previous session must not hide a newer account version.
+      if (!explicit && !liveEdits.has(id) && local !== null && remote.source_code !== null &&
+          local !== remote.source_code && Number.isSafeInteger(meta?.revision) &&
+          meta.reset === remote.reset_version && remote.revision > meta.revision &&
+          (meta.dirty === false || (meta.hash && hash && !sameContent(meta, remote, hash)))) {
+        const metaBefore = storage.getItem(metaKey(user, task));
+        const localHash = meta.hash ? await fingerprint(local) : null;
+        if (!active() || !usable(user) || liveEdits.has(id) || storage.getItem(sourceKey(user, task)) !== local ||
+            storage.getItem(metaKey(user, task)) !== metaBefore) return;
+        adopt(user, task, remote, hash, false, Boolean(localHash && localHash === meta.hash));
+        return;
       }
       let edit = edits.get(id);
       // VI: Phiên bản có thể tăng dù nội dung gốc vẫn giống hệt.
@@ -182,7 +196,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       verified.set(id, edit.code);
       const changed = latest && latest !== edit;
       if (changed && latest.mayUpload && sameVersion(latest, edit)) edits.set(id, { ...latest, ...base });
-      else if (!changed) edits.delete(id);
+      else if (!changed) { edits.delete(id); liveEdits.delete(id); }
       const dirty = Boolean(changed || storage.getItem(sourceKey(user, task)) !== edit.code);
       const manual = dirty && (!automatic || read(metaKey(user, task))?.manual);
       writeMeta(user, task, { ...base, dirty, manual });
@@ -230,7 +244,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
   function invalidate() {
     generation++;
     for (const timer of pending.values()) timers.clearTimeout(timer);
-    pending.clear(); running.clear(); bases.clear(); edits.clear(); conflicts.clear(); verified.clear();
+    pending.clear(); running.clear(); bases.clear(); edits.clear(); conflicts.clear(); verified.clear(); liveEdits.clear();
   }
   return {
     setAutomatic(value) {
@@ -274,6 +288,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
       if (!owner) return;
       const id = key(owner, task), base = knownBase(id, read(metaKey(owner, task))), code = storage.getItem(sourceKey(owner, task));
       if (code === null) return;
+      liveEdits.add(id);
       const previous = edits.get(id);
       const mayUpload = !conflicts.has(id) && usable(owner) && Boolean(base) &&
         (!previous || previous.mayUpload);
@@ -315,7 +330,7 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
         if (local !== code) archive(user, task, local);
         setManagedDraft(storage, name, code);
         const base = baseOf(remote, hash);
-        bases.set(id, base); edits.set(id, { ...base, code, mayUpload: true }); conflicts.delete(id);
+        bases.set(id, base); edits.set(id, { ...base, code, mayUpload: true }); conflicts.delete(id); liveEdits.add(id);
         writeMeta(user, task, { ...base, dirty: true, manual: !automatic });
         report(user, task, automatic ? 'pending' : 'manual');
         if (automatic) schedule(user, Number(task));

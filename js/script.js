@@ -9,12 +9,13 @@ import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.
 import { initStreak, localStreakView, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
 import { shiftStudyDate, streakFlameSvg, streakTier, summarizeStreak } from './streak-core.js';
 import { bundledPartUrls } from './task-parts.js';
-import { renderCppHighlight } from './code-highlight.js';
+import { curateCatalog, formatCatalogNumber, presentationId } from './catalog-order.js';
+import { renderCppHighlight, updateCppPreview, selectCppPreview } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
 import { createCppEditor } from './cpp-editor.js';
 import { draftId, legacyDraftKey, clearTaskDrafts, offlineDraftAccount, offlineDraftOwnerKey, authStorageKey, setManagedDraft } from './code-drafts.js';
-import { claimDraftWriter, createCloudCodeDrafts } from './cloud-code-drafts.js';
+import { claimDraftWriter, createCloudCodeDrafts, recoveryPrefix } from './cloud-code-drafts.js';
 import { createDraftStorage } from './draft-storage.js';
 import { compileCode, compileRun } from './cpp-runtime.js';
 import { persistCompletedGrade } from './grade-persistence.js';
@@ -82,7 +83,7 @@ async function readCachedPublishedTasks() {
       ids.add(task.id);
       return true;
     })) return null;
-    return tasks;
+    return curateCatalog(tasks);
   } catch (_) {
     return null;
   }
@@ -151,7 +152,7 @@ async function loadTasksFromSupabase() {
       return null;
     }
     await cachePublishedTasks(tasks);
-    return tasks;
+    return curateCatalog(tasks);
   } catch (error) {
     console.warn("Không đồng bộ được danh sách bài online:", error);
     catalogSyncWarning = "Chưa đồng bộ được bài online; đang dùng dữ liệu đã lưu.";
@@ -192,7 +193,7 @@ async function loadTaskData() {
   if (!parts.length) throw coreResults.find((result) => result.status === "rejected")?.reason || new Error("Không tải được dữ liệu bài tập.");
   if (parts.length !== (coreFiles.length || 1)) catalogSyncWarning = "Một số phần bài đang tải chậm; các phần còn lại vẫn dùng được.";
   pendingBundledTaskParts = Promise.allSettled(deferredFiles.map(readPart))
-    .then((results) => results.filter((result) => result.status === "fulfilled").flatMap((result) => result.value))
+    .then((results) => curateCatalog(results.filter((result) => result.status === "fulfilled").flatMap((result) => result.value)))
     .catch((error) => {
       console.warn("Chưa tải được các phần bài tập bổ sung:", error);
       catalogSyncWarning = "Một số phần bài tập đang tải chậm; hãy thử tải lại trang nếu chưa xuất hiện.";
@@ -210,7 +211,7 @@ async function loadTaskData() {
     }
     ids.add(task.id);
   }
-  return tasks.sort((a, b) => a.id - b.id);
+  return curateCatalog(tasks);
 }
 
 async function refreshPublishedTasksInBackground() {
@@ -230,7 +231,7 @@ async function refreshPublishedTasksInBackground() {
 
 function summarizedTaskCount(count) {
   const total = Math.max(0, Number(count) || 0);
-  const label = total >= 100 ? `${Math.floor(total / 100) * 100}+` : String(total);
+  const label = String(total);
   const welcomeCount = document.getElementById("welcomeTaskCount");
   if (welcomeCount) welcomeCount.textContent = `${label} bài tập`;
   return label;
@@ -358,6 +359,7 @@ let accountSuspended = false;
 let confirmSignupOnce = false;
 let currentUser = null; // Người dùng Supabase đang đăng nhập (null = khách)
 let draftOwnerVersion = 0;
+let codeResetBusy = false;
 let offlineDraftOwner = null;
 try {
   if (!navigator.onLine) offlineDraftOwner = offlineDraftAccount(localStorage);
@@ -453,7 +455,7 @@ const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: ()
     const messages = {
       local: navigator.onLine ? 'Đã lưu trên máy' : 'Ngoại tuyến · Trên máy', syncing: 'Đang đồng bộ…',
       manual: 'Đã lưu trên máy', pending: 'Chờ lưu tài khoản', synced: 'Đã lưu tài khoản',
-      empty: 'Chưa có bản tài khoản', recovered: 'Đã giữ bản khác',
+      empty: 'Chưa có bản tài khoản', recovered: 'Đã tải · Có bản cũ',
       conflict: 'Cần chọn bản nháp', unavailable: 'Chưa bật lưu tài khoản',
       error: 'Chưa lưu tài khoản'
     };
@@ -524,11 +526,11 @@ function saveAccountDraftForRun(task, code) {
 }
 function renderDraftRecovery() {
   if (!current) return;
+  renderCodeResetUndo();
   const conflict = $("draftChoice");
   conflict.hidden = !cloudDrafts.hasConflict(current.id);
   const cloudCode = cloudDrafts.conflictCode(current.id);
-  $("draftCloudCode").value = cloudCode ?? '';
-  $("draftCloudCode").hidden = cloudCode === null;
+  updateCppPreview($("draftCloudCode"), cloudCode);
   $("draftCloudEmpty").hidden = cloudCode !== null;
   $("draftDownloadCloud").hidden = cloudCode === null;
   $("draftDownloadCloud").disabled = cloudCode === null;
@@ -543,14 +545,14 @@ function renderDraftRecovery() {
     return option;
   }));
   select.value = copies.some((_, i) => String(i) === previous) ? previous : String(copies.length - 1);
-  $("draftRecoveryCode").value = copies[Number(select.value)]?.code ?? '';
+  updateCppPreview($("draftRecoveryCode"), copies[Number(select.value)]?.code ?? '');
 }
 $("draftRecoverySelect").onchange = () => {
-  $("draftRecoveryCode").value = cloudDrafts.recoveries(current.id)[Number($("draftRecoverySelect").value)]?.code ?? '';
+  updateCppPreview($("draftRecoveryCode"), cloudDrafts.recoveries(current.id)[Number($("draftRecoverySelect").value)]?.code ?? '');
 };
 $("draftRecoveryCopy").onclick = async () => {
   try { await copyTextToClipboard($("draftRecoveryCode").value); $("draftRecoveryStatus").textContent = 'Đã sao chép.'; }
-  catch { $("draftRecoveryCode").focus(); $("draftRecoveryCode").select(); $("draftRecoveryStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
+  catch { selectCppPreview($("draftRecoveryCode")); $("draftRecoveryStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
 };
 $("draftRecoveryDelete").onclick = () => {
   if (!confirm('Xóa bản trên máy đã chọn? Thao tác này không thể hoàn tác.')) return;
@@ -1286,14 +1288,18 @@ setInterval(async () => {
 async function handleSession(session, preserveStoredOwner = false) {
   const user = session?.user || null;
   const hadOfflineOwner = Boolean(offlineDraftOwner);
+  // VI: Giữ bản đang sửa khi phiên trực tuyến xác nhận đúng tài khoản ngoại tuyến.
+  // EN: Preserve live edits when the verified session matches the offline owner.
+  const resumeOfflineDrafts = Boolean(user && !currentUser && offlineDraftOwner === user.id && !draftSwitching);
   offlineDraftOwner = null;
+  if (resumeOfflineDrafts) currentUser = user;
   try {
     if (user) localStorage.setItem(offlineDraftOwnerKey, user.id);
     else if (!preserveStoredOwner) localStorage.removeItem(offlineDraftOwnerKey);
   } catch {}
   if (currentUser && !user) clearFeedbackDrafts();
   if (!user || (cachedFeedbackHistory() && cachedFeedbackHistory().accountId !== user.id)) clearFeedbackHistory();
-  if (currentUser?.id !== user?.id || hadOfflineOwner || draftSwitching) {
+  if (currentUser?.id !== user?.id || (hadOfflineOwner && !resumeOfflineDrafts) || draftSwitching) {
     const activation = ++draftActivation;
     draftSwitching = true;
     closeFeedbackAdmin(); myRole = "student"; currentUser = user; draftOwnerVersion++;
@@ -1561,7 +1567,7 @@ function submissionMarkup(row, canDelete) {
   const deleteAction = canDelete ? `<div class="submission-delete-actions"><button class="submission-delete" type="button" data-start-delete aria-label="Xóa bài nộp">Xóa</button><div class="submission-delete-confirm" hidden><span>Xóa mục bài nộp này?</span><button class="submission-delete-confirm-btn" type="button" data-confirm-delete="${id}">Xác nhận xóa</button><button class="submission-delete-cancel" type="button" data-cancel-delete>Hủy</button></div></div>` : "";
   return `<article class="submission-entry">
     <div class="submission-row">
-      <div class="submission-name"><b>${String(problemId).padStart(3, "0")}. ${escapeHTML(taskTitle(problemId))}</b>
+      <div class="submission-name"><b>${formatCatalogNumber(problemId)}. ${escapeHTML(taskTitle(problemId))}</b>
         <button class="lb-profile-link" type="button" data-profile="${escapeHTML(row.user_id)}">${escapeHTML(row.display_name || "Thành viên")}</button></div>
       <span class="submission-badge ${escapeHTML(row.outcome)}">${escapeHTML(result)}${tests ? ` · ${escapeHTML(tests)}` : ""}</span>
       <time datetime="${escapeHTML(row.created_at || "")}" title="${escapeHTML(formatLocalDate(row.created_at))}">${submissionDate(row.created_at)}</time>
@@ -1611,7 +1617,7 @@ async function loadSubmissions(reset = true) {
       for (const row of page) {
         consumed++;
         const matchesOutcome = !outcome || row.outcome === outcome;
-        const matchesQuery = !query || submissionSearchKey(`${row.problem_id} ${String(row.problem_id).padStart(3, "0")} ${taskTitle(row.problem_id)}`).includes(query);
+        const matchesQuery = !query || submissionSearchKey(`${row.problem_id} ${formatCatalogNumber(row.problem_id)} ${taskTitle(row.problem_id)}`).includes(query);
         if (matchesOutcome && matchesQuery) rows.push(row);
         if (rows.length === SUBMISSION_PAGE_SIZE) break;
       }
@@ -1912,7 +1918,7 @@ async function openProfile(userId) {
             ? progress
                 .map(
                   (item) =>
-                    `<div class="profile-progress-item" role="listitem"><span class="profile-progress-title">${String(item.problem_id).padStart(3, "0")}. ${escapeHTML(taskTitle(item.problem_id))}</span><b>${Number(item.best_points ?? Number(item.best_score) / 2).toFixed(2)}/10 · ${Number(item.best_score)}/${Number(item.best_tests_total || TASKS.find((task) => Number(task.id) === Number(item.problem_id))?.tests.length || 0)}</b></div>`,
+                    `<div class="profile-progress-item" role="listitem"><span class="profile-progress-title">${formatCatalogNumber(item.problem_id)}. ${escapeHTML(taskTitle(item.problem_id))}</span><b>${Number(item.best_points ?? Number(item.best_score) / 2).toFixed(2)}/10 · ${Number(item.best_score)}/${Number(item.best_tests_total || TASKS.find((task) => Number(task.id) === Number(item.problem_id))?.tests.length || 0)}</b></div>`,
                 )
                 .join("")
             : '<p class="profile-subtle">Chưa có tiến độ bài tập.</p>'
@@ -2464,7 +2470,8 @@ function refreshCodeDraft(syncCloud = true) {
   if (failedDrafts.has(storageId(current))) codeEditor.setSaved(false);
   renderDraftRecovery();
   $("legacyDraftPreview").hidden = true;
-  $("legacyDraftCode").value = $("legacyDraftStatus").textContent = '';
+  updateCppPreview($("legacyDraftCode"), null);
+  $("legacyDraftStatus").textContent = '';
   if (syncCloud && draftOwnerId()) cloudDrafts.open(current.id);
   const restore = $("restoreLegacyDraft");
   restore.hidden = saved !== null || Number(readStore(PROBLEM_RESET_VERSION_KEY)[current.id] || 0) > 0 ||
@@ -2521,7 +2528,7 @@ function renderList() {
     (t) =>
       (filter === "all" || t.section.startsWith("Phần " + filter + " - ")) &&
       (!q ||
-        String(t.id).includes(q) ||
+        formatCatalogNumber(t.id).includes(q) ||
         t.title.toLowerCase().includes(q) ||
         t.section.toLowerCase().includes(q)),
   );
@@ -2533,7 +2540,7 @@ function renderList() {
       const scoreText =
         best === undefined ? "" : ` · Cao nhất ${Number(best).toFixed(2)}/10`;
       const running = activeRuns.has(t.id);
-      return `<button class="taskbtn status-${state} ${t.id === current.id ? "active" : ""} ${running ? "is-running" : ""}" data-id="${t.id}" title="${label}${scoreText}${running ? " · Đang chấm" : ""}" aria-label="Bài ${String(t.id).padStart(3, "0")}: ${escapeHTML(t.title)}. Trạng thái: ${label}${running ? ". Đang chấm" : ""}"><b>${String(t.id).padStart(3, "0")}</b><span class="taskbtn-text">${escapeHTML(t.title)}<small>${escapeHTML(t.level)} · ${escapeHTML(t.section.split(" - ")[1].slice(0, 45))}${scoreText}</small><span class="task-status-label" data-state="${running ? "running" : state}">${running ? "Đang chấm" : label}</span></span><span class="task-state-mark ${state}" aria-hidden="true"></span></button>`;
+      return `<button class="taskbtn status-${state} ${t.id === current.id ? "active" : ""} ${running ? "is-running" : ""}" data-id="${t.id}" title="${label}${scoreText}${running ? " · Đang chấm" : ""}" aria-label="Bài ${formatCatalogNumber(t.id)}: ${escapeHTML(t.title)}. Trạng thái: ${label}${running ? ". Đang chấm" : ""}"><b>${formatCatalogNumber(t.id)}</b><span class="taskbtn-text">${escapeHTML(t.title)}<small>${escapeHTML(t.level)} · ${escapeHTML(t.section.split(" - ")[1].slice(0, 45))}${scoreText}</small><span class="task-status-label" data-state="${running ? "running" : state}">${running ? "Đang chấm" : label}</span></span><span class="task-state-mark ${state}" aria-hidden="true"></span></button>`;
     })
     .join("");
   document
@@ -2617,7 +2624,7 @@ function renderFormatGuide(task) {
   const outputRule = presentation.resultLabel || presentation.lineLabels
     ? `Kết quả: ${(presentation.lineLabels || [presentation.resultLabel.trimEnd()]).join(" · ")}${task.presentation_rules?.trim() ? "" : " (có thể in giá trị theo mẫu test)"}`
     : "Kết quả: In đúng các dòng trong output mẫu theo thứ tự.";
-  const taskRule = OUTPUT_RULES.get(task.id);
+  const taskRule = OUTPUT_RULES.get(presentationId(task.id));
   const standard = presentation.expectedProgramOutput(task.tests[0].output).replace(/\r\n?/g, "\n");
   const finalBreaks = standard.match(/\n*$/)[0].length;
   const breakRule = `Output chuẩn của test mẫu có ${finalBreaks} ký tự xuống dòng ở cuối. Giữ đúng các dòng kết quả trong mẫu.`;
@@ -2664,10 +2671,10 @@ function selectTask(id) {
   renderList();
   $("crumb").textContent = current.section;
   $("title").textContent =
-    String(current.id).padStart(3, "0") + ". " + current.title;
+    formatCatalogNumber(current.id) + ". " + current.title;
   $("level").textContent = current.level;
   $("statement").textContent = current.statement;
-  const note = current.knowledge_note ?? CONCEPT_NOTES.get(current.id) ?? "";
+  const note = current.knowledge_note ?? CONCEPT_NOTES.get(presentationId(current.id)) ?? "";
   $("conceptNote").replaceChildren();
   $("conceptNote").hidden = !note;
   if (note) {
@@ -2918,7 +2925,7 @@ $("code").addEventListener("input", () => {
   codeEditor.syncFromTextarea();
   $("restoreLegacyDraft").hidden = true;
   $("legacyDraftPreview").hidden = true;
-  $("legacyDraftCode").value = '';
+  updateCppPreview($("legacyDraftCode"), null);
   try {
     if (draftOwnerId()) cloudDrafts.storeLocal(current.id, $("code").value);
     else setManagedDraft(draftStorage, "cppcode_" + storageId(current), $("code").value);
@@ -2946,22 +2953,103 @@ $("restoreLegacyDraft").onclick = () => {
     const key = legacyDraftKey(localStorage, current, draftOwnerId());
     const source = key && localStorage.getItem(key);
     if (source === null || !key) return;
-    $("legacyDraftCode").value = source;
+    updateCppPreview($("legacyDraftCode"), source);
     $("legacyDraftStatus").textContent = '';
     $("legacyDraftPreview").hidden = false;
   } catch { $("fileLoadStatus").textContent = "Không đọc được bản nháp trên trình duyệt."; }
 };
 $("legacyDraftCopy").onclick = async () => {
   try { await copyTextToClipboard($("legacyDraftCode").value); $("legacyDraftStatus").textContent = 'Đã sao chép.'; }
-  catch { $("legacyDraftCode").focus(); $("legacyDraftCode").select(); $("legacyDraftStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
+  catch { selectCppPreview($("legacyDraftCode")); $("legacyDraftStatus").textContent = 'Hãy sao chép phần đang chọn.'; }
 };
-$("resetcode").onclick = () => {
-  if ($("code").value !== starter && !confirm('Khôi phục code mẫu và thay code đang mở?')) return;
-  codeEditor.replaceSource(starter);
-};
-$("clearcode").onclick = () => {
-  if ($("code").value && !confirm('Xóa code đang mở? Bạn có thể tải code trước khi xóa.')) return;
-  codeEditor.replaceSource("");
+// VI: Giữ bản trước khi thay code trong kho khôi phục của đúng bài và tài khoản.
+// EN: Save the previous source locally before a destructive editor action.
+function resetRecoveryKey(task) {
+  return recoveryPrefix + (draftOwnerId() || 'guest') + ':' + task;
+}
+function resetRecoveryCopies(task) {
+  try {
+    const copies = JSON.parse(draftStorage.getItem(resetRecoveryKey(task)) || '[]');
+    return Array.isArray(copies) ? copies : [];
+  } catch { return []; }
+}
+function lastResetCopy(task) {
+  return resetRecoveryCopies(task).findLast(copy => copy?.kind === 'editor-reset' && typeof copy.code === 'string');
+}
+function renderCodeResetUndo() {
+  const button = $("undoCodeReset");
+  button.hidden = !current || !lastResetCopy(current.id);
+  button.disabled = codeResetBusy;
+}
+function writeResetCopies(task, copies) {
+  const name = resetRecoveryKey(task);
+  if (copies.length) setManagedDraft(draftStorage, name, JSON.stringify(copies));
+  else draftStorage.removeItem(name);
+}
+function removeResetCopy(task, target) {
+  const copies = resetRecoveryCopies(task);
+  const index = copies.findIndex(copy => copy?.kind === 'editor-reset' && copy.savedAt === target.savedAt && copy.code === target.code);
+  if (index !== -1) { copies.splice(index, 1); writeResetCopies(task, copies); }
+}
+function resetUndoError(message) {
+  const status = $("codeSaveStatus");
+  status.textContent = 'Chưa thực hiện · Tải code';
+  status.title = message || 'Không lưu được bản hoàn tác. Hãy tải code đang mở trước.';
+  status.classList.add('save-error');
+}
+async function replaceWithResetCopy(replacement, question) {
+  if (!current || codeResetBusy) return;
+  const source = $("code").value;
+  if (source === replacement || !confirm(question)) return;
+  const task = current.id, owner = draftOwnerId() || 'guest', version = draftOwnerVersion;
+  const copies = resetRecoveryCopies(task);
+  const copy = { kind: 'editor-reset', code: source, replacement, savedAt: Date.now() };
+  codeResetBusy = true;
+  renderCodeResetUndo();
+  try {
+    // Bộ nhớ dự phòng có giới hạn như các bản khôi phục khác.
+    if (!draftStorage.isIndexedDB && copies.length >= 2)
+      throw Error('Đã đầy bản khôi phục. Hãy tải hoặc xóa bản cũ trước khi tiếp tục.');
+    writeResetCopies(task, [...copies, copy]);
+    const saved = await draftStorage.flush(owner, task);
+    if (version !== draftOwnerVersion || current?.id !== task || $("code").value !== source) {
+      if (version === draftOwnerVersion) removeResetCopy(task, copy);
+      return;
+    }
+    if (!saved || !resetRecoveryCopies(task).some(item => item?.kind === 'editor-reset' &&
+        item.savedAt === copy.savedAt && item.code === source)) throw Error('Không lưu được bản hoàn tác. Hãy tải code đang mở trước.');
+    codeEditor.replaceSource(replacement);
+  } catch (error) {
+    if (version === draftOwnerVersion && current?.id === task) resetUndoError(error.message);
+  } finally {
+    codeResetBusy = false;
+    renderDraftRecovery();
+  }
+}
+$("resetcode").onclick = () => void replaceWithResetCopy(starter, 'Khôi phục code mẫu và thay code đang mở? Bạn có thể hoàn tác trên máy.');
+$("clearcode").onclick = () => void replaceWithResetCopy('', 'Xóa code đang mở? Bạn có thể hoàn tác trên máy.');
+$("undoCodeReset").onclick = async () => {
+  if (!current || codeResetBusy) return;
+  const task = current.id, owner = draftOwnerId() || 'guest', version = draftOwnerVersion;
+  const copy = lastResetCopy(task), source = $("code").value;
+  if (!copy) { renderCodeResetUndo(); return; }
+  if (source !== copy.replacement && source !== copy.code &&
+      !confirm('Code đã thay đổi sau khi khôi phục. Thay code hiện tại bằng bản trước đó?')) return;
+  codeResetBusy = true;
+  renderCodeResetUndo();
+  try {
+    if (source !== copy.code) codeEditor.replaceSource(copy.code);
+    const saved = await draftStorage.flush(owner, task);
+    if (version === draftOwnerVersion && saved && !failedDrafts.has(storageId({ id: task })) &&
+        draftStorage.getItem('cppcode_' + draftId(task, owner)) === copy.code) removeResetCopy(task, copy);
+    else if (version === draftOwnerVersion && current?.id === task)
+      resetUndoError('Chưa lưu được code đã hoàn tác. Bản hoàn tác vẫn được giữ trên máy.');
+  } catch (error) {
+    if (version === draftOwnerVersion && current?.id === task) resetUndoError(error.message);
+  } finally {
+    codeResetBusy = false;
+    renderDraftRecovery();
+  }
 };
 
 function createRunnerSession(module, signal) {
@@ -3417,7 +3505,7 @@ void pendingBundledTaskParts.then((laterTasks) => {
     return true;
   });
   if (!additions.length) return;
-  TASKS = [...TASKS, ...additions].sort((a, b) => a.id - b.id);
+  TASKS = curateCatalog([...TASKS, ...additions]);
   visible = filter === "all" ? TASKS : TASKS.filter((task) => task.section === filter);
   TOTAL_TEST_CASES = TASKS.reduce((sum, task) => sum + task.tests.length, 0);
   document.getElementById("siteTaskSummary").textContent = `${summarizedTaskCount(TASKS.length)} bài luyện tập C++ · Từ cơ bản đến nâng cao`;

@@ -1,5 +1,6 @@
 // Self-contained printable task sheet builder; data is supplied by the app.
 import { taskDescriptionItems } from "./problem-presentation.js";
+import { formatCatalogNumber } from './catalog-order.js';
 
 export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
   const renderDescription = (value) => {
@@ -23,7 +24,7 @@ export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
 
   return `<!doctype html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bài ${String(task.id).padStart(3, "0")} - ${escapeHTML(task.title)}</title>
+<title>Bài ${formatCatalogNumber(task.id)} - ${escapeHTML(task.title)}</title>
 <style>
   @page { size: A4; margin: 15mm 14mm; }
   * { box-sizing: border-box; }
@@ -53,7 +54,7 @@ export function buildTaskPdfHtml(task, practiceTests, escapeHTML) {
 <div class="toolbar"><button onclick="window.print()">In / Lưu thành PDF</button> <span>Chọn “Save as PDF / Lưu dưới dạng PDF” trong hộp thoại in.</span></div>
 <main class="document">
   <div class="brand">TLU · C++ MIDTERM LAB</div>
-  <h1>Bài ${String(task.id).padStart(3, "0")}. ${escapeHTML(task.title)}</h1>
+  <h1>Bài ${formatCatalogNumber(task.id)}. ${escapeHTML(task.title)}</h1>
   <div class="meta">${escapeHTML(task.section)} · Mức độ: ${escapeHTML(task.level)} · C++20</div>
   <h2>Đề bài</h2><p>${escapeHTML(task.statement)}</p>
   <div class="info-grid">

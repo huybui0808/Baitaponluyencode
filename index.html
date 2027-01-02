@@ -360,7 +360,8 @@
           </div>
           <div class="draft-conflict" id="legacyDraftPreview" hidden>
             <p>Bản cũ có thể thuộc người khác dùng máy này. Chỉ sao chép nếu đây là code của bạn.</p>
-            <textarea id="legacyDraftCode" readonly aria-label="Bản nháp cũ"></textarea>
+            <textarea id="legacyDraftCode" readonly hidden aria-label="Bản nháp cũ"></textarea>
+            <div class="cpp-preview"><div class="cpp-preview-bar" aria-hidden="true"><span>C++</span><span>Chỉ đọc</span></div><pre tabindex="0" aria-label="Mã C++ của bản nháp cũ"><code></code></pre></div>
             <button class="btn" type="button" id="legacyDraftCopy">Sao chép</button>
             <p id="legacyDraftStatus" role="status"></p>
           </div>
@@ -498,6 +499,7 @@
           <div class="editor-resize" id="editorResize" role="separator" aria-label="Kéo để đổi chiều cao khung code" aria-orientation="horizontal" aria-controls="codeEditor" tabindex="0" title="Kéo để đổi chiều cao; dùng phím mũi tên lên xuống khi chọn"></div>
           <div class="code-statusbar">
             <span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp trên máy</span>
+            <button class="btn code-reset-undo" id="undoCodeReset" type="button" hidden title="Khôi phục code trước lần khôi phục hoặc xóa gần nhất"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg><span>Hoàn tác code</span></button>
             <details class="draft-storage" id="draftStorageInfo">
               <summary aria-label="Dung lượng bản nháp">
                 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
@@ -519,10 +521,11 @@
             </details>
           </div>
           <section class="draft-conflict" id="draftChoice" hidden aria-label="Chọn phiên bản bản nháp">
-            <header class="draft-panel-heading"><span class="draft-panel-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11l-2-2m2 8H2l2 2M13 5l-2 2M2 11l2-2"/></svg></span><div><h3>Chọn bản nháp</h3><p>Code trên máy và bản tài khoản cần được đối chiếu.</p></div></header>
+            <div class="draft-panel-heading"><span class="draft-panel-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11l-2-2m2 8H2l2 2M13 5l-2 2M2 11l2-2"/></svg></span><div><h3>Chọn bản nháp</h3><p>Code trên máy và bản tài khoản cần được đối chiếu.</p></div></div>
             <details class="draft-panel-preview"><summary>Xem bản tài khoản</summary>
               <p id="draftCloudEmpty" hidden>Tài khoản chưa có bản nháp.</p>
-              <textarea id="draftCloudCode" readonly spellcheck="false" placeholder="Bản nháp chưa có nội dung." aria-label="Bản nháp tài khoản"></textarea>
+              <textarea id="draftCloudCode" readonly hidden spellcheck="false" aria-label="Bản nháp tài khoản"></textarea>
+              <div class="cpp-preview"><div class="cpp-preview-bar" aria-hidden="true"><span>C++</span><span>Chỉ đọc</span></div><pre tabindex="0" aria-label="Mã C++ của bản tài khoản"><code></code></pre></div>
               <button class="btn" id="draftDownloadCloud" type="button">Tải bản tài khoản</button>
             </details>
             <div class="draft-panel-actions"><button class="btn" id="draftUseCloud" type="button">Dùng bản tài khoản</button>
@@ -530,12 +533,13 @@
             <p id="draftChoiceStatus" role="status"></p>
           </section>
           <details class="draft-conflict" id="draftRecovery" hidden>
-            <summary><span class="draft-panel-icon" aria-hidden="true">↺</span> Bản trên máy để xem lại</summary>
+            <summary><span class="draft-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="2"/><path d="M9 21h6m-3-4v4M8 7h8"/></svg></span><span class="draft-recovery-title"><b>Bản trên máy để xem lại</b><small>Các bản nháp được giữ trên thiết bị</small></span></summary>
             <p>Các bản đã được giữ lại trên thiết bị để bạn xem và sao chép khi cần.</p>
             <label for="draftRecoverySelect">Chọn bản trên máy</label>
             <select id="draftRecoverySelect"></select>
-            <textarea id="draftRecoveryCode" readonly spellcheck="false" placeholder="Bản nháp chưa có nội dung." aria-label="Bản nháp trên máy"></textarea>
-            <div class="draft-panel-actions"><button class="btn" type="button" id="draftRecoveryCopy">Sao chép</button><button class="btn" type="button" id="draftRecoveryDownload">Tải bản này</button><button class="btn" type="button" id="draftRecoveryDelete">Xóa bản này</button></div>
+            <textarea id="draftRecoveryCode" readonly hidden spellcheck="false" aria-label="Bản nháp trên máy"></textarea>
+            <div class="cpp-preview"><div class="cpp-preview-bar" aria-hidden="true"><span>C++</span><span>Chỉ đọc</span></div><pre tabindex="0" aria-label="Mã C++ của bản trên máy"><code></code></pre></div>
+            <div class="draft-panel-actions"><button class="btn primary" type="button" id="draftRecoveryCopy">Sao chép</button><button class="btn" type="button" id="draftRecoveryDownload">Tải bản này</button><button class="btn" type="button" id="draftRecoveryDelete">Xóa bản này</button></div>
             <p id="draftRecoveryStatus" role="status"></p>
           </details>
           <p class="code-keyboard-help" id="codeKeyboardHelp">Ctrl+Space mở gợi ý · ↑/↓ chọn · Enter/Tab chèn · Esc đóng gợi ý · Tab/Shift+Tab chỉnh lề · Ctrl+Enter chạy thử. Esc rồi Tab để rời khung code.</p>

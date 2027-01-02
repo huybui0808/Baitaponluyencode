@@ -1,4 +1,5 @@
 import { taskPresentation } from "./problem-presentation.js";
+import { presentationId } from './catalog-order.js';
 
 // VI: Đối chiếu stdout. EN: Input echo belongs only to the displayed transcript.
 // Preserve trailing newlines after normalizing CRLF and CR to LF.
@@ -14,7 +15,7 @@ const stripOutputTailWhitespace = value => String(value ?? "")
 const foldLabel = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d");
 const strictLayout = new Set([65,66,67,68,72,74,92,
   139,142,143,149]);
-const hasStrictLayout = (task, expected) => strictLayout.has(Number(task.id)) ||
+const hasStrictLayout = (task, expected) => strictLayout.has(presentationId(task.id)) ||
   String(task.kind || "").startsWith("matrix_shape_") ||
   /in hàng đầu của ma trận/iu.test(String(task.output || "")) || /^[\s*#.]+$/.test(expected);
 

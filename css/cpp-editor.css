@@ -1,7 +1,7 @@
 @charset "UTF-8";
 /* VI: Bảng màu riêng cho cả mã, thanh phím và danh sách gợi ý.
    EN: Each palette covers code, controls and completion lists. */
-.editorbox, .code-theme-preview {
+.editorbox, .code-theme-preview, :root {
   --ed-scheme: dark; --ed-error: #f48771;
   --ed-bg: #1e1e1e; --ed-fg: #d4d4d4; --ed-gutter: #252526; --ed-muted: #a0a0a0;
   --ed-line: #282828; --ed-selection: #264f78; --ed-cursor: #aeafad;
@@ -11,13 +11,13 @@
   --ed-number: #b5cea8; --ed-function: #dcdcaa; --ed-meta: #c8a6dc;
   --ed-operator: #d4d4d4; --ed-comment: #7ca668;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="dark-modern"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="dark-modern"] {
   --ed-bg: #1f1f1f; --ed-fg: #cccccc; --ed-gutter: #181818; --ed-muted: #a1a1a1;
   --ed-line: #292929; --ed-selection: #264f78; --ed-cursor: #ffffff;
   --ed-bar: #181818; --ed-bar-text: #cccccc; --ed-border: #404040;
   --ed-popup: #202020; --ed-picked: #04395e;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="monokai"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="monokai"] {
   --ed-bg: #272822; --ed-fg: #f8f8f2; --ed-gutter: #30312a; --ed-muted: #b1b09c;
   --ed-line: #30312a; --ed-selection: #49483e; --ed-cursor: #f8f8f0;
   --ed-bar: #35362d; --ed-bar-text: #f8f8f2; --ed-border: #555649;
@@ -26,7 +26,7 @@
   --ed-number: #ae81ff; --ed-function: #a6e22e; --ed-meta: #fd971f;
   --ed-operator: #f92672; --ed-comment: #a5a18e;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="dracula"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="dracula"] {
   --ed-bg: #282a36; --ed-fg: #f8f8f2; --ed-gutter: #303342; --ed-muted: #b3b9d5;
   --ed-line: #303342; --ed-selection: #44475a; --ed-cursor: #f8f8f2;
   --ed-bar: #343746; --ed-bar-text: #f8f8f2; --ed-border: #555971;
@@ -35,7 +35,7 @@
   --ed-number: #bd93f9; --ed-function: #50fa7b; --ed-meta: #ffb86c;
   --ed-operator: #ff79c6; --ed-comment: #a5afd0;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="one-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="one-dark"] {
   --ed-bg: #282c34; --ed-fg: #abb2bf; --ed-gutter: #21252b; --ed-muted: #a2aab8;
   --ed-line: #303640; --ed-selection: #3e526e; --ed-cursor: #61afef;
   --ed-bar: #21252b; --ed-bar-text: #d5dbe5; --ed-border: #454b56;
@@ -44,7 +44,7 @@
   --ed-number: #d19a66; --ed-function: #61afef; --ed-meta: #e06c75;
   --ed-operator: #56b6c2; --ed-comment: #9aa5b5;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="solarized-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="solarized-dark"] {
   --ed-bg: #002b36; --ed-fg: #a8b8b8; --ed-gutter: #073642; --ed-muted: #9cb0b0;
   --ed-line: #073642; --ed-selection: #164957; --ed-cursor: #93a1a1;
   --ed-bar: #073642; --ed-bar-text: #c0cece; --ed-border: #28515a;
@@ -53,7 +53,7 @@
   --ed-number: #e89c42; --ed-function: #52b6d5; --ed-meta: #e87968;
   --ed-operator: #43bbaa; --ed-comment: #8ca3aa;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="light-plus"], :is(.editorbox, .code-theme-preview)[data-editor-theme="light-modern"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="light-plus"], :is(.editorbox, .code-theme-preview, :root)[data-editor-theme="light-modern"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #ffffff; --ed-fg: #333333; --ed-gutter: #f3f3f3; --ed-muted: #626262;
   --ed-line: #f3f5f7; --ed-selection: #add6ff; --ed-cursor: #333333;
@@ -63,13 +63,13 @@
   --ed-number: #098658; --ed-function: #795e26; --ed-meta: #800080;
   --ed-operator: #333333; --ed-comment: #008000;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="light-modern"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="light-modern"] {
   --ed-bg: #ffffff; --ed-fg: #3b3b3b; --ed-gutter: #f8f8f8; --ed-muted: #626262;
   --ed-line: #f4f6fa; --ed-selection: #add6ff; --ed-cursor: #005fb8;
   --ed-bar: #f3f3f3; --ed-bar-text: #3b3b3b; --ed-border: #c8c8c8;
   --ed-popup: #ffffff; --ed-picked: #d6e8ff;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="solarized-light"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="solarized-light"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #fdf6e3; --ed-fg: #485e65; --ed-gutter: #eee8d5; --ed-muted: #526971;
   --ed-line: #f4edda; --ed-selection: #e2dcc9; --ed-cursor: #176b87;
@@ -80,21 +80,21 @@
   --ed-operator: #007568; --ed-comment: #526971;
 }
 /* Additional editor palettes share colors for controls and selection. */
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-night"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-storm"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-moon"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-mocha"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-macchiato"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-frappe"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="nord"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="gruvbox-dark"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-dark"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-dimmed"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="night-owl"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-latte"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-day"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="gruvbox-light"],
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-light"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-night"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-storm"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-moon"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-mocha"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-macchiato"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-frappe"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="nord"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="gruvbox-dark"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-dark"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-dimmed"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="night-owl"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-latte"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-day"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="gruvbox-light"],
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-light"] {
   --ed-error: #f48771;
   --ed-gutter: color-mix(in srgb, var(--ed-bg) 93%, var(--ed-fg));
   --ed-line: color-mix(in srgb, var(--ed-bg) 94%, var(--ed-fg));
@@ -106,105 +106,105 @@
   --ed-popup: color-mix(in srgb, var(--ed-bg) 94%, var(--ed-fg));
   --ed-picked: var(--ed-selection);
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-night"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-night"] {
   --ed-scheme: dark;
   --ed-bg: #1a1b26; --ed-fg: #c0caf5; --ed-muted: #9aa5ce;
   --ed-keyword: #bb9af7; --ed-type: #7dcfff; --ed-string: #9ece6a;
   --ed-number: #ff9e64; --ed-function: #7aa2f7; --ed-meta: #f7768e;
   --ed-comment: #9aa5ce; --ed-operator: #89ddff;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-storm"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-storm"] {
   --ed-scheme: dark;
   --ed-bg: #24283b; --ed-fg: #c0caf5; --ed-muted: #a0a9cc;
   --ed-keyword: #bb9af7; --ed-type: #7dcfff; --ed-string: #9ece6a;
   --ed-number: #ff9e64; --ed-function: #7aa2f7; --ed-meta: #f7768e;
   --ed-comment: #a0a9cc; --ed-operator: #89ddff;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-moon"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-moon"] {
   --ed-scheme: dark;
   --ed-bg: #222436; --ed-fg: #c8d3f5; --ed-muted: #a6b1d5;
   --ed-keyword: #c099ff; --ed-type: #86e1fc; --ed-string: #c3e88d;
   --ed-number: #ff966c; --ed-function: #82aaff; --ed-meta: #ff757f;
   --ed-comment: #a6b1d5; --ed-operator: #90ddff;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-mocha"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-mocha"] {
   --ed-scheme: dark;
   --ed-bg: #1e1e2e; --ed-fg: #cdd6f4; --ed-muted: #a6adc8;
   --ed-keyword: #cba6f7; --ed-type: #89dceb; --ed-string: #a6e3a1;
   --ed-number: #fab387; --ed-function: #89b4fa; --ed-meta: #f38ba8;
   --ed-comment: #a6adc8; --ed-operator: #94e2d5;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-macchiato"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-macchiato"] {
   --ed-scheme: dark;
   --ed-bg: #24273a; --ed-fg: #cad3f5; --ed-muted: #a5adcb;
   --ed-keyword: #c6a0f6; --ed-type: #8bd5ca; --ed-string: #a6da95;
   --ed-number: #f5a97f; --ed-function: #8aadf4; --ed-meta: #ed8796;
   --ed-comment: #a5adcb; --ed-operator: #91d7e3;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-frappe"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-frappe"] {
   --ed-scheme: dark;
   --ed-bg: #303446; --ed-fg: #c6d0f5; --ed-muted: #a5adce;
   --ed-keyword: #ca9ee6; --ed-type: #81c8be; --ed-string: #a6d189;
   --ed-number: #ef9f76; --ed-function: #8caaee; --ed-meta: #e78284;
   --ed-comment: #a5adce; --ed-operator: #99d1db;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="nord"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="nord"] {
   --ed-scheme: dark;
   --ed-bg: #2e3440; --ed-fg: #eceff4; --ed-muted: #aab5c6;
   --ed-keyword: #c49bc0; --ed-type: #8fbcbb; --ed-string: #a3be8c;
   --ed-number: #e59a80; --ed-function: #88c0d0; --ed-meta: #bf616a;
   --ed-comment: #aab5c6; --ed-operator: #81a1c1;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="gruvbox-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="gruvbox-dark"] {
   --ed-scheme: dark;
   --ed-bg: #282828; --ed-fg: #ebdbb2; --ed-muted: #a89984;
   --ed-keyword: #ff604c; --ed-type: #fabd2f; --ed-string: #b8bb26;
   --ed-number: #d3869b; --ed-function: #8ec07c; --ed-meta: #fe8019;
   --ed-comment: #a89984; --ed-operator: #83a598;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-dark"] {
   --ed-scheme: dark;
   --ed-bg: #0d1117; --ed-fg: #c9d1d9; --ed-muted: #8b949e;
   --ed-keyword: #ff7b72; --ed-type: #79c0ff; --ed-string: #a5d6ff;
   --ed-number: #79c0ff; --ed-function: #d2a8ff; --ed-meta: #ffa657;
   --ed-comment: #8b949e; --ed-operator: #ff7b72;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-dimmed"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-dimmed"] {
   --ed-scheme: dark;
   --ed-bg: #22272e; --ed-fg: #adbac7; --ed-muted: #a0acba;
   --ed-keyword: #f47067; --ed-type: #6cb6ff; --ed-string: #96d0ff;
   --ed-number: #6cb6ff; --ed-function: #dcbdfb; --ed-meta: #f69d50;
   --ed-comment: #a0acba; --ed-operator: #f47067;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="night-owl"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="night-owl"] {
   --ed-scheme: dark;
   --ed-bg: #011627; --ed-fg: #d6deeb; --ed-muted: #a0b7c9;
   --ed-keyword: #c792ea; --ed-type: #ffcb8b; --ed-string: #ecc48d;
   --ed-number: #f78c6c; --ed-function: #82aaff; --ed-meta: #ff5874;
   --ed-comment: #a0b7c9; --ed-operator: #7fdbca;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="catppuccin-latte"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="catppuccin-latte"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #eff1f5; --ed-fg: #4c4f69; --ed-muted: #5c5f77;
   --ed-keyword: #8839ef; --ed-type: #147a73; --ed-string: #287c28;
   --ed-number: #b45016; --ed-function: #1e66c5; --ed-meta: #b52d49;
   --ed-comment: #5c5f77; --ed-operator: #0f6b64;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="tokyo-day"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="tokyo-day"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #e1e2e7; --ed-fg: #343b58; --ed-muted: #535e80;
   --ed-keyword: #7847bd; --ed-type: #006b89; --ed-string: #386b20;
   --ed-number: #a74317; --ed-function: #2959aa; --ed-meta: #a32f55;
   --ed-comment: #535e80; --ed-operator: #00687a;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="gruvbox-light"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="gruvbox-light"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #fbf1c7; --ed-fg: #3c3836; --ed-muted: #665c54;
   --ed-keyword: #9d0006; --ed-type: #806000; --ed-string: #427000;
   --ed-number: #8f3f71; --ed-function: #076678; --ed-meta: #af3a03;
   --ed-comment: #665c54; --ed-operator: #076678;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="github-light"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="github-light"] {
   --ed-scheme: light; --ed-error: #a52537;
   --ed-bg: #ffffff; --ed-fg: #24292f; --ed-muted: #57606a;
   --ed-keyword: #cf222e; --ed-type: #0550ae; --ed-string: #0a3069;
@@ -212,7 +212,7 @@
   --ed-comment: #57606a; --ed-operator: #cf222e;
 }
 /* Additional palettes, with darker light-theme accents for readable code. */
-:is(.editorbox, .code-theme-preview):is([data-editor-theme="rose-pine"], [data-editor-theme="rose-pine-moon"],
+:is(.editorbox, .code-theme-preview, :root):is([data-editor-theme="rose-pine"], [data-editor-theme="rose-pine-moon"],
   [data-editor-theme="everforest-dark"], [data-editor-theme="kanagawa-wave"], [data-editor-theme="ayu-dark"],
   [data-editor-theme="ayu-mirage"], [data-editor-theme="rose-pine-dawn"], [data-editor-theme="ayu-light"]) {
   --ed-gutter: color-mix(in srgb, var(--ed-bg) 92%, var(--ed-fg));
@@ -223,50 +223,50 @@
   --ed-border: color-mix(in srgb, var(--ed-bg) 74%, var(--ed-fg));
   --ed-popup: var(--ed-gutter); --ed-picked: var(--ed-selection);
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="rose-pine"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="rose-pine"] {
   --ed-bg: #191724; --ed-fg: #e0def4; --ed-muted: #a5a1bc;
   --ed-keyword: #c4a7e7; --ed-type: #9ccfd8; --ed-string: #f6c177;
   --ed-number: #ebbcba; --ed-function: #eb6f92; --ed-meta: #9ccfd8;
   --ed-operator: #c4a7e7; --ed-comment: #a5a1bc;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="rose-pine-moon"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="rose-pine-moon"] {
   --ed-bg: #232136; --ed-fg: #e0def4; --ed-muted: #aaa6c2;
   --ed-keyword: #c4a7e7; --ed-type: #9ccfd8; --ed-string: #f6c177;
   --ed-number: #ea9a97; --ed-function: #eb6f92; --ed-meta: #9ccfd8;
   --ed-operator: #c4a7e7; --ed-comment: #aaa6c2;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="everforest-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="everforest-dark"] {
   --ed-bg: #2d353b; --ed-fg: #d3c6aa; --ed-muted: #a8b2a4;
   --ed-keyword: #d699b6; --ed-type: #7fbbb3; --ed-string: #a7c080;
   --ed-number: #e69875; --ed-function: #dbbc7f; --ed-meta: #e67e80;
   --ed-operator: #83c092; --ed-comment: #a8b2a4;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="kanagawa-wave"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="kanagawa-wave"] {
   --ed-bg: #1f1f28; --ed-fg: #dcd7ba; --ed-muted: #a3a6a3;
   --ed-keyword: #957fb8; --ed-type: #7aa89f; --ed-string: #98bb6c;
   --ed-number: #ffa066; --ed-function: #7e9cd8; --ed-meta: #e46876;
   --ed-operator: #a3d4d5; --ed-comment: #a3a6a3;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="ayu-dark"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="ayu-dark"] {
   --ed-bg: #0f1419; --ed-fg: #e6e1cf; --ed-muted: #9ca8b3;
   --ed-keyword: #ff8f40; --ed-type: #59c2ff; --ed-string: #aad94c;
   --ed-number: #d2a6ff; --ed-function: #ffb454; --ed-meta: #f07178;
   --ed-operator: #e7c547; --ed-comment: #9ca8b3;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="ayu-mirage"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="ayu-mirage"] {
   --ed-bg: #1f2430; --ed-fg: #cccac2; --ed-muted: #a5b0bc;
   --ed-keyword: #ffa759; --ed-type: #73d0ff; --ed-string: #bae67e;
   --ed-number: #d4bfff; --ed-function: #ffd580; --ed-meta: #f28779;
   --ed-operator: #80d4ff; --ed-comment: #a5b0bc;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="rose-pine-dawn"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="rose-pine-dawn"] {
   --ed-scheme: light; --ed-error: #a52c44;
   --ed-bg: #faf4ed; --ed-fg: #575279; --ed-muted: #635c77;
   --ed-keyword: #73578e; --ed-type: #286983; --ed-string: #467028;
   --ed-number: #a3485c; --ed-function: #a33c63; --ed-meta: #a3485c;
   --ed-operator: #73578e; --ed-comment: #635c77;
 }
-:is(.editorbox, .code-theme-preview)[data-editor-theme="ayu-light"] {
+:is(.editorbox, .code-theme-preview, :root)[data-editor-theme="ayu-light"] {
   --ed-scheme: light; --ed-error: #a52c44;
   --ed-bg: #fafafa; --ed-fg: #454b53; --ed-muted: #59636e;
   --ed-keyword: #a64b00; --ed-type: #006ca6; --ed-string: #4d7100;
@@ -467,7 +467,7 @@
   box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .code-theme-dialog[open] { animation: theme-picker-in 200ms cubic-bezier(.2,.75,.25,1) both; }
+  .code-theme-dialog[open] { animation: theme-picker-in 200ms cubic-bezier(.2,.75,.25,1) backwards; }
   .code-theme-tabs button, .code-theme-card, .code-theme-trigger {
     transition: background-color 160ms ease, border-color 160ms ease,
       box-shadow 160ms ease, transform 180ms cubic-bezier(.2,.75,.25,1);
@@ -479,7 +479,7 @@
 }
 @keyframes theme-picker-in {
   from { opacity: 0; transform: translateY(8px) scale(.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @media (max-width: 600px) {
   .code-theme-dialog { padding: 14px; border-radius: 14px; max-height: 86dvh; }
@@ -538,11 +538,11 @@
   color: var(--notice-text);
   font-size: 11.5px;
   font-weight: 600;
-  animation: font-hint-in 160ms ease-out both;
+  animation: font-hint-in 160ms ease-out backwards;
 }
 @keyframes font-hint-in {
   from { opacity: 0; transform: translateY(-2px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 .editor-actions {
   display: flex;
@@ -1007,4 +1007,46 @@
 @media (min-width: 769px) {
   .code-quickbar:not([hidden]) { display: none; }
   #codeEditor { border-radius: 10px 10px 0 0; }
+}
+
+/* VI: Mọi bản xem mã dùng cùng bảng màu cú pháp với trình soạn. */
+:is(.cpp-preview, .submission-code-panel pre, .profile-history-item pre, .adm-code-view) {
+  --syntax-bg: var(--ed-bg); --syntax-fg: var(--ed-fg);
+  --syntax-comment: var(--ed-comment); --syntax-keyword: var(--ed-keyword);
+  --syntax-type: var(--ed-type); --syntax-string: var(--ed-string);
+  --syntax-number: var(--ed-number); --syntax-function: var(--ed-function);
+  --syntax-preprocessor: var(--ed-meta); --syntax-operator: var(--ed-operator);
+  color-scheme: var(--ed-scheme);
+}
+.cpp-preview {
+  overflow: hidden; min-width: 0; margin: 8px 0;
+  border: 1px solid var(--ed-border); border-radius: 10px;
+  background: var(--ed-bg); color: var(--ed-fg);
+}
+.cpp-preview[hidden] { display: none !important; }
+.cpp-preview-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 10px; border-bottom: 1px solid var(--ed-border);
+  background: var(--ed-bar); color: var(--ed-bar-text);
+  font: 600 11px/1.4 var(--font-sans);
+}
+.cpp-preview-bar span:first-child {
+  padding: 2px 6px; border-radius: 5px;
+  background: var(--ed-picked); color: var(--ed-fg); font-weight: 700;
+}
+.cpp-preview pre {
+  max-height: 280px; min-height: 54px; overflow: auto; margin: 0; padding: 10px 12px;
+  background: var(--ed-bg); color: var(--ed-fg); white-space: pre; tab-size: 4;
+  font: 500 14px/1.6 "Onluyen Code", ui-monospace, Consolas, monospace;
+  font-variant-ligatures: none; text-shadow: none;
+}
+.cpp-preview pre code { font: inherit; }
+.cpp-preview pre:focus-visible { outline: 2px solid var(--ed-cursor); outline-offset: -2px; }
+.cpp-preview .cpp-comment, :is(.submission-code-panel, .profile-history-item, .adm-code-view) .cpp-comment { font-style: normal; }
+.cpp-preview.is-empty pre::before { content: 'Bản nháp chưa có nội dung.'; color: var(--ed-muted); font-style: italic; }
+:is(.submission-code-panel, .profile-history-item) pre {
+  background: var(--ed-bg); color: var(--ed-fg); border: 1px solid var(--ed-border); border-radius: 10px;
+}
+@media (max-width: 600px) {
+  .cpp-preview pre { padding: 9px; font-size: 13px; max-height: 230px; }
 }

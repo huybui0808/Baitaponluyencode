@@ -170,12 +170,12 @@ header .top {
 @media (prefers-reduced-motion: no-preference) {
   .user-dropdown:not([hidden]) {
     transform-origin: top right;
-    animation: nav-menu-enter 170ms cubic-bezier(.2, .75, .25, 1) both;
+    animation: nav-menu-enter 170ms cubic-bezier(.2, .75, .25, 1) backwards;
   }
 }
 @keyframes nav-menu-enter {
   from { opacity: 0; transform: translateY(-7px) scale(.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 .user-dropdown button,
 .user-dropdown a {

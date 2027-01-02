@@ -183,7 +183,7 @@ body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .logi
   body > header .theme-options:not([hidden]),
   body > header .user-dropdown:not([hidden]) {
     transform-origin: top right;
-    animation: nav-panel-in 200ms cubic-bezier(.2,.75,.25,1) both;
+    animation: nav-panel-in 200ms cubic-bezier(.2,.75,.25,1) backwards;
   }
   @media (hover: hover) and (pointer: fine) {
     body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .login-entry, .nav-icon):not(:disabled):hover {
@@ -198,11 +198,11 @@ body > header :is(.theme-trigger, .menu-trigger, .streak-nav, .rank-entry, .logi
 }
 @keyframes nav-select-in {
   from { transform: scale(.96); }
-  to { transform: scale(1); }
+  to { transform: none; }
 }
 @keyframes nav-panel-in {
   from { opacity: 0; transform: translateY(-6px) scale(.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   body > header .theme-options:not([hidden]), body > header .user-dropdown:not([hidden]),
@@ -377,7 +377,7 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
   position: absolute; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted);
   transition: transform .15s ease;
 }
-.draft-switch-track b { font: 700 9px/1 var(--font-sans); }
+.draft-switch-track b { font: 700 10px/1 var(--font-sans); }
 .draft-mode-switch[aria-checked="true"] .draft-switch-track { justify-content: flex-start; background: var(--accent); border-color: var(--accent); color: var(--panel-raised); }
 .draft-mode-switch[aria-checked="true"] .draft-switch-track i { background: var(--panel-raised); transform: translateX(20px); }
 .draft-mode-switch:focus-visible, .editor-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -453,9 +453,69 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
 /* VI: Giữ trạng thái ngắn trên một dòng và cân đối phần văn bản hướng dẫn. */
 .editorbox .code-statusbar { justify-content: space-between; }
 .editorbox .code-statusbar #codeSaveStatus { flex: 1 1 auto; white-space: nowrap; }
+.editorbox .code-statusbar .code-reset-undo {
+  flex: 0 0 auto; min-height: 25px; padding: 3px 7px; border: 1px solid var(--ed-border);
+  border-radius: 6px; background: var(--ed-bg); color: var(--ed-bar-text);
+  font-size: 11px; font-weight: 700;
+}
+.editorbox .code-statusbar .code-reset-undo[hidden] { display: none; }
+.editorbox .code-statusbar .code-reset-undo:focus-visible { outline: 2px solid var(--ed-bar-text); outline-offset: 2px; }
 .playground-editor-footer .code-statusbar { justify-content: flex-start; }
 .draft-conflict p, .draft-storage-help, .file-load-status, .run-rules .notice { text-wrap: pretty; }
 @media (max-width: 480px) {
   .editorbox .code-statusbar { gap: 5px; }
   .editorbox .draft-storage > summary { padding: 3px 5px; }
 }
+
+/* VI: Nút hoàn tác và các bản khôi phục được tách rõ khỏi trạng thái lưu. */
+.editorbox .code-statusbar .code-reset-undo {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 26px; padding: 3px 7px; border-radius: 6px;
+  border-color: color-mix(in srgb, var(--ed-function) 48%, var(--ed-border));
+  background: color-mix(in srgb, var(--ed-function) 13%, var(--ed-bar));
+  color: var(--ed-fg); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ed-fg) 9%, transparent);
+  font: 600 12px/1.3 var(--font-sans); transition: background-color .15s, border-color .15s;
+}
+.code-reset-undo svg { width: 14px; height: 14px; color: var(--ed-function); flex: none; }
+.editorbox .code-statusbar .draft-storage > summary { min-height: 26px; font-size: 12px; }
+.editorbox .code-statusbar .code-reset-undo:hover {
+  background: color-mix(in srgb, var(--ed-function) 23%, var(--ed-bar)); border-color: var(--ed-function);
+}
+.editorbox .code-statusbar .code-reset-undo:active { transform: translateY(1px); }
+.editorbox .draft-conflict {
+  margin: 10px 0; padding: 11px 12px; border-radius: 11px;
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 6%, var(--panel-raised)), var(--panel-raised) 65%);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--text) 6%, transparent);
+}
+#draftRecovery > summary { gap: 8px; min-height: 30px; }
+#draftRecovery .draft-panel-icon, .draft-panel-heading .draft-panel-icon {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
+  color: var(--accent2); background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+#draftRecovery .draft-panel-icon svg, .draft-panel-heading .draft-panel-icon svg { width: 16px; height: 16px; }
+.draft-recovery-title { display: grid; gap: 2px; min-width: 0; }
+.draft-recovery-title b { color: var(--text); font-size: 14px; }
+.draft-recovery-title small { color: var(--muted); font-size: 12px; font-weight: 500; }
+#draftRecovery > summary::after {
+  content: ''; width: 8px; height: 8px; flex: none; margin: 0 4px 4px auto;
+  border: solid var(--accent2); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+#draftRecovery[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+#draftRecovery[open] > summary { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.editorbox .draft-conflict label { margin-top: 10px; color: var(--text); }
+.editorbox .draft-conflict select { min-height: 36px; padding: 6px 10px; background: var(--panel); border-radius: 9px; }
+.editorbox .draft-panel-actions { gap: 8px; margin-top: 10px; }
+.editorbox .draft-panel-actions .btn { min-height: 32px; padding: 5px 9px; border-radius: 7px; }
+.editorbox .draft-panel-actions .btn.primary { background: var(--accent); color: var(--on-accent); }
+#draftRecoveryDelete { color: var(--error-text); border-color: color-mix(in srgb, var(--error-text) 35%, var(--line)); }
+#draftRecoveryDelete:hover { background: var(--error-bg); }
+.editorbox .draft-conflict :is(summary, button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .editorbox .code-statusbar { flex-wrap: wrap; }
+  .editorbox .code-statusbar .code-reset-undo { min-height: 26px; padding: 3px 6px; }
+  .editorbox .draft-conflict { padding: 11px; border-radius: 12px; }
+  .editorbox .draft-panel-actions .btn { min-height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .editorbox .code-statusbar .code-reset-undo { transition: none; } }

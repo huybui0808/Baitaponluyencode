@@ -3,6 +3,7 @@
 // việc ẩn nút ở giao diện chỉ để tiện dùng, KHÔNG phải lớp bảo mật.
 // VI: Công cụ quản trị được bổ sung theo yêu cầu của chủ dự án; AI có hỗ trợ viết và chỉnh sửa mã. EN: Admin tools follow the project owner's requirements; AI assisted with writing and editing code.
 import { buildExportParts, buildJsonZip } from "./admin-export.js";
+import { toRuntimeTask, presentationId } from "./catalog-order.js";
 import { exceedsAutoResetLimit, findReplacedProblems, isProblemReplacement, MAX_AUTO_RESET_PROBLEMS } from "./admin-import.js";
 import { bundledPartUrls } from "./task-parts.js";
 import { CONCEPT_NOTES, parsePresentationRules, taskPresentation } from "./problem-presentation.js";
@@ -685,7 +686,7 @@ async function openProblemEditor(id) {
       ).map((t) => ({ input: t.input, output: t.output }));
     }
     // Preserve the old built-in reminder until an admin saves an editable value.
-    p.knowledge_note ??= CONCEPT_NOTES.get(Number(p.id)) || "";
+    p.knowledge_note ??= CONCEPT_NOTES.get(presentationId(p.id)) || "";
     p.presentation_rules ??= "";
     const originalIdentity = { title: p.title, statement: p.statement };
     const ed = {
@@ -1009,7 +1010,8 @@ async function importFromJson(selectedFiles = null) {
       try { part = JSON.parse(source.content); }
       catch (_) { throw new Error(`${source.name}: nội dung JSON không hợp lệ.`); }
       if (!Array.isArray(part)) throw new Error(`${source.name}: cần mảng các bài tập.`);
-      for (const task of part) {
+      for (const bundledTask of part) {
+        const task = toRuntimeTask(bundledTask);
         if (!Number.isInteger(task?.id) || task.id < 1 || ids.has(task.id))
           throw new Error(`${source.name}: ID bài tập không hợp lệ hoặc bị trùng (${task?.id}).`);
         ids.add(task.id);
@@ -1070,7 +1072,7 @@ async function importFromJson(selectedFiles = null) {
           input: task.input ?? "",
           output: task.output ?? "",
           constraints: task.constraints ?? "",
-          knowledge_note: task.knowledge_note ?? CONCEPT_NOTES.get(task.id) ?? "",
+          knowledge_note: task.knowledge_note ?? CONCEPT_NOTES.get(presentationId(task.id)) ?? "",
           presentation_rules: task.presentation_rules ?? "",
           sample_input: task.sample_input ?? "",
           sample_output: task.sample_output ?? "",

@@ -1,5 +1,6 @@
 // VI: Giữ nguyên thứ tự và giá trị, căn phải từng cột của ma trận khi hiển thị.
 // EN: Align numeric matrix columns without changing the underlying test data.
+import { presentationId } from './catalog-order.js';
 const matrixOutputs = new Set([66, 142, 235, 236, 237, 238, 239, 247, 264, 273, 276, 280]);
 const labeledMatrices = new Set([256, 258]);
 const matrixTasks = new Set([
@@ -9,13 +10,11 @@ const matrixTasks = new Set([
 const layoutTasks = new Set([...matrixTasks, 65, 67, 68, 72, 74, 92, 139, 143, 149, 269]);
 const numericRow = /^[ \t]*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?:[ \t]+[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)*[ \t]*$/;
 
-export const hasPreservedLayout = id => layoutTasks.has(Number(id));
+export const hasPreservedLayout = id => layoutTasks.has(presentationId(id));
 export function layoutGuide(id) {
   if (!hasPreservedLayout(id)) return '';
-  if ([67, 68, 72, 74, 92, 143].includes(Number(id)))
+  if ([67, 68, 72, 74, 92, 143].includes(presentationId(id)))
     return 'Giữ đúng vị trí, khoảng trắng và xuống dòng của hình trong mẫu.';
-  if (Number(id) === 273)
-    return 'Ví dụ tách hai ma trận bằng tiêu đề Ma tran A + B: và Ma tran A x B:. Bộ chấm cũng nhận cách in theo nhãn cũ.';
   return 'Bảng trong ví dụ được căn theo cột. Có thể in khoảng trắng để căn cột; giữ đúng thứ tự và số hàng.';
 }
 
@@ -28,7 +27,7 @@ function alignRows(lines) {
 }
 
 export function formatGridDisplay(id, text) {
-  id = Number(id);
+  id = presentationId(id);
   text = String(text ?? '').replace(/\r\n?/g, '\n');
   if ([65, 139, 143, 149, 269].includes(id)) {
     const lines = text.split('\n');
@@ -70,12 +69,6 @@ export function formatGridDisplay(id, text) {
     }
     const suffix = text.endsWith('\n') ? '\n' : '';
     if (suffix) lines.pop();
-    if (id === 273 && lines.length % 2 === 0) {
-      const half = lines.length / 2;
-      const first = alignRows(lines.slice(0, half)), second = alignRows(lines.slice(half));
-      if (first && second) return 'Ma tran A + B:\n' + first.join('\n') +
-        '\nMa tran A x B:\n' + second.join('\n') + suffix;
-    }
     const rows = alignRows(lines);
     if (rows) return (header ? header + '\n' : '') + rows.join('\n') + suffix;
     return text;
@@ -110,7 +103,7 @@ export function formatGridDisplay(id, text) {
 
 export function formatGridInput(id, input) {
   const text = String(input ?? '').replace(/\r\n?/g, '\n');
-  if (!matrixTasks.has(Number(id))) return text;
+  if (!matrixTasks.has(presentationId(id))) return text;
   const lines = text.split('\n');
   for (let start = 1; start < lines.length;) {
     if (!numericRow.test(lines[start])) { start++; continue; }
@@ -127,7 +120,7 @@ export function formatGridInput(id, input) {
 
 export function formatGridEcho(id, prompts, values) {
   const labels = prompts.slice();
-  if (matrixTasks.has(Number(id))) {
+  if (matrixTasks.has(presentationId(id))) {
     for (let start = 0; start < labels.length;) {
       const key = labels[start].replace(/\d+/g, '#');
       if (!/\bHang \d+/i.test(labels[start])) { start++; continue; }

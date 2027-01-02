@@ -30,8 +30,8 @@
 .welcome-enter { display:inline-flex; align-items:center; gap:18px; min-height:54px; padding:0 22px; border:0; border-radius:14px; background:var(--accent); color:var(--on-accent); font:700 16px/1 var(--font-sans); cursor:pointer; box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 22%,transparent); transition:transform .18s ease,filter .18s ease,box-shadow .18s ease; }
 .welcome-enter span { display:inline-block; transition:transform .18s ease; }.welcome-enter:hover { transform:translateY(-2px); filter:saturate(1.06); box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 30%,transparent); }.welcome-enter:hover span { transform:translateX(3px); }.welcome-enter:active { transform:scale(.985); }.welcome-enter:focus-visible { outline:3px solid var(--accent2); outline-offset:3px; }
 .welcome-screen.is-leaving { animation:welcome-fade .24s ease both; pointer-events:none; }
-@keyframes welcome-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-@keyframes welcome-card-in { from { opacity:0; transform:translateY(10px) scale(.995); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes welcome-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@keyframes welcome-card-in { from { opacity:0; transform:translateY(10px) scale(.995); } to { opacity:1; transform:none; } }
 @keyframes welcome-fade { to { opacity:0; visibility:hidden; } }
 /* Circular reveal keeps text sharp while changing the palette. */
 ::view-transition-group(root) { animation-duration:520ms; }

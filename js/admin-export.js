@@ -1,13 +1,14 @@
 // VI: Giữ metadata chỉ có trong JSON khi xuất bài đã xuất bản từ Supabase.
 // EN: Preserve JSON-only metadata while exporting published Supabase tasks.
 import { CONCEPT_NOTES } from "./problem-presentation.js";
+import { catalogNumber, curateCatalog, toRuntimeTask, toBundledTask, presentationId } from "./catalog-order.js";
 
 export function buildExportParts(rows, originalParts) {
-  const originalById = new Map(originalParts.flat().map((task) => [task.id, task]));
+  const originalById = new Map(originalParts.flat().map(toRuntimeTask).map((task) => [task.id, task]));
   const parts = [];
   const ids = new Set();
 
-  for (const row of rows) {
+  for (const row of curateCatalog(rows)) {
     const part = Number(/^Phần\s+(\d+)(?:\s|\b)/u.exec(row.section || "")?.[1]);
     if (!Number.isInteger(part) || part < 1 || part > 99) {
       throw new Error(`Bài ${row.id}: số phần phải từ 1 đến 99.`);
@@ -30,7 +31,7 @@ export function buildExportParts(rows, originalParts) {
       input: row.input ?? "",
       output: row.output ?? "",
       constraints: row.constraints ?? "",
-      knowledge_note: row.knowledge_note ?? originalById.get(row.id)?.knowledge_note ?? CONCEPT_NOTES.get(row.id) ?? "",
+      knowledge_note: row.knowledge_note ?? originalById.get(row.id)?.knowledge_note ?? CONCEPT_NOTES.get(presentationId(row.id)) ?? "",
       presentation_rules: row.presentation_rules ?? originalById.get(row.id)?.presentation_rules ?? "",
       sample_input: row.sample_input ?? "",
       sample_output: row.sample_output ?? "",
@@ -42,7 +43,7 @@ export function buildExportParts(rows, originalParts) {
     });
   }
   return Array.from({ length: parts.length }, (_, index) =>
-    (parts[index] || []).sort((a, b) => a.id - b.id));
+    (parts[index] || []).sort((a, b) => catalogNumber(a.id) - catalogNumber(b.id)).map(toBundledTask));
 }
 
 // VI: ZIP không nén gồm các phần và manifest, không cần thư viện mạng.

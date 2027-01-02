@@ -1,4 +1,5 @@
 import { formatGridDisplay, formatGridInput, formatGridEcho } from "./grid-layout.js";
+import { presentationId } from './catalog-order.js';
 
 const CONCEPT_NOTES = new Map([
   [4, "Kiến thức cần nhớ: π là hằng số xấp xỉ 3,14. Chu vi hình tròn C = 2πr; diện tích S = πr². Dùng đúng giá trị π và cách làm tròn đề bài yêu cầu."],
@@ -151,7 +152,7 @@ const SINGLE_RESULT_LABELS = {
   107: "Tong cac so thoa dieu kien tong chu so = ",
   108: "So luong boi cua A nhung khong cua B = ",
   109: "Tong cac so chia het cho 3 nhung khong cho 5 = ",
-  110: "So nguyen to co tong chu so chan = ",
+  110: "So luong so nguyen to co tong chu so chan = ",
   111: "Tong cac so doi xung trong doan = ",
   112: "So nguyen to lon nhat trong doan = ",
   113: "So luong so co dung bon uoc = ",
@@ -359,6 +360,7 @@ function taskPresentation(task, input = taskSample(task).input) {
   // VI: Ưu tiên nhãn chỉnh được từ mẫu; giữ map cũ cho bài chưa cập nhật mẫu.
   // EN: Prefer labels editable through the sample; preserve legacy fallback maps.
   const legacy = Number(task.id) >= 1 && Number(task.id) <= 150;
+  const labelId = presentationId(task.id);
   const inferred = sampleFormat(task);
   const configured = parsePresentationRules(task.presentation_rules);
   const fieldNames = [];
@@ -381,13 +383,13 @@ function taskPresentation(task, input = taskSample(task).input) {
       return Array.from({ length: rowCount }, (_, index) =>
         template.replace(rowPlaceholder[0], String(index + 1)));
     })
-    : (hasSampleLabels ? inferred.prompts : INPUT_LABELS[task.id] || (legacy ? fieldNames.slice(0, inputCount).map((name) => `Nhap ${name} = `) : []));
+    : (hasSampleLabels ? inferred.prompts : INPUT_LABELS[labelId] || (legacy ? fieldNames.slice(0, inputCount).map((name) => `Nhap ${name} = `) : []));
 
   // Keep visible examples and strict output checking specific to each task.
   // The former title-based fallback made many unrelated tasks say the same thing.
   const effectiveLabels = configured?.lineLabels ?? inferred.lineLabels;
-  const resultLabel = hasSampleLabels && effectiveLabels?.length === 1 ? effectiveLabels[0] : SINGLE_RESULT_LABELS[task.id] || (legacy ? "Ket qua: " : "");
-  const lineLabels = effectiveLabels ?? (hasSampleLabels ? inferred.lineLabels : RESULT_LABELS[task.id] || null);
+  const resultLabel = hasSampleLabels && effectiveLabels?.length === 1 ? effectiveLabels[0] : SINGLE_RESULT_LABELS[labelId] || (legacy ? "Ket qua: " : "");
+  const lineLabels = effectiveLabels ?? (hasSampleLabels ? inferred.lineLabels : RESULT_LABELS[labelId] || null);
   const formattedOutput = (rawOutput) => {
     const raw = String(rawOutput ?? "");
     const lines = raw.split("\n");
@@ -494,7 +496,7 @@ function taskPresentation(task, input = taskSample(task).input) {
       "Test tự cấp dữ liệu và mô phỏng terminal hiện giá trị ngay sau lời nhắc. Không tự xuống dòng sau lời nhắc trước khi nhập.",
       "Mẫu phần kết quả:",
       ...(lineLabels || [resultLabel.trimEnd() || "Theo đúng từng dòng trong test output"]),
-      OUTPUT_RULES.get(task.id) || "In đúng nhãn kết quả và thứ tự theo mẫu; không thêm lời giải thích hoặc nội dung thừa.",
+      OUTPUT_RULES.get(presentationId(task.id)) || "In đúng nhãn kết quả và thứ tự theo mẫu; không thêm lời giải thích hoặc nội dung thừa.",
     ].join("\n"),
   };
 }
