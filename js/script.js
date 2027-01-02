@@ -531,30 +531,81 @@ $("draftDownloadCloud").onclick = () => {
 };
 $("draftRecoveryDownload").onclick = () => downloadDraftCode($("draftRecoveryCode").value, '-khoi-phuc');
 async function showDraftStorageUsage() {
-  const label = $("draftStorageUsage");
   const version = draftOwnerVersion;
-  const size = (draftStorage.usage() / 1048576).toFixed(2);
-  let quota = '';
+  const info = $("draftStorageInfo"), origin = info.querySelector('.draft-storage-origin');
+  const formatSize = bytes => bytes < 1024 * 1024
+    ? (bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' KiB'
+    : bytes < 1024 ** 3
+      ? (bytes / 1024 ** 2).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MiB'
+      : (bytes / 1024 ** 3).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' GiB';
+  $("draftStorageSize").textContent = formatSize(draftStorage.usage());
+  $("draftStorageMode").textContent = draftStorage.isIndexedDB
+    ? 'Lưu trên thiết bị bằng IndexedDB' : 'Bộ nhớ dự phòng có giới hạn';
+  origin.hidden = true;
+  const button = $("draftPersistStorage");
+  button.disabled = !navigator.storage?.persist;
   try {
     const estimate = await navigator.storage?.estimate?.();
-    if (estimate?.quota) quota = ' Dung lượng website đã dùng khoảng ' +
-      ((estimate.usage || 0) / 1048576).toFixed(1) + ' / ' + (estimate.quota / 1048576).toFixed(0) + ' MiB.' +
-      ((estimate.usage || 0) / estimate.quota >= 0.85 ? ' Gần đầy, hãy tải các bản chưa đồng bộ.' : '');
+    if (version !== draftOwnerVersion) return;
+    if (estimate?.quota) {
+      const used = estimate.usage || 0, percent = Math.min(100, Math.round(used / estimate.quota * 100));
+      $("draftOriginUsage").textContent = formatSize(used) + ' / ' + formatSize(estimate.quota);
+      $("draftOriginMeter").style.width = percent + '%';
+      $("draftOriginMeter").parentElement.setAttribute('aria-valuenow', String(percent));
+      origin.classList.toggle('is-near-full', percent >= 85);
+      origin.hidden = false;
+    }
   } catch { /* Trình duyệt có thể không cung cấp ước lượng. */ }
-  if (version !== draftOwnerVersion) return;
-  label.textContent = 'Bản nháp của tài khoản đang mở khoảng ' + size + ' MiB. ' +
-    (draftStorage.isIndexedDB ? 'Đang dùng IndexedDB.' : 'Đang dùng bộ nhớ dự phòng có giới hạn.') + quota;
+  try {
+    const persisted = await navigator.storage?.persisted?.();
+    if (version !== draftOwnerVersion) return;
+    button.disabled = !navigator.storage?.persist || persisted === true;
+    button.textContent = persisted ? 'Đã lưu trữ bền vững' : 'Yêu cầu lưu trữ bền vững';
+  } catch { /* Giữ nút nếu không đọc được trạng thái. */ }
 }
-$("draftStorageInfo").addEventListener('toggle', () => {
-  if ($("draftStorageInfo").open) void showDraftStorageUsage();
+const draftStorageInfo = $("draftStorageInfo");
+function positionDraftStoragePanel() {
+  if (!draftStorageInfo.open) return;
+  const trigger = draftStorageInfo.querySelector('summary').getBoundingClientRect();
+  const panel = draftStorageInfo.querySelector('.draft-storage-panel');
+  const width = panel.offsetWidth, height = panel.offsetHeight, margin = 12;
+  const left = Math.max(margin, Math.min(trigger.right - width, innerWidth - width - margin));
+  const above = trigger.top - height - 8, below = trigger.bottom + 8;
+  const preferred = above >= margin ? above : below + height <= innerHeight - margin ? below : above;
+  const top = Math.max(margin, Math.min(preferred, innerHeight - height - margin));
+  panel.style.setProperty('--draft-panel-left', left + 'px');
+  panel.style.setProperty('--draft-panel-top', top + 'px');
+}
+draftStorageInfo.addEventListener('toggle', () => {
+  if (draftStorageInfo.open) {
+    positionDraftStoragePanel();
+    $("draftStorageUsage").textContent = '';
+    void showDraftStorageUsage().then(positionDraftStoragePanel);
+  }
+});
+window.addEventListener('resize', positionDraftStoragePanel);
+window.addEventListener('scroll', positionDraftStoragePanel, { capture: true, passive: true });
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(positionDraftStoragePanel).observe(draftStorageInfo.querySelector('.draft-storage-panel'));
+}
+document.addEventListener('pointerdown', event => {
+  if (draftStorageInfo.open && !draftStorageInfo.contains(event.target)) draftStorageInfo.open = false;
+});
+draftStorageInfo.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && draftStorageInfo.open) {
+    draftStorageInfo.open = false;
+    draftStorageInfo.querySelector('summary').focus();
+  }
 });
 $("draftPersistStorage").onclick = async () => {
+  const button = $("draftPersistStorage"), status = $("draftStorageUsage");
+  button.disabled = true;
   try {
     const persisted = await navigator.storage?.persist?.();
     await showDraftStorageUsage();
-    $("draftStorageUsage").textContent += persisted ? ' Đã được cấp lưu trữ bền vững.'
-      : ' Trình duyệt chưa cấp lưu trữ bền vững.';
-  } catch { $("draftStorageUsage").textContent = 'Không yêu cầu được lưu trữ bền vững trên trình duyệt này.'; }
+    status.textContent = persisted ? 'Đã được cấp lưu trữ bền vững.' : 'Trình duyệt chưa cấp quyền lưu trữ bền vững.';
+  } catch { status.textContent = 'Không yêu cầu được lưu trữ bền vững trên trình duyệt này.'; }
+  finally { if (button.textContent !== 'Đã lưu trữ bền vững') button.disabled = !navigator.storage?.persist; }
 };
 if (offlineDraftOwner) cloudDrafts.activate(offlineDraftOwner);
 setFeedbackClient(() => supabase);

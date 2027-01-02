@@ -484,13 +484,29 @@
           ></textarea>
           </div>
           <div class="editor-resize" id="editorResize" role="separator" aria-label="Kéo để đổi chiều cao khung code" aria-orientation="horizontal" aria-controls="codeEditor" tabindex="0" title="Kéo để đổi chiều cao; dùng phím mũi tên lên xuống khi chọn"></div>
-          <div class="code-statusbar"><span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span><span id="codePosition">C++20</span></div>
-          <details class="draft-conflict" id="draftStorageInfo">
-            <summary>Dung lượng bản nháp</summary>
-            <p id="draftStorageUsage" role="status"></p>
-            <p>Trình duyệt có thể xóa dữ liệu cục bộ khi thiếu chỗ. Bản đã lưu vào tài khoản vẫn có thể tải lại.</p>
-            <button class="btn" id="draftPersistStorage" type="button">Yêu cầu lưu trữ bền vững</button>
-          </details>
+          <div class="code-statusbar">
+            <span id="codeSaveStatus" role="status" aria-live="polite">Bản nháp lưu trên thiết bị</span>
+            <span id="codePosition">C++20</span>
+            <details class="draft-storage" id="draftStorageInfo">
+              <summary aria-label="Dung lượng bản nháp">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
+                <span>Dung lượng</span><i aria-hidden="true"></i>
+              </summary>
+              <div class="draft-storage-panel">
+                <h3>Dung lượng bản nháp</h3>
+                <div class="draft-storage-row"><span>Tổng bản nháp trên máy</span><strong id="draftStorageSize">Đang tính…</strong></div>
+                <p class="draft-storage-mode" id="draftStorageMode"></p>
+                <div class="draft-storage-origin" hidden>
+                  <div class="draft-storage-row"><span>Website trên thiết bị</span><strong id="draftOriginUsage"></strong></div>
+                  <div class="draft-storage-track" role="progressbar" aria-label="Dung lượng website đã dùng" aria-valuemin="0" aria-valuemax="100"><span id="draftOriginMeter"></span></div>
+                  <p class="draft-origin-warning">Dung lượng website sắp chạm giới hạn trình duyệt.</p>
+                </div>
+                <p class="draft-storage-help">Trình duyệt có thể dọn dữ liệu khi thiếu chỗ. Bản đã lưu vào tài khoản vẫn có thể tải lại.</p>
+                <button class="btn" id="draftPersistStorage" type="button">Yêu cầu lưu trữ bền vững</button>
+                <p class="draft-storage-feedback" id="draftStorageUsage" role="status" aria-live="polite"></p>
+              </div>
+            </details>
+          </div>
           <section class="draft-conflict" id="draftChoice" hidden aria-label="Chọn phiên bản bản nháp">
             <p>Bản đang mở và bản tài khoản khác nhau. Hãy xem và chọn bản muốn dùng.</p>
             <details><summary>Xem bản tài khoản</summary>

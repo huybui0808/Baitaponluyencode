@@ -332,7 +332,49 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
 .draft-conflict textarea { display: block; width: 100%; min-height: 120px; max-height: 260px; margin: 6px 0; font-family: var(--mono); }
 .draft-conflict select { width: 100%; margin: 6px 0; }
 #draftRecovery > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* VI: Thông tin dung lượng mở ngay từ thanh trạng thái của trình soạn. */
+.editorbox .code-statusbar .draft-storage { position: relative; flex: 0 0 auto; }
+.editorbox .draft-storage > summary {
+  display: flex; align-items: center; gap: 5px; padding: 3px 7px;
+  border: 1px solid var(--ed-border); border-radius: 6px; color: var(--ed-bar-text);
+  cursor: pointer; list-style: none; font: 600 11px/1.4 var(--font-sans);
+}
+.editorbox .draft-storage > summary::-webkit-details-marker { display: none; }
+.editorbox .draft-storage > summary svg { width: 14px; height: 14px; flex: none; }
+.editorbox .draft-storage > summary i {
+  width: 6px; height: 6px; margin: 0 1px 3px 3px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg);
+}
+.editorbox .draft-storage[open] > summary i { margin-bottom: -2px; transform: rotate(225deg); }
+.editorbox .draft-storage > summary:hover,
+.editorbox .draft-storage[open] > summary { background: color-mix(in srgb, var(--ed-bar-text) 12%, transparent); }
+.editorbox .draft-storage > summary:focus-visible,
+.editorbox .draft-storage .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editorbox .draft-storage-panel {
+  position: fixed; z-index: 30; top: var(--draft-panel-top, 12px); left: var(--draft-panel-left, 12px);
+  width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 15px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel-raised); color: var(--text); box-shadow: var(--card-shadow);
+  white-space: normal; font: 400 13px/1.45 var(--font-sans); text-align: left;
+}
+.draft-storage-panel h3 { margin: 0 0 12px; color: var(--text); font-size: 15px; font-weight: 700; }
+.draft-storage-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.draft-storage-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.draft-storage-mode { margin: 2px 0 10px; color: var(--muted); font-size: 11px; }
+.draft-storage-origin { margin: 10px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.draft-storage-track { height: 5px; margin-top: 7px; border-radius: 10px; background: var(--control-bg); overflow: hidden; }
+.draft-storage-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); }
+.draft-origin-warning { display: none; margin: 5px 0 0; color: var(--text); font-size: 12px; font-weight: 600; }
+.draft-storage-origin.is-near-full .draft-origin-warning { display: block; }
+.draft-storage-origin.is-near-full .draft-storage-track span { background: var(--accent2); }
+.draft-storage-help { margin: 10px 0; color: var(--muted); font-size: 12px; }
+.editorbox .draft-storage-panel .btn { width: 100%; min-height: 32px; padding: 5px 9px; font: 600 12px/1.3 var(--font-sans); white-space: normal; }
+.draft-storage-feedback { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.draft-storage-feedback:empty, .draft-storage-origin[hidden] { display: none; }
 @media (max-width: 480px) {
+  .editorbox .code-statusbar { gap: 5px; }
+  .editorbox .draft-storage > summary { padding: 3px 5px; }
   #draftRecovery > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #draftRecovery > div > :last-child { grid-column: 1 / -1; }
 }
