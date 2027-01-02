@@ -95,3 +95,64 @@ body :is(.samplebox pre, .case pre, #runoutput) {
   .editorbox .code-statusbar:has(.code-reset-undo:not([hidden])) #codeSaveStatus { flex: 1 0 100%; }
   .editorbox .code-statusbar .code-reset-undo { margin-left: auto; }
 }
+
+/* Giữ các điều khiển phụ cân đối với phần nội dung. */
+body .side .search {
+  min-height: 36px; padding: 7px 10px; font-size: 14px; line-height: 1.3;
+}
+body .side .search::placeholder { font-size: 14px; opacity: 1; }
+body .code-tools .code-setting:has(#codeMode) { gap: 5px; font-size: 12px; }
+body .code-tools #codeMode {
+  width: 84px; height: 26px; min-height: 0; padding: 1px 4px;
+  font: 600 13px/1.2 var(--font-sans);
+}
+body #authOverlay .auth-card { max-width: 360px; padding: 18px; border-radius: 14px; }
+body #authOverlay .auth-card h2 { font-size: 18px; margin-bottom: 6px; }
+body #authOverlay .auth-sub { font-size: 13px; line-height: 1.45; margin-bottom: 10px; }
+body #authOverlay .auth-tabs { margin-bottom: 9px; }
+body #authOverlay .auth-tabs button { padding: 6px 8px; font-size: 13px; border-radius: 8px; }
+body #authForm label { margin: 8px 0 3px; font-size: 13px; font-weight: 600; }
+body #authForm input { min-height: 36px; padding: 7px 10px; font-size: 14px; border-radius: 8px; }
+body #authForm .password-field > input { padding-right: 42px; }
+body #authForm .password-toggle { width: 34px; height: 34px; right: 2px; }
+body #authForm .password-toggle svg { width: 18px; height: 18px; }
+body #authOverlay .auth-submit { margin-top: 10px; padding: 7px 10px; font-size: 13px; }
+body #authOverlay .auth-submit { font-weight: 600; }
+body .file-relay-dialog .file-relay-file-picker { margin: 7px 0 10px; }
+body .file-relay-picker-head { margin-bottom: 5px; font-size: 14px; }
+body .file-relay-picker-head .btn, body .file-relay-search .btn {
+  min-height: 34px; padding: 4px 9px; font-size: 13px;
+}
+body .file-relay-dialog .file-relay-search input {
+  min-height: 34px; height: 34px; padding: 5px 8px; font: 500 14px/1.3 var(--font-sans);
+}
+body .file-relay-search-results { gap: 3px; margin-top: 4px; }
+body .file-relay-search-results .btn, body .file-relay-choices label, body .file-relay-selected {
+  min-height: 0; padding: 5px 8px; border-radius: 7px; font-size: 13px; line-height: 1.4;
+}
+body .file-relay-search-results .btn, body .file-relay-selected b { font-weight: 550; }
+body .file-relay-search-results [data-invalid] {
+  background: color-mix(in srgb, var(--error-bg) 35%, var(--panel-raised));
+  border-color: color-mix(in srgb, var(--error-text) 24%, var(--line)); color: var(--error-text);
+}
+body .file-relay-dialog :is(.file-relay-tabs .btn, .file-relay-primary) { font-weight: 600; }
+body .file-relay-choices { gap: 4px; margin: 5px 0; padding: 2px; }
+body .file-relay-choices label { gap: 7px; }
+body .file-relay-dialog .file-relay-choices input { flex-basis: 16px; width: 16px; height: 16px; }
+body .file-relay-selected .btn { min-height: 26px; width: 26px; flex-basis: 26px; }
+body .editorbox .cpp-preview pre {
+  font-size: var(--editor-font-size, 16px); line-height: 1.5;
+  min-height: 0; max-height: min(280px, 42vh); padding: 8px 10px;
+}
+@media (max-width: 768px) {
+  /* Trường nhập giữ 16px để tránh phóng trang khi chạm trên iOS. */
+  body .side .search, body #authForm input, body .file-relay-dialog .file-relay-search input { font-size: 16px; }
+  body .side .search { min-height: 38px; padding: 7px 9px; }
+  body .code-tools #codeMode { width: 84px; height: 28px; font-size: 13px; }
+  body #authOverlay .auth-card { padding: 16px; }
+  body #authForm input { min-height: 40px; }
+  body #authForm .password-toggle { height: 38px; width: 38px; }
+  body .file-relay-dialog .file-relay-search input { height: 38px; }
+  body .file-relay-search-results { max-height: min(145px, 22vh); }
+  body .file-relay-search-results .btn, body .file-relay-choices label { min-height: 36px; }
+}

@@ -142,9 +142,11 @@ export function createCppEditor({ textarea, host, shell,
   }
   const applyFont = () => {
     host.style.setProperty('--editor-font-size', `${fontSize}px`);
+    shell?.style.setProperty('--editor-font-size', `${fontSize}px`);
     if (fontInput) fontInput.value = String(fontSize);
     view?.requestMeasure();
   };
+  applyFont();
   const restoreSettings = () => {
     let saved;
     try { saved = JSON.parse(localStorage.getItem('onluyencpp_editor_settings') || '{}'); } catch { return; }
@@ -249,8 +251,7 @@ export function createCppEditor({ textarea, host, shell,
       const rounded = Math.round(parsed);
       if (rounded >= FONT_MIN && rounded <= FONT_MAX) {
         fontSize = rounded;
-        host.style.setProperty('--editor-font-size', `${fontSize}px`);
-        view?.requestMeasure();
+        applyFont();
         saveSettings();
         hideFontHint();
         return;
