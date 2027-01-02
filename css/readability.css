@@ -7,27 +7,27 @@
   text-size-adjust: 100%;
 }
 :where(button, input, select, textarea) { font-family: inherit; }
-:where(button, select) { font-weight: 600; }
+:where(button, select) { font-weight: 500; }
 :where(input, textarea) { font-weight: inherit; }
-body { font-family: var(--font-sans); font-weight: 550; -webkit-font-smoothing: auto; }
+body { font-family: var(--font-sans); font-weight: 400; -webkit-font-smoothing: auto; }
 
 /* Nhãn nhỏ và nội dung bài giữ độ đậm rõ trên cả màn hình lớn. */
 body :is(.status-legend span, .taskbtn .taskbtn-text small, .test-toggle-row .hint,
   .case label, .case-copy-hint, .level, .runrow label.sub) {
-  font-weight: 600;
+  font-weight: 500;
 }
 body :is(.status-legend span, .taskbtn .taskbtn-text small, .case label, .case-copy-hint) { font-size: 12px; }
-body :is(.user-dropdown button, .user-dropdown a, .draft-storage-mode, .draft-storage-help) { font-weight: 600; }
+body :is(.user-dropdown button, .user-dropdown a, .draft-storage-mode, .draft-storage-help) { font-weight: 500; }
 body .draft-storage-mode { font-size: 12px; }
-body :is(.statement, .info-copy, .problem-copy, .constraints, .concept-note, .format-guide) { font-weight: 550; }
+body :is(.statement, .info-copy, .problem-copy, .constraints, .concept-note, .format-guide) { font-weight: 400; }
 body :is(.samplebox pre, .case pre, #runoutput) {
-  font-family: var(--mono); font-weight: 550; font-variant-ligatures: none; text-shadow: none;
+  font-family: var(--mono); font-weight: 400; font-variant-ligatures: none; text-shadow: none;
 }
 
 /* Giữ nhãn và nút hoàn tác cùng cỡ với thanh trạng thái. */
 .editorbox .code-statusbar { align-items: center; }
 .editorbox .code-statusbar :is(#codeSaveStatus, .code-reset-undo, .draft-storage > summary) {
-  font: 600 12px/1.3 var(--font-sans);
+  font: 500 12px/1.3 var(--font-sans);
   letter-spacing: normal;
 }
 .editorbox .code-statusbar :is(.code-reset-undo, .draft-storage > summary) {
@@ -36,17 +36,17 @@ body :is(.samplebox pre, .case pre, #runoutput) {
 .editorbox .code-statusbar .code-reset-undo svg { width: 14px; height: 14px; }
 .editorbox .draft-panel-heading { padding: 0; background: none; border: 0; }
 .editorbox :is(.draft-panel-heading h3, .draft-recovery-title b) {
-  font: 650 14px/1.35 var(--font-sans); letter-spacing: normal;
+  font: 600 14px/1.35 var(--font-sans); letter-spacing: normal;
 }
 .editorbox :is(.draft-panel-heading p, .draft-recovery-title small, .draft-conflict > p) {
-  font: 550 12px/1.5 var(--font-sans); opacity: 1;
+  font: 400 12px/1.5 var(--font-sans); opacity: 1;
 }
-.editorbox .draft-storage-panel { font-weight: 550; }
-.cpp-preview-bar { font: 600 12px/1.35 var(--font-sans); }
-.cpp-preview-bar span:first-child { padding: 0; background: none; font-weight: 600; }
+.editorbox .draft-storage-panel { font-weight: 400; }
+.cpp-preview-bar { font: 500 12px/1.35 var(--font-sans); }
+.cpp-preview-bar span:first-child { padding: 0; background: none; font-weight: 500; }
 .cpp-transfer-dialog :is(input, textarea)::placeholder { opacity: 1; }
 .cpp-preview pre, :is(.submission-code-panel, .profile-history-item) pre, .adm-code-view {
-  font-family: var(--mono); font-weight: 600;
+  font-family: var(--mono); font-weight: 500;
   font-variant-ligatures: none; -webkit-font-smoothing: auto; text-shadow: none;
 }
 .cpp-preview.is-empty pre::before { font-style: normal; }
@@ -54,25 +54,25 @@ body :is(.samplebox pre, .case pre, #runoutput) {
 @media (max-width: 768px) {
   body { text-rendering: auto; }
   body :is(.statement, .info-copy, .problem-copy, .concept-note, .format-guide, .welcome-lead) {
-    font-weight: 550; line-height: 1.65;
+    font-weight: 400; line-height: 1.65;
   }
   body :is(.notice, .auth-sub, .profile-subtle, .taskbtn .taskbtn-text small,
     .samplebox b, .case label, .case-copy-hint, .secthead span, .status-legend span,
     .auth-mobile-label, .draft-storage-mode, .draft-storage-help, .draft-storage-feedback,
     .feedback-form label small, .file-relay-hint, .playground-input label span) {
-    font-weight: 600; opacity: 1;
+    font-weight: 500; opacity: 1;
   }
   body :is(.status-legend span, .draft-storage-mode) { font-size: 12px; }
   body .profile-history-item pre { font-size: 15px; }
-  body .test-toggle-row .btn { font-weight: 600; }
+  body .test-toggle-row .btn { font-weight: 500; }
   body .code-quickbar button { font-size: 12px; }
   body :is(.side .filter button, .side .taskbtn, .editor-actions .btn, .runrow .toolbar .btn,
     .draft-conflict .btn, .code-tools .code-theme-trigger, .user-dropdown button, .user-dropdown a) {
-    font-weight: 600;
+    font-weight: 500;
   }
   body :is(#codeEditor .cm-scroller, #codeEditor > #code, .cpp-preview pre,
     .samplebox pre, .case pre, #runoutput, .editorbox #stdin) {
-    font-family: var(--mono); font-weight: 600;
+    font-family: var(--mono); font-weight: 500;
     font-variant-ligatures: none; -webkit-font-smoothing: auto; text-shadow: none;
   }
   .cpp-preview pre { font-size: 15px; }
@@ -104,20 +104,20 @@ body .side .search::placeholder { font-size: 14px; opacity: 1; }
 body .code-tools .code-setting:has(#codeMode) { gap: 5px; font-size: 12px; }
 body .code-tools #codeMode {
   width: 84px; height: 26px; min-height: 0; padding: 1px 4px;
-  font: 600 13px/1.2 var(--font-sans);
+  font: 500 13px/1.2 var(--font-sans);
 }
 body #authOverlay .auth-card { max-width: 360px; padding: 18px; border-radius: 14px; }
 body #authOverlay .auth-card h2 { font-size: 18px; margin-bottom: 6px; }
 body #authOverlay .auth-sub { font-size: 13px; line-height: 1.45; margin-bottom: 10px; }
 body #authOverlay .auth-tabs { margin-bottom: 9px; }
 body #authOverlay .auth-tabs button { padding: 6px 8px; font-size: 13px; border-radius: 8px; }
-body #authForm label { margin: 8px 0 3px; font-size: 13px; font-weight: 600; }
+body #authForm label { margin: 8px 0 3px; font-size: 13px; font-weight: 500; }
 body #authForm input { min-height: 36px; padding: 7px 10px; font-size: 14px; border-radius: 8px; }
 body #authForm .password-field > input { padding-right: 42px; }
 body #authForm .password-toggle { width: 34px; height: 34px; right: 2px; }
 body #authForm .password-toggle svg { width: 18px; height: 18px; }
 body #authOverlay .auth-submit { margin-top: 10px; padding: 7px 10px; font-size: 13px; }
-body #authOverlay .auth-submit { font-weight: 600; }
+body #authOverlay .auth-submit { font-weight: 500; }
 body .file-relay-dialog .file-relay-file-picker { margin: 7px 0 10px; }
 body .file-relay-picker-head { margin-bottom: 5px; font-size: 14px; }
 body .file-relay-picker-head .btn, body .file-relay-search .btn {
@@ -130,12 +130,12 @@ body .file-relay-search-results { gap: 3px; margin-top: 4px; }
 body .file-relay-search-results .btn, body .file-relay-choices label, body .file-relay-selected {
   min-height: 0; padding: 5px 8px; border-radius: 7px; font-size: 13px; line-height: 1.4;
 }
-body .file-relay-search-results .btn, body .file-relay-selected b { font-weight: 550; }
+body .file-relay-search-results .btn, body .file-relay-selected b { font-weight: 400; }
 body .file-relay-search-results [data-invalid] {
   background: color-mix(in srgb, var(--error-bg) 35%, var(--panel-raised));
   border-color: color-mix(in srgb, var(--error-text) 24%, var(--line)); color: var(--error-text);
 }
-body .file-relay-dialog :is(.file-relay-tabs .btn, .file-relay-primary) { font-weight: 600; }
+body .file-relay-dialog :is(.file-relay-tabs .btn, .file-relay-primary) { font-weight: 500; }
 body .file-relay-choices { gap: 4px; margin: 5px 0; padding: 2px; }
 body .file-relay-choices label { gap: 7px; }
 body .file-relay-dialog .file-relay-choices input { flex-basis: 16px; width: 16px; height: 16px; }
@@ -155,4 +155,50 @@ body .editorbox .cpp-preview pre {
   body .file-relay-dialog .file-relay-search input { height: 38px; }
   body .file-relay-search-results { max-height: min(145px, 22vh); }
   body .file-relay-search-results .btn, body .file-relay-choices label { min-height: 36px; }
+}
+
+/* VI: Giữ chữ nội dung ở nét thường, chỉ nhấn tiêu đề và thao tác chính. */
+body :where(b, strong) { font-weight: 600; }
+body :is(h1, h2, h3, h4, .brand, .welcome-brand, .problem-copy-title,
+  .streak-page-brand, .welcome-card h1, .draft-storage-panel h3) {
+  font-weight: 600;
+}
+body :is(.btn, .taskbtn, .filter button, .theme-trigger, .theme-choice,
+  .user-chip, .nav-icon, .streak-nav, .welcome-themes button, .welcome-enter,
+  .code-quickbar button, .file-relay-primary, .streak-continue, .streak-settings button) {
+  font-weight: 500;
+}
+body :is(.btn.primary, .welcome-enter, .file-relay-primary, .streak-continue) {
+  font-weight: 600;
+}
+body .side .filter button.active, body .titleline .export-pdf,
+body .draft-switch-track b { font-weight: 500; }
+body :is(.crumb, .level, .status-legend span, .taskbtn .taskbtn-text small,
+  .side .task-status-label, .case label, .case-copy-hint, .secthead span,
+  .file-relay-control-label, .file-relay-hint, .file-relay-result > span,
+  .welcome-eyebrow, .welcome-version, .welcome-features small, .auth-sub,
+  .draft-storage-help, .draft-origin-warning, .streak-weekdays) {
+  font-weight: 400;
+}
+body :is(.welcome-features b, .file-relay-picker-head, .file-relay-selected b,
+  .feedback-letter-body h4, .feedback-inbox-meta > span:first-child,
+  .streak-calendar-nav, .streak-today span, .streak-number span) {
+  font-weight: 500;
+}
+body #authForm label, body .code-tools #codeMode,
+body .editorbox .code-statusbar :is(#codeSaveStatus, .code-reset-undo, .draft-storage > summary),
+body .editorbox .draft-storage-panel .btn, body .draft-conflict .btn,
+body .file-relay-dialog :is(.file-relay-tabs .btn, .file-relay-primary) {
+  font-weight: 500;
+}
+body .editorbox .code-statusbar .code-reset-undo,
+body .draft-panel-heading h3, body .draft-recovery-title b,
+body .editorbox .draft-storage-panel h3 {
+  font-weight: 600;
+}
+/* Mã và kết quả dùng nét thường để màu cú pháp giữ vai trò phân biệt. */
+body :is(#codeEditor .cm-scroller, #codeEditor > #code, .editorbox #stdin,
+  .cpp-preview pre, .samplebox pre, .case pre, #runoutput,
+  .submission-code-panel pre, .profile-history-item pre, .code-theme-preview) {
+  font-weight: 400;
 }

@@ -55,6 +55,7 @@ Gửi cho nhiều người dùng có thể cần xác minh OAuth của Google. G
 - Hai tệp compiler lớn được Worker chuyển tiếp từ GitHub Pages. Cần bật GitHub Pages cho repository và giữ các tệp compiler tương ứng tại địa chỉ đã cấu hình trong `cloudflare-worker.js`.
 - Sau khi deploy, kiểm tra trang chủ và `/editor.html`, đăng nhập rồi chấm đủ một bài để xác nhận lịch sử và điểm được lưu trên Supabase.
 - Trước khi triển khai luồng chuyển tệp mới, chủ dự án cần áp dụng các migration D1 `cloudflare/transfer-migrations/0005_file_transfer_opens.sql` và `cloudflare/transfer-migrations/0006_file_transfer_ttl.sql` theo thứ tự. Đồng bộ bản nháp theo tài khoản cần migration Supabase `supabase/migrations/20270101182148_account_code_drafts.sql`.
+- Migration 0006 chỉ rút hạn các bản 24 giờ nhận diện được qua thời hạn còn lại. Bản cũ không có giờ tạo nên các bản chưa xác định được giữ đến hạn đã lưu, tránh xóa nhầm mã 12 giờ mới. Sau khi áp dụng, mã tạo mới hết hạn sau 12 giờ và được dọn ở lượt định kỳ tiếp theo.
 
 ## Thành phần chính
 

@@ -152,7 +152,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     ${offlineRelayMarkup}
     <section data-relay-send>
       <div data-relay-online-send>
-      <p class="file-relay-hint">Mã và tệp trên máy chủ được xóa sau 12 giờ.</p>
+      <p class="file-relay-hint">Mã trên máy chủ dùng được 12 giờ kể từ lúc tạo. Tệp đã tải và mã ngoại tuyến vẫn ở trên thiết bị.</p>
       <div class="file-relay-main-actions">
         <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
         <button type="button" class="btn file-relay-gmail" data-relay-gmail aria-expanded="false">Gửi tệp hiện tại qua Gmail</button>
@@ -168,7 +168,8 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
         <button type="submit" class="btn">Mở Gmail và tải tệp</button>
       </form>
       <div class="file-relay-result" data-relay-result hidden><span>Giữ kín mã nhận này</span>
-        <output data-relay-code></output><button type="button" class="btn" data-relay-copy>Chia sẻ mã</button></div>
+        <output data-relay-code></output><p class="file-relay-hint" data-relay-expiry hidden></p>
+        <button type="button" class="btn" data-relay-copy>Chia sẻ mã</button></div>
       </div>
     </section>
     <section data-relay-receive hidden>
@@ -305,6 +306,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     controller?.abort(); controller = null; busy(false); received = []; generatedCodes = [];
     local.reset();
     find('[data-relay-code]').textContent = ''; find('#fileRelayCode').value = '';
+    find('[data-relay-expiry]').hidden = true;
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
     find('[data-relay-mail-form]').reset();
     find('[data-relay-mail-form]').hidden = true;
@@ -327,10 +329,16 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     for (const file of files) {
       const code = createRelayCode();
       const { id, packet } = await encryptRelayFile(file, code);
-      await requestRelay('create', id, '', packet, signal);
+      const response = await requestRelay('create', id, '', packet, signal);
+      let expiresAt = null;
+      try { expiresAt = Number((await response.json()).expiresAt); } catch {}
       if (signal.aborted || !dialog.open) return;
-      generatedCodes.push({ name: safeCppName(file.name), code });
+      generatedCodes.push({ name: safeCppName(file.name), code, expiresAt });
       find('[data-relay-code]').textContent = generatedCodes.length === 1 ? code : generatedCodes.map(item => item.name + ' — ' + item.code).join('\n');
+      const expiry = find('[data-relay-expiry]');
+      const firstExpiry = Math.min(...generatedCodes.map(item => item.expiresAt).filter(value => Number.isFinite(value) && value > 0));
+      expiry.hidden = !Number.isFinite(firstExpiry);
+      if (!expiry.hidden) expiry.textContent = 'Hết hạn sớm nhất lúc ' + new Date(firstExpiry * 1000).toLocaleString('vi-VN') + ' (giờ thiết bị).';
       find('[data-relay-result]').hidden = false;
     }
     status('Đã tạo ' + generatedCodes.length + ' mã. Hãy gửi mã cho máy nhận.');
