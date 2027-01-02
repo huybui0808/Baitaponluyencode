@@ -1,6 +1,6 @@
 // VI: Cập nhật giao diện và tái sử dụng compiler đã cache, tránh tải lại khoảng 95 MB. EN: Refresh the app shell while reusing cached compiler assets to avoid another ~95 MB download.
 // Bump the patch for static UI/cache revisions; minor/major for app-level changes.
-const CACHE_NAME = "onluyencpp-offline-v2.1.193";
+const CACHE_NAME = "onluyencpp-offline-v2.1.194";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -94,11 +94,6 @@ const APP_FILES = [
   "./vendor/cpp-compiler/wasi/fs_opfs.js",
   "./vendor/cpp-compiler/wasi/debug.js",
   "./vendor/cpp-compiler/wasi/strace.js",
-  "./data/part1.json",
-  "./data/part2.json",
-  "./data/part3.json",
-  "./data/part4.json",
-  "./data/part5.json",
   "./data/manifest.json",
 ];
 
@@ -135,7 +130,14 @@ self.addEventListener("install", (event) => {
         .filter((key) => key.startsWith("onluyencpp-offline-") && key !== CACHE_NAME)
         .reverse();
       const largeAssets = APP_FILES.filter((path) => path.startsWith("./vendor/cpp-compiler/"));
-      const shellAndData = APP_FILES.filter((path) => !path.startsWith("./vendor/cpp-compiler/"));
+      const manifestRequest = new Request(new URL("./data/manifest.json", self.registration.scope), { cache: "reload", credentials: "omit" });
+      const manifestResponse = await fetch(manifestRequest);
+      if (!isPublicResponse(manifestResponse)) throw new Error("Không thể lưu danh mục công khai.");
+      const { parts } = await manifestResponse.json();
+      if (!Array.isArray(parts) || !parts.length || parts.length > 99 || new Set(parts).size !== parts.length ||
+          parts.some(part => !Number.isInteger(part) || part < 1 || part > 99)) throw new Error("Danh mục không hợp lệ.");
+      const shellAndData = APP_FILES.filter((path) => !path.startsWith("./vendor/cpp-compiler/"))
+        .concat(parts.map(part => `./data/part${part}.json`));
       const oldCache = previousCaches.length
         ? await caches.open(previousCaches[0])
         : await caches.open(CACHE_NAME);

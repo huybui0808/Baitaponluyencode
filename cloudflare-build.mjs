@@ -12,6 +12,12 @@ const proxied = new Set([
   'vendor/cpp-compiler/compiler/sysroot.tar',
 ]);
 const extensions = new Set(['.js', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.woff2', '.wasm', '.tar', '.gz', '.txt']);
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'data/manifest.json'), 'utf8'));
+if (!Array.isArray(manifest.parts) || !manifest.parts.length || new Set(manifest.parts).size !== manifest.parts.length ||
+    manifest.parts.some(part => !Number.isInteger(part) || part < 1 || part > 99)) {
+  throw Error('Invalid data/manifest.json parts list.');
+}
+const publishedParts = new Set(manifest.parts);
 
 if (fs.existsSync(output)) {
   if (!fs.existsSync(path.join(output, marker))) throw Error(`Refusing to replace unmarked directory ${output}`);
@@ -70,6 +76,12 @@ function walk(relative) {
   for (const entry of fs.readdirSync(path.join(root, relative), { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue;
     const name = `${relative}/${entry.name}`;
+    // VI: Tệp phần cũ ngoài manifest không thuộc danh mục công khai.
+    // EN: Exclude stale catalog files that are no longer in the published manifest.
+    if (name.startsWith('data/') && name !== 'data/manifest.json') {
+      const part = /^data\/part([1-9]\d*)\.json$/.exec(name);
+      if (!part || !publishedParts.has(Number(part[1]))) continue;
+    }
     if (entry.isDirectory()) walk(name);
     else if (entry.isFile() && extensions.has(path.extname(entry.name).toLowerCase())) copy(name);
   }
@@ -117,7 +129,6 @@ const sw = fs.readFileSync(path.join(output, 'sw.js'), 'utf8');
 const list = sw.match(/const APP_FILES = \[([\s\S]*?)\];/)?.[1];
 if (!list) throw Error('Service worker asset list not found');
 for (const match of list.matchAll(/["'](\.\/[^"']*)["']/g)) requireAsset('sw.js', match[1]);
-const manifest = JSON.parse(fs.readFileSync(path.join(output, 'data/manifest.json'), 'utf8'));
 for (const part of manifest.parts) requireAsset('data/manifest.json', `part${part}.json`);
 fs.writeFileSync(path.join(output, '.assetsignore'), `${marker}\n.assetsignore\n`);
 console.log(`Cloudflare assets ready: ${copied.size} files; ${proxied.size} compiler files proxied by Worker.`);
