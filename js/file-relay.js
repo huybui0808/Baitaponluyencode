@@ -1,4 +1,4 @@
-import { safeCppName, composeUrl, validateMessage } from './gmail-message.js';
+import { safeCppName, composeUrl, mailtoUrl, isMobileMailDevice, validateMessage, defaultMailDraft, recipientList } from './gmail-message.js';
 import { relayFilePickerMarkup, offlineRelayMarkup, relayCameraMarkup, initOfflineRelay, renderRelayQr, readRelayQrImage } from './offline-file-relay.js';
 import { createOfflineBundle, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
@@ -207,17 +207,22 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       <p class="file-relay-hint">Qua máy chủ dùng một mã ngắn và một QR cho tất cả bài, dùng được 12 giờ. Chọn Ngoại tuyến nếu cần chuyển không có mạng.</p>
       <div class="file-relay-main-actions">
         <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
-        <button type="button" class="btn file-relay-gmail" data-relay-gmail aria-expanded="false">Gửi tệp hiện tại qua Gmail</button>
+        <button type="button" class="btn file-relay-gmail" data-relay-gmail aria-expanded="false">Gửi qua Gmail</button>
       </div>
       <form class="file-relay-mail-form" data-relay-mail-form hidden>
         <div class="cpp-transfer-field"><label for="relayMailTo">Email người nhận</label>
-          <input id="relayMailTo" type="email" maxlength="254" required></div>
+          <input id="relayMailTo" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+            maxlength="4096" aria-describedby="relayMailToHint" placeholder="ban@example.com, lop@example.com" required>
+          <small id="relayMailToHint" class="file-relay-hint">Ngăn cách các email bằng dấu phẩy hoặc dấu chấm phẩy.</small></div>
         <div class="cpp-transfer-field"><label for="relayMailSubject">Tiêu đề thư</label>
           <input id="relayMailSubject" maxlength="120" required></div>
         <div class="cpp-transfer-field"><label for="relayMailBody">Nội dung thư</label>
           <textarea id="relayMailBody" rows="3" maxlength="10000" required></textarea></div>
-        <p class="file-relay-hint">Tệp .cpp sẽ được tải về máy. Hãy đính kèm tệp trong Gmail trước khi gửi.</p>
-        <button type="submit" class="btn">Mở Gmail và tải tệp</button>
+        <p class="file-relay-hint" data-relay-mail-hint>Tệp .cpp sẽ được tải về máy. Hãy đính kèm tệp trong Gmail trước khi gửi.</p>
+        <a class="btn" data-relay-mail-download download hidden>Tải riêng tệp .cpp</a>
+        <button type="submit" class="btn" data-relay-mail-submit>Mở Gmail và tải tệp</button>
+        <a class="btn" data-relay-mail-app href="mailto:" hidden>Mở Gmail và tải tệp</a>
+        <a data-relay-mail-web target="_blank" rel="noopener noreferrer" hidden>Mở Gmail trên web</a>
       </form>
       <div class="file-relay-result" data-relay-result hidden><span>Giữ kín mã nhận này</span>
         <output data-relay-code></output><p class="file-relay-hint" data-relay-expiry hidden></p>
@@ -307,7 +312,10 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     showReceived(files, false);
     status('Đã đọc ' + files.length + ' tệp. Chọn Mở để sử dụng.');
   }
-  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, async onOnlineCode(value, signal) {
+  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onSelectionChange(valid, files) {
+    find('[data-relay-gmail]').disabled = !valid;
+    if (dialog.open) updateMailDraft(files);
+  }, async onOnlineCode(value, signal) {
     const code = normalizeRelayCode(value), currentSession = session;
     const timeout = AbortSignal.timeout(180000);
     const requestSignal = signal ? (typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal) : timeout;
@@ -393,37 +401,121 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     finally { clearTimeout(timer); if (controller === current) { controller = null; busy(false); } }
   };
   for (const tab of dialog.querySelectorAll('[data-relay-tab]')) tab.onclick = () => mode(tab.dataset.relayTab);
+  const mailForm = find('[data-relay-mail-form]');
+  const mailApp = find('[data-relay-mail-app]'), mailWeb = find('[data-relay-mail-web]');
+  const mailDownload = find('[data-relay-mail-download]');
+  const mobileMail = isMobileMailDevice();
+  let mailDefaults = null, mailDownloadUrl = null, mailDownloadFile = null, mailDownloadRequested = false;
+  find('[data-relay-mail-submit]').hidden = mobileMail;
+  mailApp.hidden = mailWeb.hidden = !mobileMail;
+  function updateMailDownload(file) {
+    if (file?.code && mailDownloadFile?.code === file.code && mailDownloadFile?.name === file.name) return;
+    if (mailDownloadUrl) {
+      const oldUrl = mailDownloadUrl;
+      setTimeout(() => URL.revokeObjectURL(oldUrl), 60000);
+    }
+    mailDownloadUrl = mailDownloadFile = null;
+    mailDownloadRequested = false;
+    mailDownload.hidden = true;
+    mailDownload.removeAttribute('href');
+    if (typeof file?.code !== 'string' || !file.code.trim()) return;
+    mailDownloadUrl = URL.createObjectURL(new Blob([file.code], { type: 'application/octet-stream' }));
+    mailDownloadFile = { name: file.name, code: file.code };
+    mailDownload.href = mailDownloadUrl;
+    mailDownload.download = safeCppName(file.name);
+    mailDownload.hidden = false;
+  }
+  mailDownload.addEventListener('click', () => { mailDownloadRequested = true; });
+  function updateMailDraft(files, force = false) {
+    const next = defaultMailDraft(files, recipientList(find('#relayMailTo').value).length);
+    const subject = find('#relayMailSubject'), body = find('#relayMailBody');
+    if (force || !mailDefaults || subject.value === mailDefaults.subject) subject.value = next.subject;
+    if (force || !mailDefaults || body.value === mailDefaults.body) body.value = next.body;
+    mailDefaults = next;
+    updateMailDownload(files[0]);
+    const attachment = files.length > 1
+      ? 'Tệp .cpp đầu tiên trong danh sách sẽ được tải về. Hãy tự đính kèm các tệp còn lại nếu cần'
+      : 'Tệp .cpp sẽ được tải về máy để bạn đính kèm';
+    find('[data-relay-mail-hint]').textContent = (mobileMail
+      ? 'Liên kết mở ứng dụng email mặc định. Chọn Gmail làm ứng dụng mặc định nếu cần. ' : '') +
+      attachment + '. Nếu chưa thấy tệp, hãy bấm Tải riêng tệp .cpp.';
+    updateMailLinks();
+  }
+  const mailValues = () => ({
+    recipient: find('#relayMailTo').value.trim(),
+    subject: find('#relayMailSubject').value.trim(),
+    body: find('#relayMailBody').value.trim()
+  });
+  const updateMailLinks = () => {
+    const values = mailValues();
+    mailApp.href = mailtoUrl(values);
+    mailWeb.href = composeUrl(values);
+  };
+  const recipientHint = find('#relayMailToHint'), recipientInput = find('#relayMailTo');
+  const clearRecipientError = () => {
+    recipientInput.removeAttribute('aria-invalid');
+    recipientHint.textContent = 'Ngăn cách các email bằng dấu phẩy hoặc dấu chấm phẩy.';
+  };
+  const reportMailError = error => {
+    if (error.code === 'recipient') {
+      recipientInput.setAttribute('aria-invalid', 'true');
+      recipientHint.textContent = error.message;
+      recipientInput.focus();
+    }
+    status(error.message || 'Không mở được Gmail.', 'error');
+  };
+  mailForm.addEventListener('input', event => {
+    if (event.target === recipientInput) {
+      clearRecipientError();
+      updateMailDraft(local.selection());
+    }
+    updateMailLinks();
+  });
+  const prepareMail = () => {
+    const files = local.selectedFiles(), values = mailValues();
+    validateMessage(values.recipient, values.subject, values.body, files[0]);
+    updateMailDownload(files[0]);
+    updateMailLinks();
+    return { files, values };
+  };
+  const downloadMailFile = file => {
+    updateMailDownload(file);
+    if (!mailDownloadRequested) mailDownload.click();
+    status('Đã yêu cầu mở trình soạn thư. Nếu chưa tải được tệp, hãy bấm Tải riêng tệp .cpp.');
+  };
+  for (const link of [mailApp, mailWeb]) link.onclick = event => {
+    if (!mailForm.reportValidity()) { event.preventDefault(); return; }
+    try { const { files } = prepareMail(); downloadMailFile(files[0]); }
+    catch (error) { event.preventDefault(); reportMailError(error); }
+  };
   find('[data-relay-gmail]').onclick = () => {
     const form = find('[data-relay-mail-form]');
     form.hidden = !form.hidden;
     find('[data-relay-gmail]').setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) find('#relayMailTo').focus();
+    if (!form.hidden) { updateMailLinks(); find('#relayMailTo').focus(); }
   };
-  find('[data-relay-mail-form]').onsubmit = event => {
+  mailForm.onsubmit = event => {
     event.preventDefault();
     try {
-      const file = readFile();
-      if (!file.code?.trim()) throw Error('Bài hoặc tệp đang soạn chưa có nội dung để gửi qua Gmail.');
-      const recipient = find('#relayMailTo').value.trim();
-      const subject = find('#relayMailSubject').value.trim();
-      const body = find('#relayMailBody').value.trim();
-      validateMessage(recipient, subject, body, file);
+      const { files, values } = prepareMail();
+      if (mobileMail) { downloadMailFile(files[0]); window.location.assign(mailtoUrl(values)); return; }
       const link = document.createElement('a');
-      link.href = composeUrl({ recipient, subject, body });
+      link.href = composeUrl(values);
       link.target = '_blank'; link.rel = 'noopener noreferrer'; link.click();
-      downloadFile(file);
-      status('Đã yêu cầu mở Gmail và tải tệp. Hãy đính kèm tệp trước khi gửi.');
-    } catch (error) { status(error.message || 'Không mở được Gmail.', 'error'); }
+      downloadMailFile(files[0]);
+    } catch (error) { reportMailError(error); }
   };
   find('[data-relay-close]').onclick = () => dialog.close();
   function resetDialog() {
     session++;
     controller?.abort(); controller = null; busy(false); received = []; generatedCodes = [];
     local.reset();
+    updateMailDownload(null);
     find('[data-relay-code]').textContent = ''; find('#fileRelayCode').value = '';
     find('[data-relay-expiry]').hidden = true;
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
     find('[data-relay-mail-form]').reset();
+    clearRecipientError();
     find('[data-relay-mail-form]').hidden = true;
     find('[data-relay-gmail]').setAttribute('aria-expanded', 'false');
     find('[data-relay-open]').textContent = 'Mở trong trình soạn thảo riêng';
@@ -511,8 +603,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
   };
   return { open() {
     resetDialog();
-    find('#relayMailSubject').value = 'ONLUYENC++ - ' + safeCppName(readFile().name);
-    find('#relayMailBody').value = 'Mình gửi bạn tệp C++ đang soạn.';
+    updateMailDraft(local.selection(), true);
     find('[data-relay-result]').hidden = find('[data-relay-received]').hidden = true;
     updateMethod(navigator.onLine ? 'online' : 'local');
     mode('send'); dialog.showModal();

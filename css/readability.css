@@ -106,18 +106,22 @@ body .code-tools #codeMode {
   width: 84px; height: 26px; min-height: 0; padding: 1px 4px;
   font: 500 13px/1.2 var(--font-sans);
 }
-body #authOverlay .auth-card { max-width: 360px; padding: 18px; border-radius: 14px; }
-body #authOverlay .auth-card h2 { font-size: 18px; margin-bottom: 6px; }
-body #authOverlay .auth-sub { font-size: 13px; line-height: 1.45; margin-bottom: 10px; }
-body #authOverlay .auth-tabs { margin-bottom: 9px; }
-body #authOverlay .auth-tabs button { padding: 6px 8px; font-size: 13px; border-radius: 8px; }
-body #authForm label { margin: 8px 0 3px; font-size: 13px; font-weight: 500; }
-body #authForm input { min-height: 36px; padding: 7px 10px; font-size: 14px; border-radius: 8px; }
-body #authForm .password-field > input { padding-right: 42px; }
-body #authForm .password-toggle { width: 34px; height: 34px; right: 2px; }
-body #authForm .password-toggle svg { width: 18px; height: 18px; }
-body #authOverlay .auth-submit { margin-top: 10px; padding: 7px 10px; font-size: 13px; }
-body #authOverlay .auth-submit { font-weight: 500; }
+body #authOverlay .auth-card {
+  max-width: 520px;
+  max-height: calc(100dvh - 32px);
+  padding: 30px;
+  border-radius: 20px;
+}
+body #authOverlay .auth-card h2 { font-size: 24px; margin: 0 42px 10px 0; }
+body #authOverlay .auth-sub { font-size: 15px; line-height: 1.5; margin-bottom: 18px; }
+body #authOverlay .auth-tabs { margin-bottom: 16px; }
+body #authOverlay .auth-tabs button { min-height: 44px; padding: 9px 14px; font-size: 15px; border-radius: 10px; }
+body #authForm label { margin: 14px 0 6px; font-size: 15px; font-weight: 500; }
+body #authForm input { min-height: 46px; padding: 10px 13px; font-size: 16px; border-radius: 10px; }
+body #authForm .password-field > input { padding-right: 48px; }
+body #authForm .password-toggle { width: 40px; height: 40px; right: 3px; }
+body #authForm .password-toggle svg { width: 20px; height: 20px; }
+body #authOverlay .auth-submit { min-height: 46px; margin-top: 18px; padding: 10px 14px; font-size: 16px; font-weight: 600; }
 body .file-relay-dialog .file-relay-file-picker { margin: 7px 0 10px; }
 body .file-relay-picker-head { margin-bottom: 5px; font-size: 14px; }
 body .file-relay-picker-head .btn, body .file-relay-search .btn {
@@ -149,9 +153,7 @@ body .editorbox .cpp-preview pre {
   body .side .search, body #authForm input, body .file-relay-dialog .file-relay-search input { font-size: 16px; }
   body .side .search { min-height: 38px; padding: 7px 9px; }
   body .code-tools #codeMode { width: 84px; height: 28px; font-size: 13px; }
-  body #authOverlay .auth-card { padding: 16px; }
-  body #authForm input { min-height: 40px; }
-  body #authForm .password-toggle { height: 38px; width: 38px; }
+  body #authOverlay .auth-card { padding: 22px; }
   body .file-relay-dialog .file-relay-search input { height: 38px; }
   body .file-relay-search-results { max-height: min(145px, 22vh); }
   body .file-relay-search-results .btn, body .file-relay-choices label { min-height: 36px; }

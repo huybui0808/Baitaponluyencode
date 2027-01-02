@@ -9,7 +9,7 @@ import { formatGridInput, hasPreservedLayout, layoutGuide } from './grid-layout.
 import { initStreak, localStreakView, openStreak, recordCompletedBatch, setStreakSession, streakUserId } from './streak.js';
 import { shiftStudyDate, streakFlameSvg, streakTier, summarizeStreak } from './streak-core.js';
 import { bundledPartUrls } from './task-parts.js';
-import { curateCatalog, formatCatalogNumber, presentationId } from './catalog-order.js';
+import { curateCatalog, formatCatalogNumber, formatTaskCount, presentationId } from './catalog-order.js';
 import { renderCppHighlight, updateCppPreview, selectCppPreview } from './code-highlight.js';
 import { buildTaskPdfHtml } from './task-pdf.js';
 import { initSiteAnnouncements } from './site-announcements.js';
@@ -230,8 +230,7 @@ async function refreshPublishedTasksInBackground() {
 }
 
 function summarizedTaskCount(count) {
-  const total = Math.max(0, Number(count) || 0);
-  const label = String(total);
+  const label = formatTaskCount(count);
   const welcomeCount = document.getElementById("welcomeTaskCount");
   if (welcomeCount) welcomeCount.textContent = `${label} bài tập`;
   return label;

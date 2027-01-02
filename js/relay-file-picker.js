@@ -74,7 +74,7 @@ export function createRelayFilePicker({ dialog, onChange }) {
     find('[data-picker-title]').textContent = (taskMode ? 'Bài và tệp đã chọn' : 'Tệp đã chọn') + ' (' + files.length + ')';
     find('[data-local-count]').textContent = 'Đã chọn ' + files.length + ' · Tối đa 20 tệp · Tổng 1 MB';
     if (!taskMode) find('[data-local-all]').textContent = selected.size === catalog.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
-    message(issue); onChange(valid);
+    message(issue); onChange(valid, files);
   }
   async function resolveFile(file) {
     if (!file.load) return;
@@ -137,6 +137,7 @@ export function createRelayFilePicker({ dialog, onChange }) {
     render();
   };
   return {
+    selection() { return [...selected.values()]; },
     reset(current, files) {
       catalog = files; taskMode = Boolean(current.isTask); selected = new Map();
       search.placeholder = taskMode ? 'Số hoặc tên bài, ví dụ 12, 35' : 'Tìm theo tên tệp';

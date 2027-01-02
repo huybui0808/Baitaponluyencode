@@ -155,16 +155,17 @@ export async function renderRelayQr(canvas, text) {
   paintRelayQr(canvas, text, generator);
 }
 
-export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onOnlineCode }) {
+export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onOnlineCode, onSelectionChange }) {
   const find = selector => dialog.querySelector(selector);
   const collectors = new Map(), completed = new Set();
   let packet = null, stream = null, scanFrame = null, qrWorker = null, cameraController = null;
   let generation = 0, cameraGeneration = 0;
   const video = find('[data-local-video]');
-  const picker = createRelayFilePicker({ dialog, onChange(valid) {
+  const picker = createRelayFilePicker({ dialog, onChange(valid, files) {
     generation++; packet = null; setQrVisible(false);
     find('[data-local-create]').disabled = find('[data-relay-create]').disabled = !valid;
     find('[data-local-result]').hidden = find('[data-relay-result]').hidden = true;
+    onSelectionChange?.(valid, files);
   } });
   function refreshFiles() {
     picker.reset(readFile(), listFiles());
@@ -522,5 +523,5 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
   find('[data-local-reset]').onclick = () => {
     stopCamera(); resetCollectors(); find('[data-local-reset]').hidden = true; status('Đã đặt lại quét QR.');
   };
-  return { reset, suspend, selectedFiles, startCamera, stopCamera };
+  return { reset, suspend, selectedFiles, selection: picker.selection, startCamera, stopCamera };
 }

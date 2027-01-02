@@ -27,6 +27,12 @@ export function formatCatalogNumber(id) {
   return number === null ? '—' : String(number).padStart(3, '0');
 }
 
+export function formatTaskCount(count) {
+  const total = Number(count);
+  if (!Number.isSafeInteger(total) || total < 0) return '0';
+  return total < 100 ? String(total) : Math.floor(total / 100) * 100 + '+';
+}
+
 export function toRuntimeTask(task) {
   if (task.source_id != null && Number(task.source_id) !== Number(task.id))
     throw new Error('ID nguồn không khớp ID tài khoản của bài ' + task.id);
