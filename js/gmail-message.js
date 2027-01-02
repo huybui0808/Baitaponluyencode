@@ -65,7 +65,7 @@ function mailTaskLabel(file) {
 export function defaultMailDraft(file, recipientCount = 1) {
   const greeting = recipientCount > 1 ? 'Kính gửi các bạn,' : 'Kính gửi bạn,';
   const addressee = recipientCount > 1 ? 'các bạn' : 'bạn';
-  const closing = 'Trân trọng,\n[Chỗ ký tên]';
+  const closing = 'Trân trọng,';
   if (Array.isArray(file)) {
     if (!file.length) return { subject: '', body: '' };
     if (file.length === 1) return defaultMailDraft(file[0], recipientCount);
