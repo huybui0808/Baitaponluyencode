@@ -473,7 +473,8 @@ const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: ()
 });
 function renderDraftSaveMode() {
   $("draftSaveMode").setAttribute('aria-checked', String(draftAutomatic));
-  $("draftSaveModeHelp").textContent = draftAutomatic ? 'Tự động lưu tài khoản · Bật' : 'Tự động lưu tắt · Lưu khi chạy hoặc chấm';
+  $("draftModeState").textContent = draftAutomatic ? 'ON' : 'OFF';
+  $("draftSaveModeHelp").textContent = draftAutomatic ? 'Tự lưu lên tài khoản khi sửa code.' : 'Lưu lên tài khoản khi chạy hoặc chấm điểm.';
 }
 function applyDraftSaveMode(value) {
   draftAutomatic = value;
@@ -484,15 +485,23 @@ function applyDraftSaveMode(value) {
   }
 }
 renderDraftSaveMode();
-let draftModeFeedbackTimer;
 $("draftSaveMode").onclick = () => {
   applyDraftSaveMode(!draftAutomatic);
-  const control = $("draftSaveMode").closest('.draft-mode-control');
-  control.classList.add('show-feedback');
-  clearTimeout(draftModeFeedbackTimer);
-  draftModeFeedbackTimer = setTimeout(() => control.classList.remove('show-feedback'), 2400);
   try { localStorage.setItem(draftAutoPreferenceKey, draftAutomatic ? 'on' : 'off'); } catch { /* Chỉ áp dụng trong phiên này. */ }
 };
+const editorMoreActions = $("editorMoreActions");
+editorMoreActions.addEventListener('click', event => {
+  if (event.target.closest('.editor-more-panel button')) editorMoreActions.open = false;
+});
+editorMoreActions.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && editorMoreActions.open) {
+    editorMoreActions.open = false;
+    editorMoreActions.querySelector('summary').focus();
+  }
+});
+document.addEventListener('pointerdown', event => {
+  if (editorMoreActions.open && !editorMoreActions.contains(event.target)) editorMoreActions.open = false;
+});
 window.addEventListener('storage', event => {
   if (event.key === draftAutoPreferenceKey) applyDraftSaveMode(event.newValue === 'on');
 });

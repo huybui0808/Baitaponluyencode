@@ -333,23 +333,28 @@
               <button type="button" class="feedback-link" data-feedback="file">Báo lỗi file</button></div>
             <div class="editor-actions">
               <button class="btn" id="sendCppFile" type="button">Chuyển file</button>
+              <button class="btn" id="loadCppFile" type="button" aria-label="Chọn file .cpp">Chọn .cpp</button>
               <div class="draft-mode-control">
                 <button class="btn draft-mode-switch" id="draftSaveMode" type="button" role="switch" aria-checked="false" aria-label="Tự động lưu tài khoản" aria-describedby="draftSaveModeHelp">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9Z"/><path d="M12 16v-6m-2 2 2-2 2 2"/></svg>
-                  <span class="draft-mode-indicator" aria-hidden="true"></span>
+                  <span>Tự động lưu</span>
+                  <span class="draft-switch-track" aria-hidden="true"><i></i><b id="draftModeState">OFF</b></span>
                 </button>
-                <span class="draft-mode-tooltip" id="draftSaveModeHelp" role="status">Tự động lưu tắt · Lưu khi chạy hoặc chấm</span>
+                <span class="draft-mode-help" id="draftSaveModeHelp">Lưu lên tài khoản khi chạy hoặc chấm điểm.</span>
               </div>
-              <button class="btn" id="loadCppFile" aria-label="Chọn file .cpp">Chọn .cpp</button>
-              <button class="btn" id="downloadCppDraft" type="button">Tải code</button>
+              <details class="editor-more" id="editorMoreActions">
+                <summary class="btn">Thêm <i aria-hidden="true"></i></summary>
+                <div class="editor-more-panel">
+                  <button class="btn" id="downloadCppDraft" type="button">Tải code</button>
+                  <button class="btn" id="resetcode" type="button" aria-label="Khôi phục code mẫu">Khôi phục</button>
+                  <button class="btn" id="clearcode" type="button">Xóa code</button>
+                </div>
+              </details>
               <input
                 id="cppFileInput"
                 type="file"
                 accept=".cpp,text/x-c++src,text/plain"
                 hidden
               />
-              <button class="btn" id="resetcode" aria-label="Khôi phục code mẫu">Khôi phục</button
-              ><button class="btn" id="clearcode">Xóa code</button>
               <button class="btn" id="restoreLegacyDraft" type="button" hidden>Xem nháp cũ</button>
             </div>
           </div>
@@ -515,7 +520,7 @@
             </details>
           </div>
           <section class="draft-conflict" id="draftChoice" hidden aria-label="Chọn phiên bản bản nháp">
-            <header class="draft-panel-heading"><span class="draft-panel-icon" aria-hidden="true">⇄</span><div><h3>Chọn bản nháp</h3><p>Code trên máy và bản tài khoản cần được đối chiếu.</p></div></header>
+            <header class="draft-panel-heading"><span class="draft-panel-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11l-2-2m2 8H2l2 2M13 5l-2 2M2 11l2-2"/></svg></span><div><h3>Chọn bản nháp</h3><p>Code trên máy và bản tài khoản cần được đối chiếu.</p></div></header>
             <details class="draft-panel-preview"><summary>Xem bản tài khoản</summary>
               <p id="draftCloudEmpty" hidden>Tài khoản chưa có bản nháp.</p>
               <textarea id="draftCloudCode" readonly spellcheck="false" placeholder="Bản nháp chưa có nội dung." aria-label="Bản nháp tài khoản"></textarea>
