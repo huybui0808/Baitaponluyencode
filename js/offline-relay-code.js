@@ -7,6 +7,8 @@ export const OFFLINE_MAX_FILES = 20;
 const MAX_BUNDLE_RAW = OFFLINE_MAX_FILE + OFFLINE_MAX_FILES * 518 + 3;
 const MAX_BUNDLE_CODE = Math.ceil(MAX_BUNDLE_RAW * 4 / 3) + 100;
 const FRAME_SIZE = 700, MAX_FRAMES = 64;
+const COMPACT_QR_LIMIT = 2000;
+const base45Alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true });
 const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let i = 0; i < 8; i++) n = (n & 1) ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -31,6 +33,34 @@ function unbase64(value) {
     const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(binary, character => character.charCodeAt(0));
   } catch { throw Error('Mã ngoại tuyến không hợp lệ.'); }
+}
+
+// VI: Base45 dùng bảng chữ của chế độ QR alphanumeric để giảm số ô QR.
+// EN: Encode compressed bytes directly for QR alphanumeric mode.
+function base45(bytes) {
+  let result = '';
+  for (let i = 0; i < bytes.length; i += 2) {
+    const pair = i + 1 < bytes.length;
+    const value = pair ? bytes[i] * 256 + bytes[i + 1] : bytes[i];
+    result += base45Alphabet[value % 45] + base45Alphabet[Math.floor(value / 45) % 45];
+    if (pair) result += base45Alphabet[Math.floor(value / 2025)];
+  }
+  return result;
+}
+
+function unbase45(value) {
+  if (value.length % 3 === 1) throw Error('QR ngoại tuyến không hợp lệ.');
+  const bytes = [];
+  for (let i = 0; i < value.length; i += 3) {
+    const size = Math.min(3, value.length - i);
+    const a = base45Alphabet.indexOf(value[i]), b = base45Alphabet.indexOf(value[i + 1]);
+    const c = size === 3 ? base45Alphabet.indexOf(value[i + 2]) : 0;
+    const n = a + b * 45 + c * 2025;
+    if (a < 0 || b < 0 || c < 0 || n > (size === 3 ? 65535 : 255)) throw Error('QR ngoại tuyến không hợp lệ.');
+    if (size === 3) bytes.push(n >> 8);
+    bytes.push(n & 255);
+  }
+  return Uint8Array.from(bytes);
 }
 
 async function transform(bytes, stream, limit) {
@@ -172,12 +202,38 @@ export function offlineQrFrames(code) {
     ['ONLQ1', id, i + 1, total, code.slice(i * FRAME_SIZE, (i + 1) * FRAME_SIZE)].join('.'));
 }
 
+// VI: Chỉ tạo một QR khi toàn bộ mã vừa một khung.
+// EN: Never split newly generated transfers across QR frames.
+export function offlineSingleQr(code) {
+  if (typeof code !== 'string' || !code.length || code.length > 1400) return null;
+  return ['ONLQ1', checksum(encoder.encode(code)), 1, 1, code].join('.');
+}
+
+// VI: QR chỉ chứa dữ liệu nhị phân đã nén, tránh chi phí base64 trong QR.
+// EN: Preserve the shareable ONL1/ONL2 text while using a compact QR representation.
+export function offlineCompactQr(code) {
+  if (typeof code !== 'string' || code.length > COMPACT_QR_LIMIT) return null;
+  const match = /^ONL([12])\.([ug])\.([a-f0-9]{8})\.([A-Za-z0-9_-]+)$/.exec(code);
+  if (!match) return null;
+  const text = 'ONLQ2:' + match[1] + match[2].toUpperCase() + ':' + match[3].toUpperCase() + ':' + base45(unbase64(match[4]));
+  return text.length <= COMPACT_QR_LIMIT ? text : null;
+}
+
+export function readCompactQr(text) {
+  if (typeof text !== 'string' || text.length > COMPACT_QR_LIMIT) throw Error('QR ngoại tuyến không hợp lệ.');
+  const match = /^ONLQ2:([12])([UG]):([A-F0-9]{8}):([0-9A-Z $%*+\-./:]+)$/.exec(text);
+  if (!match) throw Error('QR ngoại tuyến không hợp lệ.');
+  return 'ONL' + match[1] + '.' + match[2].toLowerCase() + '.' + match[3].toLowerCase() + '.' + base64(unbase45(match[4]));
+}
+
 export function createQrCollector() {
   let id = '', total = 0, parts = new Map();
   return {
     reset() { id = ''; total = 0; parts = new Map(); },
     add(text) {
-      const match = /^ONLQ1\.([a-f0-9]{8})\.(\d{1,2})\.(\d{1,2})\.([A-Za-z0-9_.-]{1,700})$/.exec(text);
+      // VI: QR một khung có thể dài hơn 700 ký tự của các khung cũ.
+      // EN: Single-frame QR payloads may exceed the old 700-character frame size.
+      const match = /^ONLQ1\.([a-f0-9]{8})\.(\d{1,2})\.(\d{1,2})\.([A-Za-z0-9_.-]{1,1400})$/.exec(text);
       if (!match) throw Error('Đây không phải QR chuyển file ONLUYENC++.');
       const [, nextId, indexText, totalText, part] = match;
       const index = Number(indexText), count = Number(totalText);

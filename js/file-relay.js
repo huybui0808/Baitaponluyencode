@@ -1,10 +1,10 @@
 import { safeCppName, composeUrl, validateMessage } from './gmail-message.js';
-import { relayFilePickerMarkup, offlineRelayMarkup, initOfflineRelay } from './offline-file-relay.js';
+import { relayFilePickerMarkup, offlineRelayMarkup, initOfflineRelay, renderRelayQr } from './offline-file-relay.js';
 import { createOfflineBundle, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
 
 export const RELAY_MAX_FILE = 1024 * 1024;
-const MAX_PACKET = RELAY_MAX_FILE + 512 + 3 + 28;
+const MAX_PACKET = RELAY_MAX_FILE + OFFLINE_MAX_FILES * 518 + 3 + 28;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -55,17 +55,72 @@ export async function encryptRelayFile(file, code) {
   return { id, packet };
 }
 
-export async function decryptRelayFile(packet, code) {
+// VI: Một gói chứa toàn bộ tệp đã chọn, dùng chung một khóa và mã nhận.
+// EN: Encrypt a length-prefixed bundle under a single relay code.
+export async function encryptRelayFiles(files, code) {
+  if (!Array.isArray(files) || !files.length || files.length > OFFLINE_MAX_FILES) throw Error('Chọn từ 1 đến 20 tệp.');
+  if (files.length === 1) return encryptRelayFile(files[0], code);
+  const entries = files.map(file => ({ name: encoder.encode(safeCppName(file.name)), data: encoder.encode(String(file.code)) }));
+  const size = entries.reduce((sum, file) => sum + file.data.length, 0);
+  if (size > RELAY_MAX_FILE || entries.some(file => !file.data.length || !file.name.length || file.name.length > 512)) {
+    throw Error('Các tệp phải có nội dung và tổng tối đa 1 MB.');
+  }
+  const plain = new Uint8Array(3 + entries.reduce((sum, file) => sum + 6 + file.name.length + file.data.length, 0));
+  const view = new DataView(plain.buffer); plain[0] = 2; view.setUint16(1, entries.length);
+  let offset = 3;
+  for (const file of entries) {
+    view.setUint16(offset, file.name.length); view.setUint32(offset + 2, file.data.length); offset += 6;
+    plain.set(file.name, offset); offset += file.name.length; plain.set(file.data, offset); offset += file.data.length;
+  }
+  const { id, key, additionalData } = await keys(code);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, plain));
+  const packet = new Uint8Array(iv.length + cipher.length); packet.set(iv); packet.set(cipher, iv.length);
+  return { id, packet };
+}
+
+async function decryptRelayPlain(packet, code) {
   const bytes = new Uint8Array(packet);
   if (bytes.length < 32 || bytes.length > MAX_PACKET) throw Error('File nhận không hợp lệ.');
   const { id, key, additionalData } = await keys(code);
   let plain;
   try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData }, key, bytes.slice(12))); }
   catch { throw Error('Không giải mã được file. Kiểm tra mã nhận.'); }
+  return plain;
+}
+
+export async function decryptRelayFile(packet, code) {
+  const plain = await decryptRelayPlain(packet, code);
+  if (plain.length < 4) throw Error('File nhận không hợp lệ.');
   const length = new DataView(plain.buffer).getUint16(1);
   if (plain[0] !== 1 || !length || length > 512 || plain.length <= 3 + length || plain.length - 3 - length > RELAY_MAX_FILE) throw Error('File nhận không hợp lệ.');
   const name = decoder.decode(plain.slice(3, 3 + length));
   return { name: safeCppName(name), code: decoder.decode(plain.slice(3 + length)) };
+}
+
+export async function decryptRelayFiles(packet, code) {
+  const plain = await decryptRelayPlain(packet, code);
+  if (plain.length < 4) throw Error('File nhận không hợp lệ.');
+  const view = new DataView(plain.buffer);
+  if (plain[0] === 1) {
+    const length = view.getUint16(1);
+    if (!length || length > 512 || plain.length <= 3 + length || plain.length - 3 - length > RELAY_MAX_FILE) throw Error('File nhận không hợp lệ.');
+    return [{ name: safeCppName(decoder.decode(plain.subarray(3, 3 + length))), code: decoder.decode(plain.subarray(3 + length)) }];
+  }
+  const count = view.getUint16(1), files = []; let offset = 3, size = 0;
+  if (plain[0] !== 2 || count < 2 || count > OFFLINE_MAX_FILES) throw Error('Gói nhận không hợp lệ.');
+  try {
+    for (let i = 0; i < count; i++) {
+      if (offset + 6 > plain.length) throw Error();
+      const nameLength = view.getUint16(offset), length = view.getUint32(offset + 2); offset += 6; size += length;
+      if (!nameLength || nameLength > 512 || !length || size > RELAY_MAX_FILE || offset + nameLength + length > plain.length) throw Error();
+      const name = safeCppName(decoder.decode(plain.subarray(offset, offset + nameLength))); offset += nameLength;
+      const content = decoder.decode(plain.subarray(offset, offset + length)); offset += length;
+      files.push({ name, code: content });
+    }
+    if (offset !== plain.length) throw Error();
+  } catch { throw Error('Gói nhận không hợp lệ.'); }
+  return files;
 }
 
 export function relayAccess(location, secure, hasCrypto) {
@@ -152,7 +207,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     ${offlineRelayMarkup}
     <section data-relay-send>
       <div data-relay-online-send>
-      <p class="file-relay-hint">Mã trên máy chủ dùng được 12 giờ kể từ lúc tạo. Tệp đã tải và mã ngoại tuyến vẫn ở trên thiết bị.</p>
+      <p class="file-relay-hint">Qua máy chủ dùng một mã ngắn và một QR cho tất cả bài, dùng được 12 giờ. Chọn Ngoại tuyến nếu cần chuyển không có mạng.</p>
       <div class="file-relay-main-actions">
         <button type="button" class="btn file-relay-primary" data-relay-create>Tạo mã file</button>
         <button type="button" class="btn file-relay-gmail" data-relay-gmail aria-expanded="false">Gửi tệp hiện tại qua Gmail</button>
@@ -169,6 +224,8 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       </form>
       <div class="file-relay-result" data-relay-result hidden><span>Giữ kín mã nhận này</span>
         <output data-relay-code></output><p class="file-relay-hint" data-relay-expiry hidden></p>
+        <div class="file-relay-qr" data-relay-qr-panel><canvas data-relay-canvas aria-label="Một mã QR cho tất cả bài đã chọn"></canvas>
+          <p data-relay-qr-caption></p><button type="button" class="btn" data-relay-save-qr>Lưu mã QR</button></div>
         <button type="button" class="btn" data-relay-copy>Chia sẻ mã</button></div>
       </div>
     </section>
@@ -176,7 +233,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       <div data-relay-online-receive>
       <div class="cpp-transfer-field"><label for="fileRelayCode">Mã nhận file</label>
         <textarea id="fileRelayCode" rows="3" maxlength="1000" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mỗi mã trên một dòng"></textarea></div>
-      <p class="file-relay-hint">Tối đa 20 mã, mỗi mã trên một dòng.</p>
+      <p class="file-relay-hint">Một mã nhận cho tất cả bài đã chọn. Mã cũ vẫn có thể dán mỗi mã một dòng.</p>
       <button type="button" class="btn file-relay-primary" data-relay-claim>Nhận file</button>
       </div>
       <div class="file-relay-result" data-relay-received hidden><span>File đã nhận</span><b data-relay-received-name></b>
@@ -189,7 +246,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     <p class="feedback-line"><button type="button" class="feedback-link" data-feedback="file">Báo lỗi chuyển file</button></p>`;
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
-  let controller, received = [], generatedCodes = [];
+  let controller, received = [], generatedCodes = [], session = 0;
   const status = (message, tone = 'info') => {
     const el = find('[data-relay-status]'); el.textContent = message; el.dataset.tone = tone;
     find('[data-relay-fallback]').hidden = true;
@@ -221,7 +278,22 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     find('[data-relay-received]').hidden = false;
     updateReceivedActions();
   }
-  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived });
+  async function claimCodes(codes, signal, currentSession = session) {
+    const files = [];
+    for (const code of codes) {
+      const { id } = await keys(code);
+      const bytes = await requestRelay('claim', id, '', null, signal);
+      files.push(...await decryptRelayFiles(bytes, code));
+    }
+    if (signal?.aborted || !dialog.open || currentSession !== session) return;
+    showReceived(files, false);
+    status('Đã đọc ' + files.length + ' tệp. Chọn Mở để sử dụng.');
+  }
+  const local = initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, async onOnlineCode(value) {
+    const code = normalizeRelayCode(value), currentSession = session;
+    await claimCodes([code], AbortSignal.timeout(180000), currentSession);
+    if (currentSession === session && dialog.open) updateMethod('online');
+  } });
   let direction = 'send', method = 'online';
   const updateMethod = value => {
     method = value;
@@ -303,6 +375,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
   };
   find('[data-relay-close]').onclick = () => dialog.close();
   function resetDialog() {
+    session++;
     controller?.abort(); controller = null; busy(false); received = []; generatedCodes = [];
     local.reset();
     find('[data-relay-code]').textContent = ''; find('#fileRelayCode').value = '';
@@ -326,23 +399,36 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
       throw Error('Chọn từ 1 đến 20 tệp có nội dung, tổng tối đa 1 MB.');
     }
     generatedCodes = [];
-    for (const file of files) {
-      const code = createRelayCode();
-      const { id, packet } = await encryptRelayFile(file, code);
-      const response = await requestRelay('create', id, '', packet, signal);
-      let expiresAt = null;
-      try { expiresAt = Number((await response.json()).expiresAt); } catch {}
-      if (signal.aborted || !dialog.open) return;
-      generatedCodes.push({ name: safeCppName(file.name), code, expiresAt });
-      find('[data-relay-code]').textContent = generatedCodes.length === 1 ? code : generatedCodes.map(item => item.name + ' — ' + item.code).join('\n');
-      const expiry = find('[data-relay-expiry]');
-      const firstExpiry = Math.min(...generatedCodes.map(item => item.expiresAt).filter(value => Number.isFinite(value) && value > 0));
-      expiry.hidden = !Number.isFinite(firstExpiry);
-      if (!expiry.hidden) expiry.textContent = 'Hết hạn sớm nhất lúc ' + new Date(firstExpiry * 1000).toLocaleString('vi-VN') + ' (giờ thiết bị).';
-      find('[data-relay-result]').hidden = false;
-    }
-    status('Đã tạo ' + generatedCodes.length + ' mã. Hãy gửi mã cho máy nhận.');
+    // VI: Mã hiển thị, chia sẻ và QR dùng cùng 26 ký tự, không cần dấu phân nhóm.
+    const code = normalizeRelayCode(createRelayCode());
+    const { id, packet } = await encryptRelayFiles(files, code);
+    const response = await requestRelay('create', id, '', packet, signal);
+    let expiresAt = null;
+    try { expiresAt = Number((await response.json()).expiresAt); } catch {}
+    if (signal.aborted || !dialog.open) return;
+    generatedCodes = [{ code, expiresAt }];
+    let qrReady = false;
+    find('[data-relay-qr-panel]').hidden = true;
+    try { await renderRelayQr(find('[data-relay-canvas]'), 'ONLR1:' + code); qrReady = true; }
+    catch { /* Mã nhận vẫn dùng được khi thư viện QR chưa tải. */ }
+    if (signal.aborted || !dialog.open) return;
+    find('[data-relay-code]').textContent = code;
+    const expiry = find('[data-relay-expiry]');
+    expiry.hidden = !Number.isFinite(expiresAt) || expiresAt <= 0;
+    if (!expiry.hidden) expiry.textContent = 'Hết hạn lúc ' + new Date(expiresAt * 1000).toLocaleString('vi-VN') + ' (giờ thiết bị).';
+    find('[data-relay-qr-caption]').textContent = 'Một QR · ' + files.length + ' tệp. Máy nhận có thể quét trong Ngoại tuyến.';
+    find('[data-relay-result]').hidden = false;
+    find('[data-relay-qr-panel]').hidden = !qrReady;
+    status(qrReady ? 'Đã tạo một QR cho ' + files.length + ' tệp.' : 'Đã tạo mã nhận. Chưa tải được QR, bạn có thể chia sẻ mã.');
   });
+  find('[data-relay-save-qr]').onclick = () => {
+    find('[data-relay-canvas]').toBlob(blob => {
+      if (!blob) { status('Không lưu được ảnh QR.', 'error'); return; }
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = 'onluyen-chuyen-bai.png'; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, 'image/png');
+  };
   find('[data-relay-copy]').onclick = async () => {
     const code = generatedCodes.map(item => item.code).join('\n');
     try { const result = await shareRelayCode(code, find('[data-relay-code]')); if (result !== 'cancelled') status(shareStatus(result)); }
@@ -355,14 +441,7 @@ export function createFileRelayDialog({ readFile, listFiles = () => [readFile()]
     if (access.error) throw Error(access.error);
     const codes = [...new Set(find('#fileRelayCode').value.trim().split(/[\n,]+/).filter(Boolean).map(normalizeRelayCode))];
     if (!codes.length || codes.length > OFFLINE_MAX_FILES) throw Error('Nhập từ 1 đến 20 mã nhận.');
-    for (const code of codes) {
-      const { id } = await keys(code);
-      const bytes = await requestRelay('claim', id, '', null, signal);
-      const file = await decryptRelayFile(bytes, code);
-      if (signal.aborted || !dialog.open) return;
-      showReceived([file]);
-    }
-    if (dialog.open && !signal.aborted) status('Đã đọc ' + received.length + ' tệp. Chọn Mở để sử dụng.');
+    await claimCodes(codes, signal);
   });
   find('[data-relay-download]').onclick = async () => {
     const selected = selectedReceived();

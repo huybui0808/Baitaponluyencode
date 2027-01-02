@@ -1,4 +1,4 @@
-import { createOfflineBundle, readOfflineCodes, offlineQrFrames, createQrCollector, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
+import { createOfflineBundle, readOfflineCodes, offlineSingleQr, offlineCompactQr, readCompactQr, createQrCollector, OFFLINE_MAX_FILE, OFFLINE_MAX_FILES } from './offline-relay-code.js';
 import { safeCppName } from './gmail-message.js';
 import { createRelayFilePicker } from './relay-file-picker.js';
 import { shareRelayCode, shareStatus } from './share-relay-code.js';
@@ -17,6 +17,8 @@ export const offlineRelayMarkup = `
       <summary>Tùy chọn tương thích</summary>
       <label><input type="checkbox" data-local-plain> Tạo mã không nén</label>
       <small>Dùng khi máy nhận không đọc được mã nén. Mã không nén có thể dài hơn.</small>
+      <label><input type="checkbox" data-local-legacy-qr> QR tương thích phiên bản cũ</label>
+      <small>Chỉ dùng được khi mã chứa tối đa 700 ký tự.</small>
     </details>
     <button type="button" class="btn file-relay-primary" data-local-create>Tạo mã ngoại tuyến</button>
     <div class="file-relay-result" data-local-result hidden>
@@ -28,10 +30,11 @@ export const offlineRelayMarkup = `
         <button type="button" class="btn" data-local-qr aria-expanded="false">Hiện mã QR</button>
         <button type="button" class="btn" data-local-save-qr hidden>Lưu mã QR</button>
       </div>
-      <p class="file-relay-hint" data-local-qr-unavailable hidden>File quá lớn để tạo QR. Hãy dùng Tải file chuyển hoặc Chia sẻ mã.</p>
+      <p class="file-relay-hint" data-local-qr-unavailable hidden>Gói quá lớn cho một QR. Hãy tải file chuyển hoặc dùng Qua máy chủ để nhận bằng một QR.</p>
       <div class="file-relay-qr" data-local-qr-panel hidden>
         <canvas data-local-canvas aria-label="Mã QR chuyển file"></canvas>
         <p data-local-frame role="status"></p>
+        <p data-local-qr-version>Máy nhận cần phiên bản mới để đọc QR tối ưu này.</p>
         <div class="cpp-transfer-actions" data-local-controls hidden>
           <button type="button" class="btn" data-local-prev>Khung trước</button>
           <button type="button" class="btn" data-local-next>Khung sau</button>
@@ -104,7 +107,25 @@ function saveFile(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived }) {
+function paintRelayQr(canvas, text, generator) {
+  const mode = text.startsWith('ONLQ2:') || text.startsWith('ONLR1:') ? 'Alphanumeric' : 'Byte';
+  const qr = generator(0, 'M'); qr.addData(text, mode); qr.make();
+  const count = qr.getModuleCount(), margin = 4;
+  const scale = Math.max(1, Math.floor(600 / (count + margin * 2)));
+  canvas.width = canvas.height = (count + margin * 2) * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000';
+  for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) {
+    if (qr.isDark(row, col)) ctx.fillRect((col + margin) * scale, (row + margin) * scale, scale, scale);
+  }
+}
+
+export async function renderRelayQr(canvas, text) {
+  const generator = await loadScript('qrcode-generator-1.4.4.js', 'qrcode');
+  paintRelayQr(canvas, text, generator);
+}
+
+export function initOfflineRelay({ dialog, readFile, listFiles, status, showReceived, onOnlineCode }) {
   const find = selector => dialog.querySelector(selector);
   const collectors = new Map(), completed = new Set();
   let packet = null, frames = null, frameIndex = 0, timer = null, stream = null, scanFrame = null, qrWorker = null;
@@ -119,6 +140,20 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     picker.reset(readFile(), listFiles());
   }
   function selectedFiles() { return picker.files(); }
+  function localQrFrame(code) {
+    return find('[data-local-legacy-qr]').checked
+      ? (code.length <= 700 ? offlineSingleQr(code) : null) : offlineCompactQr(code);
+  }
+  function updateQrAvailability() {
+    const legacy = find('[data-local-legacy-qr]').checked;
+    const available = Boolean(localQrFrame(find('#localRelayCode').value));
+    find('[data-local-qr]').hidden = !available;
+    const hint = find('[data-local-qr-unavailable]');
+    hint.textContent = legacy ? 'Mã quá dài cho QR bản cũ. Bỏ chọn tùy chọn tương thích hoặc tải file chuyển.'
+      : 'Gói quá lớn cho một QR. Hãy tải file chuyển hoặc dùng Qua máy chủ để nhận bằng một QR.';
+    hint.hidden = available;
+    find('[data-local-qr-version]').hidden = legacy;
+  }
   function resetCollectors() { collectors.clear(); completed.clear(); }
   function stopCamera() {
     cameraGeneration++;
@@ -157,15 +192,7 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
   }
   function drawFrame() {
     if (!frames || !qrGenerator) return;
-    const qr = qrGenerator(0, 'M'); qr.addData(frames[frameIndex], 'Byte'); qr.make();
-    const canvas = find('[data-local-canvas]'), count = qr.getModuleCount(), margin = 4;
-    const scale = Math.max(1, Math.floor(600 / (count + margin * 2)));
-    canvas.width = canvas.height = (count + margin * 2) * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000';
-    for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) ctx.fillRect((col + margin) * scale, (row + margin) * scale, scale, scale);
-    }
+    paintRelayQr(find('[data-local-canvas]'), frames[frameIndex], qrGenerator);
     find('[data-local-frame]').textContent = 'QR ' + (frameIndex + 1) + '/' + frames.length;
     updateFrameControls();
   }
@@ -194,6 +221,14 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     status('Đã đọc ' + files.length + ' tệp ngoại tuyến. Chọn tệp để tải hoặc mở.');
   }
   async function acceptQr(text, version) {
+    if (text.startsWith('ONLR1:')) {
+      await onOnlineCode(text.slice(6));
+      return true;
+    }
+    if (text.startsWith('ONLQ2:')) {
+      await receiveCode(readCompactQr(text), version);
+      return true;
+    }
     const id = /^ONLQ1\.([a-f0-9]{8})\./.exec(text)?.[1];
     if (!id) throw Error('Đây không phải QR chuyển file ONLUYENC++.');
     if (completed.has(id)) return true;
@@ -221,11 +256,13 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
       packet = packetFile(code, files.length === 1 ? files[0].name : 'nhieu-tep.cpp'); find('#localRelayCode').value = code;
       find('[data-local-result]').hidden = false;
       setQrVisible(false);
-      const hasQr = Boolean(offlineQrFrames(code));
-      find('[data-local-qr]').hidden = !hasQr;
-      find('[data-local-qr-unavailable]').hidden = hasQr;
+      updateQrAvailability();
       status('Đã tạo mã ngoại tuyến trên thiết bị.');
     } catch (error) { if (version === generation) status(error.message, 'error'); }
+  };
+  find('[data-local-legacy-qr]').onchange = () => {
+    generation++; stopFrames(); frames = null; setQrVisible(false);
+    if (find('#localRelayCode').value) updateQrAvailability();
   };
   find('[data-local-copy]').onclick = async () => {
     const field = find('#localRelayCode');
@@ -245,8 +282,9 @@ export function initOfflineRelay({ dialog, readFile, listFiles, status, showRece
     const version = generation;
     if (!find('[data-local-qr-panel]').hidden) { stopFrames(); setQrVisible(false); return; }
     try {
-      frames = offlineQrFrames(find('#localRelayCode').value);
-      if (!frames) throw Error('File quá lớn để hiển thị QR. Hãy dùng file chuyển.');
+      const frame = localQrFrame(find('#localRelayCode').value);
+      if (!frame) throw Error('Gói quá lớn cho một QR. Hãy dùng file chuyển.');
+      frames = [frame];
       qrGenerator = await loadScript('qrcode-generator-1.4.4.js', 'qrcode');
       if (version !== generation || !dialog.open) return;
       frameIndex = 0; drawFrame(); setQrVisible(true);

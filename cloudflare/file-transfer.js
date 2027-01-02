@@ -1,5 +1,5 @@
 // Chỉ lưu dữ liệu đã mã hóa. Mã nhận và khóa giải mã luôn ở trình duyệt.
-export const MAX_RELAY_BYTES = 1024 * 1024 + 512 + 32;
+export const MAX_RELAY_BYTES = 1024 * 1024 + 20 * 518 + 3 + 28;
 export const RELAY_TTL = 12 * 60 * 60;
 
 const origins = new Set([
