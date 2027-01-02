@@ -333,6 +333,7 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
 .draft-panel-icon svg { width: 14px; height: 14px; }
 .draft-panel-heading h3 { margin: 0 0 1px; color: var(--text); font: 700 14px/1.3 var(--font-sans); }
 .draft-panel-heading p, .draft-conflict > p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.draft-panel-heading p { text-wrap: balance; }
 .draft-conflict summary { cursor: pointer; font: 600 13px/1.4 var(--font-sans); color: var(--text); }
 .draft-panel-preview {
   padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -448,6 +449,12 @@ body > header .theme-trigger-icon svg circle { fill: currentColor; stroke: none;
 .editorbox .draft-storage-panel .btn { width: 100%; min-height: 32px; padding: 5px 9px; font: 600 12px/1.3 var(--font-sans); white-space: normal; }
 .draft-storage-feedback { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .draft-storage-feedback:empty, .draft-storage-origin[hidden] { display: none; }
+
+/* VI: Giữ trạng thái ngắn trên một dòng và cân đối phần văn bản hướng dẫn. */
+.editorbox .code-statusbar { justify-content: space-between; }
+.editorbox .code-statusbar #codeSaveStatus { flex: 1 1 auto; white-space: nowrap; }
+.playground-editor-footer .code-statusbar { justify-content: flex-start; }
+.draft-conflict p, .draft-storage-help, .file-load-status, .run-rules .notice { text-wrap: pretty; }
 @media (max-width: 480px) {
   .editorbox .code-statusbar { gap: 5px; }
   .editorbox .draft-storage > summary { padding: 3px 5px; }

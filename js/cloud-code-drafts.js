@@ -154,6 +154,9 @@ export function createCloudCodeDrafts({ storage, getClient, isOnline = () => nav
           if ((!automatic || explicit || meta.manual) && (sameVersion(meta, versionOf(remote)) || sameContent(meta, remote, hash))) {
             const base = baseOf(remote, hash); bases.set(id, base);
             edit = { ...base, code: local, mayUpload: true }; edits.set(id, edit);
+            // VI: Cập nhật phiên bản đã xác minh, giữ danh tính tab đang sửa.
+            if (!sameVersion(meta, base))
+              setManagedDraft(storage, metaKey(user, task), JSON.stringify({ ...meta, ...base }));
           } else { conflict(user, task, remote, local); return; }
         } else {
           adopt(user, task, remote, hash); return;

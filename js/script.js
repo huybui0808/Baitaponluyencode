@@ -451,20 +451,17 @@ const cloudDrafts = createCloudCodeDrafts({ storage: draftStorage, getClient: ()
     if (draftOwnerId() !== user || current?.id !== task) return;
     if (failedDrafts.has(storageId(current))) { codeEditor.setSaved(false); return; }
     const messages = {
-      local: !draftAutomatic ? 'Đã giữ trên máy · Chạy hoặc chấm khi có mạng để lưu' :
-        offlineDraftOwner ? 'Bản nháp tài khoản trên máy · Ngoại tuyến' : 'Đã lưu trên thiết bị · Chờ kết nối', syncing: 'Đang đồng bộ bản nháp…',
-      manual: 'Đã lưu trên máy · Lưu tài khoản khi chạy hoặc chấm',
-      pending: 'Đã lưu trên thiết bị · Chờ đồng bộ', synced: 'Đã lưu vào tài khoản',
-      empty: 'Chưa có bản nháp trong tài khoản', recovered: 'Đã giữ bản khác trên máy để xem lại',
-      conflict: 'Có hai bản khác nhau · Chọn bản để tiếp tục',
-      unavailable: 'Đồng bộ tài khoản chưa bật',
-      error: 'Chưa đồng bộ được · Hãy kiểm tra kết nối'
+      local: navigator.onLine ? 'Đã lưu trên máy' : 'Ngoại tuyến · Trên máy', syncing: 'Đang đồng bộ…',
+      manual: 'Đã lưu trên máy', pending: 'Chờ lưu tài khoản', synced: 'Đã lưu tài khoản',
+      empty: 'Chưa có bản tài khoản', recovered: 'Đã giữ bản khác',
+      conflict: 'Cần chọn bản nháp', unavailable: 'Chưa bật lưu tài khoản',
+      error: 'Chưa lưu tài khoản'
     };
     const status = $("codeSaveStatus");
-    status.textContent = draftStorage.pending && ['pending', 'local'].includes(state)
-      ? 'Đang lưu trên thiết bị…' : state === 'error' && detail ? detail : messages[state] || '';
+    status.textContent = draftStorage.pending && ['pending', 'local', 'manual'].includes(state)
+      ? 'Đang lưu…' : state === 'error' && detail?.includes('Bộ nhớ') ? 'Bộ nhớ đầy · Tải code' : messages[state] || '';
     status.classList.toggle('save-error', ['error', 'unavailable', 'conflict'].includes(state));
-    status.title = detail || '';
+    status.title = detail || (state === 'manual' ? 'Đã lưu trên máy. Chạy hoặc chấm để lưu tài khoản.' : messages[state] || '');
     renderDraftRecovery();
   },
   onRemote(user, task) {
@@ -481,7 +478,7 @@ function applyDraftSaveMode(value) {
   cloudDrafts.setAutomatic(value);
   renderDraftSaveMode();
   if (!value && current && cloudDrafts.hasEdits(current.id)) {
-    $("codeSaveStatus").textContent = 'Đã giữ trên máy · Lưu tài khoản khi chạy hoặc chấm';
+    $("codeSaveStatus").textContent = draftStorage.pending ? 'Đang lưu…' : 'Đã lưu trên máy';
   }
 }
 renderDraftSaveMode();
@@ -514,12 +511,14 @@ function saveAccountDraftForRun(task, code) {
     }
     void cloudDrafts.save(task.id).catch(error => {
       if (current?.id !== task.id) return;
-      $("codeSaveStatus").textContent = error.message || 'Chưa lưu được vào tài khoản.';
-      $("codeSaveStatus").classList.add('save-error');
+      const status = $("codeSaveStatus");
+      status.textContent = 'Chưa lưu tài khoản'; status.title = error.message || 'Chưa lưu được vào tài khoản.';
+      status.classList.add('save-error');
     });
   } catch (error) {
     const status = $("codeSaveStatus");
-    status.textContent = error.message || 'Chưa lưu được bản nháp. Hãy tải code đang mở.';
+    status.textContent = 'Chưa lưu · Tải code';
+    status.title = error.message || 'Chưa lưu được bản nháp. Hãy tải code đang mở.';
     status.classList.add('save-error');
   }
 }
@@ -1243,7 +1242,7 @@ window.addEventListener('draft-storage-fault', event => {
   const { task, message } = event.detail;
   if (task === null || current?.id === task) {
     const status = $("codeSaveStatus");
-    status.textContent = message; status.classList.add('save-error');
+    status.textContent = 'Chưa lưu · Tải code'; status.title = message; status.classList.add('save-error');
     if (task !== null && current) failedDrafts.set(storageId(current),
       { task, owner: draftOwnerId(), code: $("code").value });
     if (current) renderDraftRecovery();
@@ -2926,19 +2925,18 @@ $("code").addEventListener("input", () => {
     failedDrafts.delete(storageId(current));
     const task = current.id, owner = draftOwnerId(), version = draftOwnerVersion, source = $("code").value;
     if (draftStorage.isIndexedDB) {
-      $("codeSaveStatus").textContent = 'Đang lưu trên thiết bị…';
+      $("codeSaveStatus").textContent = 'Đang lưu…';
       void draftStorage.flush(owner || 'guest', task).then(ok => {
         if (ok && version === draftOwnerVersion && current?.id === task && $("code").value === source &&
-            $("codeSaveStatus").textContent === 'Đang lưu trên thiết bị…') codeEditor.setSaved(true);
+            $("codeSaveStatus").textContent === 'Đang lưu…') codeEditor.setSaved(true);
       });
     } else codeEditor.setSaved(true);
     if (draftOwnerId()) cloudDrafts.edit(current.id);
   } catch (error) {
     failedDrafts.set(storageId(current), { task: current.id, owner: draftOwnerId(), code: $("code").value });
     codeEditor.setSaved(false);
-    $("codeSaveStatus").textContent = error?.name === 'QuotaExceededError'
-      ? 'Bộ nhớ đầy. Hãy tải code đang mở để tránh mất dữ liệu.'
-      : (error?.message || 'Chưa lưu được. Hãy tải code đang mở.');
+    $("codeSaveStatus").textContent = error?.name === 'QuotaExceededError' ? 'Bộ nhớ đầy · Tải code' : 'Chưa lưu · Tải code';
+    $("codeSaveStatus").title = error?.message || 'Hãy tải code đang mở để tránh mất dữ liệu.';
     $("codeSaveStatus").classList.add('save-error');
   }
 });

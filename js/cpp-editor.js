@@ -8,7 +8,6 @@ export function createCppEditor({ textarea, host, shell,
   runCommand = () => document.getElementById('runone').click(),
   gradeCommand = () => document.getElementById('runall').click() }) {
   const status = document.getElementById('codeSaveStatus');
-  const position = document.getElementById('codePosition');
   const tools = document.getElementById('codeTools');
   const quickbar = document.getElementById('codeQuickbar');
   const fontInput = document.getElementById('codeFontSize');
@@ -124,14 +123,9 @@ export function createCppEditor({ textarea, host, shell,
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const setSaved = ok => {
-    status.textContent = ok ? 'Đã lưu trên thiết bị' : 'Chưa lưu được — hãy tải file .cpp';
+    status.textContent = ok ? 'Đã lưu trên máy' : 'Chưa lưu · Tải code';
+    status.title = ok ? '' : 'Hãy tải code đang mở để tránh mất dữ liệu.';
     status.classList.toggle('save-error', !ok);
-  };
-  const updateStatus = () => {
-    if (!view) return;
-    const cursor = view.state.selection.main.head;
-    const line = view.state.doc.lineAt(cursor);
-    position.textContent = `Dòng ${line.number}, cột ${cursor - line.from + 1}`;
   };
   const applyWrap = () => {
     if (wrapInput) wrapInput.checked = wrapping;
@@ -224,9 +218,9 @@ export function createCppEditor({ textarea, host, shell,
     view.scrollDOM.scrollTop = previous?.state.doc.toString() === value ? previous.top : 0;
     view.scrollDOM.scrollLeft = previous?.state.doc.toString() === value ? previous.left : 0;
     syncing = false;
-    status.textContent = 'Bản nháp lưu trên thiết bị';
+    status.textContent = 'Bản nháp trên máy';
+    status.title = '';
     status.classList.remove('save-error');
-    updateStatus();
   };
   const replaceSource = source => {
     const value = normalize(source);
@@ -308,7 +302,6 @@ export function createCppEditor({ textarea, host, shell,
         'aria-describedby': 'codeKeyboardHelp', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' }),
       cm.EditorView.updateListener.of(update => {
         if (update.docChanged) publish();
-        if (update.docChanged || update.selectionSet) updateStatus();
         if (editorMode === 'vs' && update.docChanged &&
             update.transactions.some(tr => tr.isUserEvent('input.type'))) {
           const { head } = update.state.selection.main;
@@ -332,7 +325,6 @@ export function createCppEditor({ textarea, host, shell,
     quickbar.hidden = false;
     applyFont();
     applyWrap();
-    updateStatus();
     // Keep touch selection and keyboard open while tapping a coding key.
     quickbar.addEventListener('pointerdown', event => { if (event.target.closest('button')) event.preventDefault(); });
     quickbar.addEventListener('click', event => {
